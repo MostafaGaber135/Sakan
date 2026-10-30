@@ -1,5 +1,7 @@
 import type { MemberRole } from '@/generated/prisma/client';
 
+export const MEMBER_ROLES = ['ADMIN', 'TREASURER', 'STAFF', 'RESIDENT'] as const satisfies readonly MemberRole[];
+
 const ROLE_PERMISSIONS = {
   'workspace:update': ['ADMIN'],
   'members:invite': ['ADMIN'],
