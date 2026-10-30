@@ -10,6 +10,9 @@ export async function createWorkspace(userId: string, input: CreateWorkspaceInpu
       members: {
         create: { userId, role: 'ADMIN' },
       },
+      buildings: {
+        create: { name: 'Main building' },
+      },
     },
   });
 }

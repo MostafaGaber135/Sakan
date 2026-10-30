@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { prisma } from '@/server/db';
 import { createWorkspace, getMembership, listWorkspacesForUser } from '@/server/services/workspace';
 import { addMember, createUser, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
@@ -14,6 +15,15 @@ describe('createWorkspace', () => {
 
     const membership = await getMembership(workspace.id, user.id);
     expect(membership?.role).toBe('ADMIN');
+  });
+
+  it('creates a main building with the workspace', async () => {
+    const user = await createUser('creator@test.com');
+
+    const workspace = await createWorkspace(user.id, { name: 'Nile Tower' });
+
+    const buildings = await prisma.building.findMany({ where: { workspaceId: workspace.id } });
+    expect(buildings.map((building) => building.name)).toEqual(['Main building']);
   });
 });
 
