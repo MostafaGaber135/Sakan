@@ -1,0 +1,39 @@
+import 'server-only';
+import { prisma } from '@/server/db';
+import type { CreateWorkspaceInput } from '@/lib/validators/workspace';
+
+export async function createWorkspace(userId: string, input: CreateWorkspaceInput) {
+  return prisma.workspace.create({
+    data: {
+      name: input.name,
+      address: input.address,
+      members: {
+        create: { userId, role: 'ADMIN' },
+      },
+    },
+  });
+}
+
+export async function listWorkspacesForUser(userId: string) {
+  return prisma.workspace.findMany({
+    where: {
+      members: { some: { userId } },
+    },
+    include: {
+      members: {
+        where: { userId },
+        select: { role: true },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+}
+
+export async function getMembership(workspaceId: string, userId: string) {
+  return prisma.member.findUnique({
+    where: {
+      workspaceId_userId: { workspaceId, userId },
+    },
+    include: { workspace: true },
+  });
+}
