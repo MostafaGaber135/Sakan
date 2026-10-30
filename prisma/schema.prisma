@@ -22,6 +22,7 @@ model Workspace {
   updatedAt DateTime @updatedAt
 
   members Member[]
+  invitations Invitation[]
 }
 
 model Member {
@@ -51,6 +52,7 @@ model User {
   sessions Session[]
   accounts Account[]
   memberships Member[]
+  sentInvitations Invitation[]
 }
 
 model Session {
@@ -97,4 +99,21 @@ model Verification {
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
+}
+
+model Invitation {
+  id          String     @id @default(cuid())
+  workspaceId String
+  email       String
+  role        MemberRole @default(RESIDENT)
+  token       String     @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  invitedById String
+  createdAt   DateTime   @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User      @relation(fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
 }
