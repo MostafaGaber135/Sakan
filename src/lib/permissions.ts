@@ -5,6 +5,7 @@ export const MEMBER_ROLES = ['ADMIN', 'TREASURER', 'STAFF', 'RESIDENT'] as const
 const ROLE_PERMISSIONS = {
   'workspace:update': ['ADMIN'],
   'members:invite': ['ADMIN'],
+  'members:update-role': ['ADMIN'],
   'members:remove': ['ADMIN'],
 } satisfies Record<string, MemberRole[]>;
 

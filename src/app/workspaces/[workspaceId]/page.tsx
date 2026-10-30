@@ -25,6 +25,9 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
         <h1 className="text-2xl font-bold">{workspace.name}</h1>
         {workspace.address && <p className="text-gray-500">{workspace.address}</p>}
         <p className="mt-2 text-sm text-gray-400">Your role: {membership.role}</p>
+        <Link href={`/workspaces/${workspaceId}/members`} className="mt-2 inline-block text-sm underline">
+          Members
+        </Link>
       </div>
 
       {canInvite && (
