@@ -43,6 +43,7 @@ next-env.d.ts
 
 # tools
 .kilo
+.trunk
 
 # prisma
 /src/generated/
