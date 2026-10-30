@@ -7,12 +7,36 @@ datasource db {
   provider = "postgresql"
 }
 
+enum MemberRole {
+  ADMIN
+  TREASURER
+  STAFF
+  RESIDENT
+}
+
 model Workspace {
   id        String   @id @default(cuid())
   name      String
   address   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  members Member[]
+}
+
+model Member {
+  id          String     @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        MemberRole @default(RESIDENT)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
 }
 
 model User {
@@ -26,6 +50,7 @@ model User {
 
   sessions Session[]
   accounts Account[]
+  memberships Member[]
 }
 
 model Session {
