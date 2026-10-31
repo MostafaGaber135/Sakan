@@ -6,6 +6,8 @@ import { formatPiasters } from '@/lib/money';
 import { getUnit } from '@/server/services/unit';
 import { isActiveResident } from '@/server/services/resident';
 import { getUnitStatement } from '@/server/services/ledger';
+import { uploadReceiptAction } from '@/server/actions/maintenance';
+import { FormShell } from '@/components/form-shell';
 
 type StatementPageProps = {
   params: Promise<{ workspaceId: string; unitId: string }>;
@@ -63,18 +65,42 @@ export default async function StatementPage({ params }: StatementPageProps) {
           </thead>
           <tbody>
             {statement.map((entry) => (
-              <tr key={entry.id} className="border-b">
+              <tr key={entry.id} className="border-b align-top">
                 <td className="py-2">
                   {entry.createdAt.toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo' })}
                 </td>
-                <td>
+                <td className="space-y-1 py-2">
                   <p>{entry.description}</p>
                   <p className="text-xs text-gray-500">
                     {TYPE_LABELS[entry.type]} · by {entry.createdBy.name}
                   </p>
+                  {entry.attachments.map((attachment) => (
+                    <a
+                      key={attachment.id}
+                      href={`/workspaces/${workspaceId}/attachments/${attachment.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block text-xs underline"
+                    >
+                      View receipt
+                    </a>
+                  ))}
+                  {entry.type === 'PAYMENT' && canSeeAnyUnit && (
+                    <FormShell
+                      action={uploadReceiptAction.bind(null, workspaceId, entry.id)}
+                      submitLabel="Add receipt"
+                    >
+                      <input
+                        name="photo"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="block w-full text-xs"
+                      />
+                    </FormShell>
+                  )}
                 </td>
-                <td className="text-right">{formatPiasters(entry.amountPiasters)}</td>
-                <td className="text-right">{formatPiasters(entry.balanceAfter)}</td>
+                <td className="py-2 text-right">{formatPiasters(entry.amountPiasters)}</td>
+                <td className="py-2 text-right">{formatPiasters(entry.balanceAfter)}</td>
               </tr>
             ))}
           </tbody>

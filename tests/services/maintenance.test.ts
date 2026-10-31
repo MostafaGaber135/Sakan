@@ -1,0 +1,290 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { prisma } from '@/server/db';
+import {
+  addComment,
+  assignRequest,
+  changeStatus,
+  createRequest,
+  getRequest,
+  listRequests,
+  type MaintenanceActor,
+} from '@/server/services/maintenance';
+import { addMember, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
+
+beforeEach(async () => {
+  await resetDatabase();
+});
+
+async function setup() {
+  const { workspace, admin } = await createWorkspaceWithAdmin();
+  const building = await prisma.building.create({
+    data: { workspaceId: workspace.id, name: 'Block A' },
+  });
+  const unit = await prisma.unit.create({
+    data: { workspaceId: workspace.id, buildingId: building.id, number: '101', floor: 1, areaSqm: 120 },
+  });
+  const otherUnit = await prisma.unit.create({
+    data: { workspaceId: workspace.id, buildingId: building.id, number: '102', floor: 1, areaSqm: 120 },
+  });
+
+  const { user: resident } = await addMember(workspace.id, 'resident@test.com');
+  const { user: housemate } = await addMember(workspace.id, 'housemate@test.com');
+  const { user: neighbor } = await addMember(workspace.id, 'neighbor@test.com');
+  const { user: staff } = await addMember(workspace.id, 'staff@test.com');
+  await prisma.member.update({
+    where: { workspaceId_userId: { workspaceId: workspace.id, userId: staff.id } },
+    data: { role: 'STAFF' },
+  });
+
+  await prisma.unitResident.createMany({
+    data: [
+      { unitId: unit.id, userId: resident.id, type: 'OWNER' },
+      { unitId: unit.id, userId: housemate.id, type: 'OWNER' },
+      { unitId: otherUnit.id, userId: neighbor.id, type: 'TENANT' },
+    ],
+  });
+
+  const actors = {
+    admin: { userId: admin.id, role: 'ADMIN' },
+    resident: { userId: resident.id, role: 'RESIDENT' },
+    housemate: { userId: housemate.id, role: 'RESIDENT' },
+    neighbor: { userId: neighbor.id, role: 'RESIDENT' },
+    staff: { userId: staff.id, role: 'STAFF' },
+  } satisfies Record<string, MaintenanceActor>;
+
+  return { workspace, unit, otherUnit, actors };
+}
+
+function requestInput(unitId: string | null, title = 'Water leak') {
+  return { title, description: 'Water is dripping from the ceiling.', priority: 'NORMAL' as const, unitId };
+}
+
+describe('createRequest', () => {
+  it('lets a resident report a problem in their own unit', async () => {
+    const { workspace, unit, actors } = await setup();
+
+    const request = await createRequest(workspace.id, actors.resident, requestInput(unit.id));
+
+    expect(request.status).toBe('OPEN');
+    expect(request.createdById).toBe(actors.resident.userId);
+  });
+
+  it('refuses a unit the resident does not live in', async () => {
+    const { workspace, otherUnit, actors } = await setup();
+
+    await expect(
+      createRequest(workspace.id, actors.resident, requestInput(otherUnit.id)),
+    ).rejects.toThrow('You can only report problems in your own unit.');
+  });
+
+  it('lets any member report a problem in a common area', async () => {
+    const { workspace, actors } = await setup();
+
+    const request = await createRequest(workspace.id, actors.neighbor, requestInput(null, 'Elevator stuck'));
+
+    expect(request.unitId).toBeNull();
+  });
+
+  it('lets the admin report a problem in any unit', async () => {
+    const { workspace, otherUnit, actors } = await setup();
+
+    const request = await createRequest(workspace.id, actors.admin, requestInput(otherUnit.id));
+
+    expect(request.unitId).toBe(otherUnit.id);
+  });
+
+  it('refuses a unit from another workspace', async () => {
+    const { workspace, actors } = await setup();
+    const other = await createWorkspaceWithAdmin('other@test.com');
+    const otherBuilding = await prisma.building.create({
+      data: { workspaceId: other.workspace.id, name: 'Far away' },
+    });
+    const farUnit = await prisma.unit.create({
+      data: { workspaceId: other.workspace.id, buildingId: otherBuilding.id, number: '1', floor: 0, areaSqm: 90 },
+    });
+
+    await expect(
+      createRequest(workspace.id, actors.admin, requestInput(farUnit.id)),
+    ).rejects.toThrow('Unit not found.');
+  });
+});
+
+describe('listRequests', () => {
+  async function seedRequests() {
+    const context = await setup();
+    const { workspace, unit, otherUnit, actors } = context;
+    await createRequest(workspace.id, actors.resident, requestInput(unit.id, 'Leak in 101'));
+    await createRequest(workspace.id, actors.neighbor, requestInput(otherUnit.id, 'Leak in 102'));
+    await createRequest(workspace.id, actors.neighbor, requestInput(null, 'Elevator stuck'));
+    return context;
+  }
+
+  it('shows a resident their own requests and common areas, but not a neighbor unit', async () => {
+    const { workspace, actors } = await seedRequests();
+
+    const requests = await listRequests(workspace.id, actors.resident);
+
+    expect(requests.map((request) => request.title).sort()).toEqual([
+      'Elevator stuck',
+      'Leak in 101',
+    ]);
+  });
+
+  it('shows requests of the unit to everyone who lives in it', async () => {
+    const { workspace, actors } = await seedRequests();
+
+    const requests = await listRequests(workspace.id, actors.housemate);
+
+    expect(requests.map((request) => request.title).sort()).toEqual([
+      'Elevator stuck',
+      'Leak in 101',
+    ]);
+  });
+
+  it('shows staff every request', async () => {
+    const { workspace, actors } = await seedRequests();
+
+    const requests = await listRequests(workspace.id, actors.staff);
+
+    expect(requests).toHaveLength(3);
+  });
+});
+
+describe('getRequest', () => {
+  it('returns null for a request the member is not allowed to see', async () => {
+    const { workspace, otherUnit, actors } = await setup();
+    const hidden = await createRequest(workspace.id, actors.neighbor, requestInput(otherUnit.id));
+
+    expect(await getRequest(workspace.id, actors.resident, hidden.id)).toBeNull();
+  });
+
+  it('returns the request with its comments for someone who can see it', async () => {
+    const { workspace, unit, actors } = await setup();
+    const request = await createRequest(workspace.id, actors.resident, requestInput(unit.id));
+
+    const found = await getRequest(workspace.id, actors.staff, request.id);
+
+    expect(found?.title).toBe('Water leak');
+    expect(found?.comments).toEqual([]);
+  });
+});
+
+describe('assignRequest', () => {
+  it('assigns the request to a staff member and records it', async () => {
+    const { workspace, unit, actors } = await setup();
+    const request = await createRequest(workspace.id, actors.resident, requestInput(unit.id));
+
+    await assignRequest(workspace.id, actors.admin, request.id, actors.staff.userId);
+
+    const found = await getRequest(workspace.id, actors.admin, request.id);
+    expect(found?.assignedTo?.name).toBeDefined();
+    expect(found?.comments.map((comment) => comment.body)).toEqual([
+      expect.stringContaining('Assigned to'),
+    ]);
+  });
+
+  it('refuses to assign a request to a resident', async () => {
+    const { workspace, unit, actors } = await setup();
+    const request = await createRequest(workspace.id, actors.resident, requestInput(unit.id));
+
+    await expect(
+      assignRequest(workspace.id, actors.admin, request.id, actors.neighbor.userId),
+    ).rejects.toThrow('Choose a staff member.');
+  });
+
+  it('refuses when the one assigning is not an admin', async () => {
+    const { workspace, unit, actors } = await setup();
+    const request = await createRequest(workspace.id, actors.resident, requestInput(unit.id));
+
+    await expect(
+      assignRequest(workspace.id, actors.staff, request.id, actors.staff.userId),
+    ).rejects.toThrow('Only an admin can assign requests.');
+  });
+});
+
+describe('changeStatus', () => {
+  async function assignedRequest() {
+    const context = await setup();
+    const { workspace, unit, actors } = context;
+    const request = await createRequest(workspace.id, actors.resident, requestInput(unit.id));
+    await assignRequest(workspace.id, actors.admin, request.id, actors.staff.userId);
+    return { ...context, request };
+  }
+
+  it('follows the whole life of a request', async () => {
+    const { workspace, request, actors } = await assignedRequest();
+
+    await changeStatus(workspace.id, actors.staff, request.id, 'IN_PROGRESS', '');
+    await changeStatus(workspace.id, actors.staff, request.id, 'RESOLVED', 'Replaced the pipe.');
+    await changeStatus(workspace.id, actors.resident, request.id, 'CLOSED', '');
+
+    const found = await getRequest(workspace.id, actors.resident, request.id);
+    expect(found?.status).toBe('CLOSED');
+    expect(found?.resolvedAt).not.toBeNull();
+    expect(found?.comments.map((comment) => comment.statusTo)).toEqual([
+      null,
+      'IN_PROGRESS',
+      'RESOLVED',
+      'CLOSED',
+    ]);
+  });
+
+  it('does not let the staff member close the request', async () => {
+    const { workspace, request, actors } = await assignedRequest();
+    await changeStatus(workspace.id, actors.staff, request.id, 'IN_PROGRESS', '');
+    await changeStatus(workspace.id, actors.staff, request.id, 'RESOLVED', '');
+
+    await expect(
+      changeStatus(workspace.id, actors.staff, request.id, 'CLOSED', ''),
+    ).rejects.toThrow('You cannot move this request to that status.');
+  });
+
+  it('does not let the requester start their own request', async () => {
+    const { workspace, request, actors } = await assignedRequest();
+
+    await expect(
+      changeStatus(workspace.id, actors.resident, request.id, 'IN_PROGRESS', ''),
+    ).rejects.toThrow('You cannot move this request to that status.');
+  });
+
+  it('hides the request from a neighbor who tries to change it', async () => {
+    const { workspace, request, actors } = await assignedRequest();
+
+    await expect(
+      changeStatus(workspace.id, actors.neighbor, request.id, 'CANCELLED', ''),
+    ).rejects.toThrow('Request not found.');
+  });
+
+  it('lets only one of two changes at the same time win', async () => {
+    const { workspace, request, actors } = await assignedRequest();
+
+    const results = await Promise.allSettled([
+      changeStatus(workspace.id, actors.resident, request.id, 'CANCELLED', ''),
+      changeStatus(workspace.id, actors.staff, request.id, 'IN_PROGRESS', ''),
+    ]);
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+  });
+});
+
+describe('addComment', () => {
+  it('adds a comment that shows on the request', async () => {
+    const { workspace, unit, actors } = await setup();
+    const request = await createRequest(workspace.id, actors.resident, requestInput(unit.id));
+
+    await addComment(workspace.id, actors.housemate, request.id, 'It got worse at night.');
+
+    const found = await getRequest(workspace.id, actors.resident, request.id);
+    expect(found?.comments.map((comment) => comment.body)).toEqual(['It got worse at night.']);
+  });
+
+  it('refuses comments on a cancelled request', async () => {
+    const { workspace, unit, actors } = await setup();
+    const request = await createRequest(workspace.id, actors.resident, requestInput(unit.id));
+    await changeStatus(workspace.id, actors.resident, request.id, 'CANCELLED', '');
+
+    await expect(
+      addComment(workspace.id, actors.resident, request.id, 'Never mind.'),
+    ).rejects.toThrow('This request is closed.');
+  });
+});
