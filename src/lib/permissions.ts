@@ -7,6 +7,9 @@ const ROLE_PERMISSIONS = {
   'members:invite': ['ADMIN'],
   'members:update-role': ['ADMIN'],
   'members:remove': ['ADMIN'],
+  'buildings:manage': ['ADMIN'],
+  'units:manage': ['ADMIN'],
+  'residents:manage': ['ADMIN'],
 } satisfies Record<string, MemberRole[]>;
 
 export type Permission = keyof typeof ROLE_PERMISSIONS;

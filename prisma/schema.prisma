@@ -20,9 +20,10 @@ model Workspace {
   address   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
   members Member[]
   invitations Invitation[]
+  buildings Building[]
+  units Unit[]
 }
 
 model Member {
@@ -48,11 +49,11 @@ model User {
   image         String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-
   sessions Session[]
   accounts Account[]
   memberships Member[]
   sentInvitations Invitation[]
+  residencies UnitResident[]
 }
 
 model Session {
@@ -116,4 +117,57 @@ model Invitation {
   invitedBy User      @relation(fields: [invitedById], references: [id], onDelete: Cascade)
 
   @@index([workspaceId])
+}
+
+enum ResidentType {
+  OWNER
+  TENANT
+}
+
+model Building {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  units     Unit[]
+
+  @@unique([workspaceId, name])
+}
+
+model Unit {
+  id          String   @id @default(cuid())
+  workspaceId String
+  buildingId  String
+  number      String
+  floor       Int
+  areaSqm     Int
+  occupants   Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  building  Building       @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  residents UnitResident[]
+
+  @@unique([buildingId, number])
+  @@index([workspaceId])
+}
+
+model UnitResident {
+  id               String       @id @default(cuid())
+  unitId           String
+  userId           String
+  type             ResidentType
+  isRepresentative Boolean      @default(false)
+  startDate        DateTime     @default(now())
+  endDate          DateTime?
+
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([unitId])
+  @@index([userId])
 }
