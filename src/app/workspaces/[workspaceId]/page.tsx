@@ -33,6 +33,11 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
     Units
   </Link>
 </div>
+{can(membership.role, 'payments:record') && (
+  <Link href={`/workspaces/${workspaceId}/finance`} className="underline">
+    Finance
+  </Link>
+)}
       </div>
 
       {canInvite && (

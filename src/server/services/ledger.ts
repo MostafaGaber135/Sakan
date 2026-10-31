@@ -86,6 +86,24 @@ export async function getUnitBalance(workspaceId: string, unitId: string) {
   return result._sum.amountPiasters ?? 0;
 }
 
+export async function listUnitBalances(workspaceId: string) {
+  const [units, sums] = await Promise.all([
+    prisma.unit.findMany({
+      where: { workspaceId },
+      orderBy: [{ building: { createdAt: 'asc' } }, { number: 'asc' }],
+      select: { id: true, number: true, building: { select: { name: true } } },
+    }),
+    prisma.ledgerEntry.groupBy({
+      by: ['unitId'],
+      where: { workspaceId },
+      _sum: { amountPiasters: true },
+    }),
+  ]);
+
+  const balanceByUnit = new Map(sums.map((row) => [row.unitId, row._sum.amountPiasters ?? 0]));
+  return units.map((unit) => ({ ...unit, balance: balanceByUnit.get(unit.id) ?? 0 }));
+}
+
 export async function getUnitStatement(workspaceId: string, unitId: string) {
   await assertUnitInWorkspace(workspaceId, unitId);
 

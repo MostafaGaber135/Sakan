@@ -5,6 +5,7 @@ import {
   isValidPeriod,
   parseEgpToPiasters,
   periodOf,
+  toAmountInput,
 } from '@/lib/money';
 
 describe('calculateMonthlyFee', () => {
@@ -34,12 +35,9 @@ describe('parseEgpToPiasters', () => {
     expect(parseEgpToPiasters(input)).toBe(expected);
   });
 
-  it.each(['', '-5', '1.234', 'abc', '1,000', '12345678', '.5'])(
-    'rejects "%s"',
-    (input) => {
-      expect(parseEgpToPiasters(input)).toBeNull();
-    },
-  );
+  it.each(['', '-5', '1.234', 'abc', '1,000', '12345678', '.5'])('rejects "%s"', (input) => {
+    expect(parseEgpToPiasters(input)).toBeNull();
+  });
 });
 
 describe('formatPiasters', () => {
@@ -54,6 +52,16 @@ describe('formatPiasters', () => {
   });
 });
 
+describe('toAmountInput', () => {
+  it.each([
+    [35000, '350.00'],
+    [35005, '350.05'],
+    [99, '0.99'],
+  ])('turns %i into "%s"', (piasters, expected) => {
+    expect(toAmountInput(piasters)).toBe(expected);
+  });
+});
+
 describe('isValidPeriod', () => {
   it.each([
     ['2026-11', true],
@@ -61,7 +69,7 @@ describe('isValidPeriod', () => {
     ['2026-13', false],
     ['2026-00', false],
     ['2026-1', false],
-  ])('returns %s for "%s"', (period, expected) => {
+  ])('treats "%s" as valid: %s', (period, expected) => {
     expect(isValidPeriod(period)).toBe(expected);
   });
 });

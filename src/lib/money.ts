@@ -32,6 +32,12 @@ export function formatPiasters(piasters: number) {
   return `${sign}${pounds}.${rest} EGP`;
 }
 
+export function toAmountInput(piasters: number) {
+  const pounds = Math.floor(piasters / 100);
+  const rest = String(piasters % 100).padStart(2, '0');
+  return `${pounds}.${rest}`;
+}
+
 export function isValidPeriod(period: string) {
   return PERIOD_PATTERN.test(period);
 }

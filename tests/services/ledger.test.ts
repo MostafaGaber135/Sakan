@@ -5,6 +5,7 @@ import {
   getFeePlan,
   getUnitBalance,
   getUnitStatement,
+  listUnitBalances,
   recordPayment,
   setFeePlan,
 } from '@/server/services/ledger';
@@ -218,6 +219,27 @@ describe('getUnitBalance', () => {
     await addCharge(workspace.id, unitA.id, admin.id, 35000, '2026-11');
 
     expect(await getUnitBalance(workspace.id, unitB.id)).toBe(0);
+  });
+});
+
+describe('listUnitBalances', () => {
+  it('returns the balance of every unit, including units without entries', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    const paid = await createUnitIn(workspace.id, '101');
+    const empty = await createUnitIn(workspace.id, '102');
+    await addCharge(workspace.id, paid.id, admin.id, 35000, '2026-11');
+    await recordPayment(workspace.id, admin.id, {
+      unitId: paid.id,
+      amountPiasters: 10000,
+      description: '',
+    });
+
+    const balances = await listUnitBalances(workspace.id);
+
+    expect(balances.map((unit) => [unit.id, unit.balance])).toEqual([
+      [paid.id, 25000],
+      [empty.id, 0],
+    ]);
   });
 });
 
