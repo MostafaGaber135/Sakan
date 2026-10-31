@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { invitationEmail, passwordResetEmail, paymentReminderEmail } from '@/lib/emails';
+import {
+  changeEmailConfirmationEmail,
+  invitationEmail,
+  passwordResetEmail,
+  paymentReminderEmail,
+} from '@/lib/emails';
 
 describe('invitationEmail', () => {
   it('names the workspace, the inviter, the role and the link', () => {
@@ -11,7 +16,9 @@ describe('invitationEmail', () => {
     });
 
     expect(email.subject).toBe('You are invited to Nile Tower on Sakan');
-    expect(email.text).toContain('Mostafa invited you to join Nile Tower on Sakan as the treasurer.');
+    expect(email.text).toContain(
+      'Mostafa invited you to join Nile Tower on Sakan as the treasurer.',
+    );
     expect(email.text).toContain('https://sakan.app/invitations/abc');
   });
 
@@ -47,5 +54,17 @@ describe('paymentReminderEmail', () => {
     });
 
     expect(email.subject).toBe('Nile Tower: 350.00 EGP due for Block A · Unit 101');
+  });
+});
+describe('changeEmailConfirmationEmail', () => {
+  it('names the new email and keeps it on one line', () => {
+    const email = changeEmailConfirmationEmail({
+      name: 'Mostafa',
+      newEmail: 'new@test.com\r\nBcc: attacker@evil.com',
+      link: 'https://sakan.app/verify',
+    });
+
+    expect(email.text).toContain('change the email of your Sakan account to new@test.com Bcc');
+    expect(email.text).toContain('https://sakan.app/verify');
   });
 });

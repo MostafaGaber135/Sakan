@@ -76,3 +76,21 @@ type EmailContent = {
       ].join('\n'),
     };
   }
+export function changeEmailConfirmationEmail(input: {
+  name: string;
+  newEmail: string;
+  link: string;
+}): EmailContent {
+  return {
+    subject: 'Confirm the new email for your Sakan account',
+    text: [
+      `Hi ${oneLine(input.name)},`,
+      '',
+      `Someone asked to change the email of your Sakan account to ${oneLine(input.newEmail)}.`,
+      '',
+      `If it was you, confirm the change: ${input.link}`,
+      '',
+      'If you did not ask for this, ignore this email and change your password.',
+    ].join('\n'),
+  };
+}
