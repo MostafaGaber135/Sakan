@@ -3,19 +3,34 @@ import { requireUser } from '@/server/auth/session';
 import { listWorkspacesForUser } from '@/server/services/workspace';
 import { signOutAction } from '@/server/actions/auth';
 import { CreateWorkspaceForm } from '@/components/workspaces/create-workspace-form';
+import { Avatar } from '@/components/profile/avatar';
+import { avatarUrl, getProfile } from '@/server/services/profile';
 
 export default async function HomePage() {
   const user = await requireUser();
-  const workspaces = await listWorkspacesForUser(user.id);
+  const [workspaces, profile] = await Promise.all([
+    listWorkspacesForUser(user.id),
+    getProfile(user.id),
+  ]);
 
   return (
     <main className="mx-auto max-w-2xl p-8">
-      <p className="mb-2 text-sm text-gray-500">Signed in as {user.email}</p>
-      <form action={signOutAction}>
-        <button type="submit" className="mb-6 text-sm underline">
-          Sign out
-        </button>
-      </form>
+      <div className="mb-6 flex items-center gap-3">
+        <Avatar name={profile.name} src={avatarUrl(profile)} size={40} />
+        <div>
+          <p className="text-sm text-gray-500">Signed in as {profile.email}</p>
+          <div className="flex gap-3 text-sm">
+            <Link href="/profile" className="underline">
+              Profile
+            </Link>
+            <form action={signOutAction}>
+              <button type="submit" className="underline">
+                Sign out
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
 
       <h1 className="mb-6 text-2xl font-bold">Workspaces</h1>
 
@@ -32,9 +47,7 @@ export default async function HomePage() {
                 className="block rounded-lg border p-4 hover:bg-white/5"
               >
                 <p className="font-medium">{workspace.name}</p>
-                {workspace.address && (
-                  <p className="text-sm text-gray-500">{workspace.address}</p>
-                )}
+                {workspace.address && <p className="text-sm text-gray-500">{workspace.address}</p>}
                 <p className="mt-1 text-xs text-gray-400">{workspace.members[0]?.role}</p>
               </Link>
             </li>

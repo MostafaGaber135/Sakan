@@ -1,5 +1,5 @@
 import 'server-only';
-import { get, put } from '@vercel/blob';
+import { del, get, put } from '@vercel/blob';
 
 export async function storeFile(pathname: string, bytes: Uint8Array, contentType: string) {
   const blob = await put(pathname, Buffer.from(bytes), {
@@ -16,4 +16,8 @@ export async function readFile(pathname: string) {
     return null;
   }
   return { stream: result.stream, contentType: result.blob.contentType };
+}
+
+export async function deleteFile(pathname: string) {
+  await del(pathname);
 }

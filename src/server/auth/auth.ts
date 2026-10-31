@@ -4,7 +4,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { prisma } from '@/server/db';
 import { sendEmail } from '@/server/email';
-import { passwordResetEmail, verifyEmailEmail } from '@/lib/emails';
+import { changeEmailConfirmationEmail, passwordResetEmail, verifyEmailEmail } from '@/lib/emails';
 
 const ONE_HOUR = 60 * 60;
 const ONE_DAY = 60 * 60 * 24;
@@ -18,9 +18,10 @@ export const auth = betterAuth({
     resetPasswordTokenExpiresIn: ONE_HOUR,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      void sendEmail({ to: user.email, ...passwordResetEmail({ name: user.name, link: url }) }).catch(
-        console.error,
-      );
+      void sendEmail({
+        to: user.email,
+        ...passwordResetEmail({ name: user.name, link: url }),
+      }).catch(console.error);
     },
   },
 
@@ -31,6 +32,18 @@ export const auth = betterAuth({
       void sendEmail({ to: user.email, ...verifyEmailEmail({ name: user.name, link: url }) }).catch(
         console.error,
       );
+    },
+  },
+
+  user: {
+    changeEmail: {
+      enabled: true,
+      sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
+        void sendEmail({
+          to: user.email,
+          ...changeEmailConfirmationEmail({ name: user.name, newEmail, link: url }),
+        }).catch(console.error);
+      },
     },
   },
 
