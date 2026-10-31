@@ -87,3 +87,14 @@ export function splitAmount(totalPiasters: number, weights: number[]) {
 
   return shares;
 }
+
+export function periodRange(period: string) {
+  if (!isValidPeriod(period)) {
+    throw new Error('The period must look like 2026-11.');
+  }
+
+  const [year, month] = period.split('-').map(Number);
+  const start = new Date(Date.UTC(year, month - 1, 1));
+  const end = new Date(Date.UTC(year, month, 1));
+  return { start, end };
+}

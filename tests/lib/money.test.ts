@@ -6,7 +6,8 @@ import {
   parseEgpToPiasters,
   periodOf,
   toAmountInput,
-  splitAmount
+  splitAmount,
+  periodRange
 } from '@/lib/money';
 
 describe('calculateMonthlyFee', () => {
@@ -127,5 +128,18 @@ describe('splitAmount', () => {
 
   it('refuses a total that is not a positive whole number', () => {
     expect(() => splitAmount(10.5, [1])).toThrow('The total must be a positive number of piasters.');
+  });
+});
+
+describe('periodRange', () => {
+  it('returns the first day of the month and the first day of the next one', () => {
+    const { start, end } = periodRange('2026-11');
+
+    expect(start.toISOString()).toBe('2026-11-01T00:00:00.000Z');
+    expect(end.toISOString()).toBe('2026-12-01T00:00:00.000Z');
+  });
+
+  it('moves to the next year after December', () => {
+    expect(periodRange('2026-12').end.toISOString()).toBe('2027-01-01T00:00:00.000Z');
   });
 });

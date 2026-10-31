@@ -12,6 +12,7 @@ const ROLE_PERMISSIONS = {
   'residents:manage': ['ADMIN'],
   'fees:manage': ['ADMIN', 'TREASURER'],
   'payments:record': ['ADMIN', 'TREASURER'],
+  'expenses:manage': ['ADMIN', 'TREASURER'],
 } satisfies Record<string, MemberRole[]>;
 
 export type Permission = keyof typeof ROLE_PERMISSIONS;

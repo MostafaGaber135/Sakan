@@ -23,3 +23,24 @@ export const paymentSchema = z.object({
 
 export type FeePlanFormInput = z.infer<typeof feePlanSchema>;
 export type PaymentFormInput = z.infer<typeof paymentSchema>;
+
+export const expenseSchema = z.object({
+  category: z.enum([
+    'ELECTRICITY',
+    'WATER',
+    'GAS',
+    'CLEANING',
+    'SALARIES',
+    'ELEVATOR',
+    'MAINTENANCE',
+    'OTHER',
+  ]),
+  amount: amountField,
+  description: z.string().trim().min(1, 'Describe the expense.').max(200),
+  spentOn: z.iso.date('Choose a date.'),
+  splitMethod: z
+    .enum(['NONE', 'EQUAL', 'BY_AREA', 'BY_OCCUPANTS'])
+    .transform((value) => (value === 'NONE' ? null : value)),
+});
+
+export type ExpenseInput = z.infer<typeof expenseSchema>;
