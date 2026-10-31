@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canTransition, isFinalStatus, nextStatuses } from '@/lib/maintenance';
+import { canTransition, isFinalStatus, nextStatuses, allowedNextStatuses } from '@/lib/maintenance';
 
 describe('canTransition', () => {
   it.each([
@@ -39,5 +39,37 @@ describe('isFinalStatus', () => {
     ['RESOLVED', false],
   ] as const)('treats %s as final: %s', (status, expected) => {
     expect(isFinalStatus(status)).toBe(expected);
+  });
+});
+
+describe('allowedNextStatuses', () => {
+  const nobody = { isManager: false, isAssignee: false, isRequester: false };
+  const requester = { ...nobody, isRequester: true };
+  const assignee = { ...nobody, isAssignee: true };
+  const manager = { ...nobody, isManager: true };
+
+  it('lets the requester cancel an open request but not start it', () => {
+    expect(allowedNextStatuses('OPEN', requester)).toEqual(['CANCELLED']);
+  });
+
+  it('lets the assignee start an open request but not cancel it', () => {
+    expect(allowedNextStatuses('OPEN', assignee)).toEqual(['IN_PROGRESS']);
+  });
+
+  it('lets only the requester close a resolved request', () => {
+    expect(allowedNextStatuses('RESOLVED', requester)).toEqual(['CLOSED', 'IN_PROGRESS']);
+    expect(allowedNextStatuses('RESOLVED', assignee)).toEqual(['IN_PROGRESS']);
+  });
+
+  it('lets the manager make any allowed change', () => {
+    expect(allowedNextStatuses('IN_PROGRESS', manager)).toEqual(['RESOLVED', 'OPEN']);
+  });
+
+  it('gives nothing to someone unrelated to the request', () => {
+    expect(allowedNextStatuses('OPEN', nobody)).toEqual([]);
+  });
+
+  it('gives nothing on a closed request, even to the manager', () => {
+    expect(allowedNextStatuses('CLOSED', manager)).toEqual([]);
   });
 });

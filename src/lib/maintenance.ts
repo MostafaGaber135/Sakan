@@ -27,3 +27,24 @@ export const MAINTENANCE_STATUSES = [
   export function isFinalStatus(status: MaintenanceStatus) {
     return TRANSITIONS[status].length === 0;
   }
+
+  type StatusActor = {
+    isManager: boolean;
+    isAssignee: boolean;
+    isRequester: boolean;
+  };
+
+  export function allowedNextStatuses(status: MaintenanceStatus, actor: StatusActor) {
+    return nextStatuses(status).filter((to) => {
+      if (actor.isManager) {
+        return true;
+      }
+      if (to === 'CANCELLED' || to === 'CLOSED') {
+        return actor.isRequester;
+      }
+      if (status === 'RESOLVED' && to === 'IN_PROGRESS') {
+        return actor.isRequester || actor.isAssignee;
+      }
+      return actor.isAssignee;
+    });
+  }
