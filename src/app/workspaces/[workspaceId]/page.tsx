@@ -6,6 +6,7 @@ import { listPendingInvitations } from '@/server/services/invitation';
 import { listMyUnits } from '@/server/services/resident';
 import { getExpenseSummary, getFundBalance } from '@/server/services/expense';
 import { getUnitBalance, listUnitBalances } from '@/server/services/ledger';
+import { listAnnouncements } from '@/server/services/announcement';
 import { InviteMemberForm } from '@/components/invitations/invite-member-form';
 
 type WorkspacePageProps = {
@@ -20,12 +21,13 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
   const canSeeFinance = can(membership.role, 'payments:record');
   const period = periodOf(new Date());
 
-  const [invitations, myUnits, fund, monthSummary, balances] = await Promise.all([
+  const [invitations, myUnits, fund, monthSummary, balances, pinned] = await Promise.all([
     canInvite ? listPendingInvitations(workspaceId) : Promise.resolve([]),
     listMyUnits(workspaceId, membership.userId),
     getFundBalance(workspaceId),
     getExpenseSummary(workspaceId, period),
     canSeeFinance ? listUnitBalances(workspaceId) : Promise.resolve([]),
+    listAnnouncements(workspaceId, { pinnedOnly: true }),
   ]);
 
   const myBalances = await Promise.all(
@@ -50,7 +52,10 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
         {workspace.address && <p className="text-gray-500">{workspace.address}</p>}
         <p className="mt-2 text-sm text-gray-400">Your role: {membership.role}</p>
 
-        <div className="mt-2 flex gap-4">
+        <div className="mt-2 flex flex-wrap gap-4">
+          <Link href={`/workspaces/${workspaceId}/announcements`} className="underline">
+            Announcements
+          </Link>
           <Link href={`/workspaces/${workspaceId}/members`} className="underline">
             Members
           </Link>
@@ -60,16 +65,27 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
           <Link href={`/workspaces/${workspaceId}/expenses`} className="underline">
             Expenses
           </Link>
+          <Link href={`/workspaces/${workspaceId}/maintenance`} className="underline">
+            Maintenance
+          </Link>
           {canSeeFinance && (
             <Link href={`/workspaces/${workspaceId}/finance`} className="underline">
               Finance
             </Link>
           )}
         </div>
-        <Link href={`/workspaces/${workspaceId}/maintenance`} className="underline">
-          Maintenance
-        </Link>
       </div>
+
+      {pinned.length > 0 && (
+        <section className="space-y-2">
+          {pinned.map((announcement) => (
+            <div key={announcement.id} className="rounded-lg border-2 p-4">
+              <p className="font-semibold">📌 {announcement.title}</p>
+              <p className="whitespace-pre-wrap text-sm">{announcement.body}</p>
+            </div>
+          ))}
+        </section>
+      )}
 
       <section className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
         <div className="rounded-lg border p-3">
