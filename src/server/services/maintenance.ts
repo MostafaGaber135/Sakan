@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/server/db';
 import { can } from '@/lib/permissions';
+import { allowedNextStatuses, isFinalStatus, type MaintenanceStatus } from '@/lib/maintenance';
 import type { MaintenanceRequestInput } from '@/lib/validators/maintenance';
 import { isActiveResident } from '@/server/services/resident';
 
@@ -84,5 +85,111 @@ export async function getRequest(
         include: { author: { select: { name: true } } },
       },
     },
+  });
+}
+
+export async function assignRequest(
+  workspaceId: string,
+  actor: MaintenanceActor,
+  requestId: string,
+  assigneeId: string,
+) {
+  if (!can(actor.role, 'maintenance:manage')) {
+    throw new MaintenanceError('Only an admin can assign requests.');
+  }
+
+  const assignee = await prisma.member.findUnique({
+    where: { workspaceId_userId: { workspaceId, userId: assigneeId } },
+    include: { user: { select: { name: true } } },
+  });
+  if (!assignee || (assignee.role !== 'STAFF' && assignee.role !== 'ADMIN')) {
+    throw new MaintenanceError('Choose a staff member.');
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const result = await tx.maintenanceRequest.updateMany({
+      where: { id: requestId, workspaceId, status: { notIn: ['CLOSED', 'CANCELLED'] } },
+      data: { assignedToId: assigneeId },
+    });
+    if (result.count === 0) {
+      throw new MaintenanceError('Request not found or already closed.');
+    }
+
+    await tx.maintenanceComment.create({
+      data: {
+        requestId,
+        authorId: actor.userId,
+        body: `Assigned to ${assignee.user.name}`,
+      },
+    });
+  });
+}
+
+export async function changeStatus(
+  workspaceId: string,
+  actor: MaintenanceActor,
+  requestId: string,
+  to: MaintenanceStatus,
+  note: string,
+) {
+  const request = await prisma.maintenanceRequest.findFirst({
+    where: { id: requestId, workspaceId, ...visibleTo(actor) },
+    select: { status: true, createdById: true, assignedToId: true },
+  });
+  if (!request) {
+    throw new MaintenanceError('Request not found.');
+  }
+
+  const allowed = allowedNextStatuses(request.status, {
+    isManager: can(actor.role, 'maintenance:manage'),
+    isAssignee: request.assignedToId === actor.userId,
+    isRequester: request.createdById === actor.userId,
+  });
+  if (!allowed.includes(to)) {
+    throw new MaintenanceError('You cannot move this request to that status.');
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const result = await tx.maintenanceRequest.updateMany({
+      where: { id: requestId, status: request.status },
+      data: {
+        status: to,
+        resolvedAt: to === 'RESOLVED' ? new Date() : to === 'CLOSED' ? undefined : null,
+      },
+    });
+    if (result.count === 0) {
+      throw new MaintenanceError('Someone else changed this request. Refresh and try again.');
+    }
+
+    await tx.maintenanceComment.create({
+      data: {
+        requestId,
+        authorId: actor.userId,
+        body: note || `Status changed to ${to}`,
+        statusTo: to,
+      },
+    });
+  });
+}
+
+export async function addComment(
+  workspaceId: string,
+  actor: MaintenanceActor,
+  requestId: string,
+  body: string,
+) {
+  const request = await prisma.maintenanceRequest.findFirst({
+    where: { id: requestId, workspaceId, ...visibleTo(actor) },
+    select: { status: true },
+  });
+  if (!request) {
+    throw new MaintenanceError('Request not found.');
+  }
+  if (isFinalStatus(request.status)) {
+    throw new MaintenanceError('This request is closed.');
+  }
+
+  return prisma.maintenanceComment.create({
+    data: { requestId, authorId: actor.userId, body },
   });
 }
