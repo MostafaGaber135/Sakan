@@ -72,7 +72,7 @@ export default async function StatementPage({ params }: StatementPageProps) {
                 <td className="space-y-1 py-2">
                   <p>{entry.description}</p>
                   <p className="text-xs text-gray-500">
-                    {TYPE_LABELS[entry.type]} · by {entry.createdBy.name}
+                    {TYPE_LABELS[entry.type]} · by {entry.createdBy?.name ?? 'Sakan (automatic)'}
                   </p>
                   {entry.attachments.map((attachment) => (
                     <a

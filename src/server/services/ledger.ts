@@ -24,7 +24,11 @@ export async function setFeePlan(workspaceId: string, plan: FeePlanInput) {
   });
 }
 
-export async function recordPayment(workspaceId: string, recordedById: string, input: PaymentInput) {
+export async function recordPayment(
+  workspaceId: string,
+  recordedById: string,
+  input: PaymentInput,
+) {
   assertPositiveAmount(input.amountPiasters);
   await assertUnitInWorkspace(workspaceId, input.unitId);
 
@@ -43,7 +47,7 @@ export async function recordPayment(workspaceId: string, recordedById: string, i
 export async function generateMonthlyCharges(
   workspaceId: string,
   period: string,
-  createdById: string,
+  createdById: string | null,
 ) {
   if (!isValidPeriod(period)) {
     throw new LedgerError('The period must look like 2026-11.');
