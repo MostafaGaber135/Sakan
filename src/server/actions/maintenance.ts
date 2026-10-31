@@ -19,7 +19,7 @@ import {
   MaintenanceError,
   type MaintenanceActor,
 } from '@/server/services/maintenance';
-
+import { AttachmentError, attachReceipt, attachToRequest } from '@/server/services/attachment';
 async function getActor(workspaceId: string): Promise<MaintenanceActor> {
   const { membership } = await requireMember(workspaceId);
   return { userId: membership.userId, role: membership.role };
@@ -132,4 +132,64 @@ export async function commentAction(
 
   revalidatePath(maintenancePath(workspaceId), 'layout');
   return { success: true };
+}
+
+async function readImage(formData: FormData) {
+  const file = formData.get('photo');
+  if (!(file instanceof File)) {
+    return null;
+  }
+  return new Uint8Array(await file.arrayBuffer());
+}
+
+export async function uploadRequestPhotoAction(
+  workspaceId: string,
+  requestId: string,
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const actor = await getActor(workspaceId);
+
+  const bytes = await readImage(formData);
+  if (!bytes) {
+    return { error: 'Choose an image to upload.' };
+  }
+
+  try {
+    await attachToRequest(workspaceId, actor, requestId, bytes);
+  } catch (error) {
+    if (error instanceof AttachmentError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
+
+  revalidatePath(maintenancePath(workspaceId), 'layout');
+  return { success: true, message: 'Photo added.' };
+}
+
+export async function uploadReceiptAction(
+  workspaceId: string,
+  ledgerEntryId: string,
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const actor = await getActor(workspaceId);
+
+  const bytes = await readImage(formData);
+  if (!bytes) {
+    return { error: 'Choose an image to upload.' };
+  }
+
+  try {
+    await attachReceipt(workspaceId, actor, ledgerEntryId, bytes);
+  } catch (error) {
+    if (error instanceof AttachmentError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
+
+  revalidatePath(`/workspaces/${workspaceId}`, 'layout');
+  return { success: true, message: 'Receipt added.' };
 }

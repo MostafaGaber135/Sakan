@@ -84,6 +84,7 @@ export async function getRequest(
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         include: { author: { select: { name: true } } },
       },
+      attachments: { orderBy: { createdAt: 'asc' }, select: { id: true } },
     },
   });
 }

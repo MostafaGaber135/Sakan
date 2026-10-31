@@ -5,7 +5,12 @@ import { can } from '@/lib/permissions';
 import { allowedNextStatuses, isFinalStatus } from '@/lib/maintenance';
 import { getRequest } from '@/server/services/maintenance';
 import { listMembers } from '@/server/services/member';
-import { assignAction, changeStatusAction, commentAction } from '@/server/actions/maintenance';
+import {
+  assignAction,
+  changeStatusAction,
+  commentAction,
+  uploadRequestPhotoAction,
+} from '@/server/actions/maintenance';
 import { FormShell } from '@/components/form-shell';
 import { PRIORITY_LABELS, STATUS_LABELS } from '@/components/maintenance/labels';
 
@@ -31,11 +36,12 @@ export default async function RequestPage({ params }: RequestPageProps) {
   });
   const isFinal = isFinalStatus(request.status);
 
-  const staff = isManager && !isFinal
-    ? (await listMembers(workspaceId)).filter(
-        (member) => member.role === 'STAFF' || member.role === 'ADMIN',
-      )
-    : [];
+  const staff =
+    isManager && !isFinal
+      ? (await listMembers(workspaceId)).filter(
+          (member) => member.role === 'STAFF' || member.role === 'ADMIN',
+        )
+      : [];
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-8">
@@ -60,6 +66,45 @@ export default async function RequestPage({ params }: RequestPageProps) {
       </div>
 
       <p className="whitespace-pre-wrap rounded-lg border p-4 text-sm">{request.description}</p>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">Photos</h2>
+        {request.attachments.length === 0 ? (
+          <p className="text-sm text-gray-500">No photos yet.</p>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            {request.attachments.map((attachment) => (
+              <a
+                key={attachment.id}
+                href={`/workspaces/${workspaceId}/attachments/${attachment.id}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/workspaces/${workspaceId}/attachments/${attachment.id}`}
+                  alt="Maintenance photo"
+                  className="aspect-square w-full rounded border object-cover"
+                />
+              </a>
+            ))}
+          </div>
+        )}
+
+        {!isFinal && (
+          <FormShell
+            action={uploadRequestPhotoAction.bind(null, workspaceId, request.id)}
+            submitLabel="Upload photo"
+          >
+            <input
+              name="photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="block w-full text-sm"
+            />
+          </FormShell>
+        )}
+      </section>
 
       {staff.length > 0 && (
         <section className="space-y-2 rounded-lg border p-4">

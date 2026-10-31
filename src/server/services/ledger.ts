@@ -110,7 +110,10 @@ export async function getUnitStatement(workspaceId: string, unitId: string) {
   const entries = await prisma.ledgerEntry.findMany({
     where: { unitId, workspaceId },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    include: { createdBy: { select: { name: true } } },
+    include: {
+      createdBy: { select: { name: true } },
+      attachments: { select: { id: true } },
+    },
   });
 
   let balance = 0;
