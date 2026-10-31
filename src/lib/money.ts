@@ -98,3 +98,10 @@ export function periodRange(period: string) {
   const end = new Date(Date.UTC(year, month, 1));
   return { start, end };
 }
+
+export function shiftPeriod(period: string, months: number) {
+  const { start } = periodRange(period);
+  const shifted = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, 1));
+  const month = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  return `${shifted.getUTCFullYear()}-${month}`;
+}

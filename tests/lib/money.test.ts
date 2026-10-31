@@ -7,7 +7,8 @@ import {
   periodOf,
   toAmountInput,
   splitAmount,
-  periodRange
+  periodRange,
+  shiftPeriod
 } from '@/lib/money';
 
 describe('calculateMonthlyFee', () => {
@@ -141,5 +142,15 @@ describe('periodRange', () => {
 
   it('moves to the next year after December', () => {
     expect(periodRange('2026-12').end.toISOString()).toBe('2027-01-01T00:00:00.000Z');
+  });
+});
+
+describe('shiftPeriod', () => {
+  it.each([
+    ['2026-11', 1, '2026-12'],
+    ['2026-12', 1, '2027-01'],
+    ['2026-01', -1, '2025-12'],
+  ])('moves %s by %i month to %s', (period, months, expected) => {
+    expect(shiftPeriod(period, months)).toBe(expected);
   });
 });

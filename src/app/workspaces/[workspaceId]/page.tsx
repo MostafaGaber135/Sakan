@@ -44,6 +44,9 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
               Finance
             </Link>
           )}
+          <Link href={`/workspaces/${workspaceId}/expenses`} className="underline">
+            Expenses
+          </Link>
         </div>
       </div>
 

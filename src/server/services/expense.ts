@@ -90,3 +90,39 @@ export async function listExpenses(workspaceId: string, period: string) {
     include: { createdBy: { select: { name: true } } },
   });
 }
+
+export async function getExpenseSummary(workspaceId: string, period: string) {
+  const { start, end } = periodRange(period);
+
+  const rows = await prisma.expense.groupBy({
+    by: ['category'],
+    where: { workspaceId, spentOn: { gte: start, lt: end } },
+    _sum: { amountPiasters: true },
+    orderBy: { _sum: { amountPiasters: 'desc' } },
+  });
+
+  const byCategory = rows.map((row) => ({
+    category: row.category,
+    totalPiasters: row._sum.amountPiasters ?? 0,
+  }));
+  const totalPiasters = byCategory.reduce((sum, row) => sum + row.totalPiasters, 0);
+
+  return { byCategory, totalPiasters };
+}
+
+export async function getFundBalance(workspaceId: string) {
+  const [payments, expenses] = await Promise.all([
+    prisma.ledgerEntry.aggregate({
+      where: { workspaceId, type: 'PAYMENT' },
+      _sum: { amountPiasters: true },
+    }),
+    prisma.expense.aggregate({
+      where: { workspaceId },
+      _sum: { amountPiasters: true },
+    }),
+  ]);
+
+  const collectedPiasters = 0 - (payments._sum.amountPiasters ?? 0);
+  const spentPiasters = expenses._sum.amountPiasters ?? 0;
+  return { collectedPiasters, spentPiasters, balancePiasters: collectedPiasters - spentPiasters };
+}

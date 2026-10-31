@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/server/db';
-import { listExpenses, recordExpense } from '@/server/services/expense';
-import { getUnitBalance } from '@/server/services/ledger';
+import { getExpenseSummary, getFundBalance, listExpenses, recordExpense } from '@/server/services/expense';
+import { getUnitBalance, recordPayment } from '@/server/services/ledger';
 import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
-
 beforeEach(async () => {
   await resetDatabase();
 });
@@ -143,5 +142,63 @@ describe('listExpenses', () => {
       '2026-11-01',
       '2026-11-30',
     ]);
+  });
+});
+
+describe('getExpenseSummary', () => {
+  it('totals the month by category, largest first', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    await recordExpense(workspace.id, admin.id, expenseInput({ category: 'WATER', amountPiasters: 30000 }));
+    await recordExpense(workspace.id, admin.id, expenseInput({ category: 'WATER', amountPiasters: 20000 }));
+    await recordExpense(workspace.id, admin.id, expenseInput({ category: 'ELECTRICITY', amountPiasters: 80000 }));
+    await recordExpense(
+      workspace.id,
+      admin.id,
+      expenseInput({ category: 'WATER', amountPiasters: 99999, spentOn: '2026-12-01' }),
+    );
+
+    const summary = await getExpenseSummary(workspace.id, '2026-11');
+
+    expect(summary.byCategory).toEqual([
+      { category: 'ELECTRICITY', totalPiasters: 80000 },
+      { category: 'WATER', totalPiasters: 50000 },
+    ]);
+    expect(summary.totalPiasters).toBe(130000);
+  });
+});
+
+describe('getFundBalance', () => {
+  it('subtracts every expense from every payment collected', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    const unit = await createUnitIn(workspace.id, '101');
+    await recordPayment(workspace.id, admin.id, {
+      unitId: unit.id,
+      amountPiasters: 50000,
+      description: '',
+    });
+    await recordExpense(workspace.id, admin.id, expenseInput({ amountPiasters: 20000 }));
+    await recordExpense(
+      workspace.id,
+      admin.id,
+      expenseInput({ amountPiasters: 10000, splitMethod: 'EQUAL' }),
+    );
+
+    const fund = await getFundBalance(workspace.id);
+
+    expect(fund).toEqual({
+      collectedPiasters: 50000,
+      spentPiasters: 30000,
+      balancePiasters: 20000,
+    });
+  });
+
+  it('ignores other workspaces', async () => {
+    const mine = await createWorkspaceWithAdmin('me@test.com');
+    const other = await createWorkspaceWithAdmin('other@test.com');
+    await recordExpense(other.workspace.id, other.admin.id, expenseInput());
+
+    const fund = await getFundBalance(mine.workspace.id);
+
+    expect(fund.balancePiasters).toBe(0);
   });
 });
