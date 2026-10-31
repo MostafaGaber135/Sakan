@@ -4,7 +4,7 @@ export const addResidentSchema = z.object({
   unitId: z.string().min(1, 'Choose a unit.'),
   userId: z.string().min(1, 'Choose a member.'),
   type: z.enum(['OWNER', 'TENANT']),
-  isRepresentative: z.coerce.boolean(),
+  isRepresentative: z.stringbool().default(false),
 });
 
 export type AddResidentInput = z.infer<typeof addResidentSchema>;
