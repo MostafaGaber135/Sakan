@@ -1,6 +1,6 @@
 import 'server-only';
 import { prisma } from '@/server/db';
-import type { FeePlanInput } from '@/lib/money';
+import { calculateMonthlyFee, isValidPeriod, type FeePlanInput } from '@/lib/money';
 
 export class LedgerError extends Error {}
 
@@ -38,6 +38,41 @@ export async function recordPayment(workspaceId: string, recordedById: string, i
       createdById: recordedById,
     },
   });
+}
+
+export async function generateMonthlyCharges(
+  workspaceId: string,
+  period: string,
+  createdById: string,
+) {
+  if (!isValidPeriod(period)) {
+    throw new LedgerError('The period must look like 2026-11.');
+  }
+
+  const plan = await getFeePlan(workspaceId);
+  if (!plan) {
+    throw new LedgerError('Set a fee plan before generating charges.');
+  }
+
+  const units = await prisma.unit.findMany({
+    where: { workspaceId },
+    select: { id: true, areaSqm: true },
+  });
+
+  const result = await prisma.ledgerEntry.createMany({
+    data: units.map((unit) => ({
+      workspaceId,
+      unitId: unit.id,
+      type: 'CHARGE' as const,
+      amountPiasters: calculateMonthlyFee(plan, unit),
+      period,
+      description: `Monthly fee ${period}`,
+      createdById,
+    })),
+    skipDuplicates: true,
+  });
+
+  return { created: result.count, skipped: units.length - result.count };
 }
 
 export async function getUnitBalance(workspaceId: string, unitId: string) {

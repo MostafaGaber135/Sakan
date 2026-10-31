@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/server/db';
 import {
+  generateMonthlyCharges,
   getFeePlan,
   getUnitBalance,
   getUnitStatement,
@@ -13,16 +14,22 @@ beforeEach(async () => {
   await resetDatabase();
 });
 
-async function createUnitIn(workspaceId: string, number = '101') {
+async function createUnitIn(workspaceId: string, number = '101', areaSqm = 120) {
   const building = await prisma.building.create({
     data: { workspaceId, name: `Block ${number}` },
   });
   return prisma.unit.create({
-    data: { workspaceId, buildingId: building.id, number, floor: 1, areaSqm: 120 },
+    data: { workspaceId, buildingId: building.id, number, floor: 1, areaSqm },
   });
 }
 
-async function addCharge(workspaceId: string, unitId: string, createdById: string, amountPiasters: number, period: string) {
+async function addCharge(
+  workspaceId: string,
+  unitId: string,
+  createdById: string,
+  amountPiasters: number,
+  period: string,
+) {
   return prisma.ledgerEntry.create({
     data: {
       workspaceId,
@@ -100,6 +107,88 @@ describe('recordPayment', () => {
   });
 });
 
+describe('generateMonthlyCharges', () => {
+  it('charges every unit according to the fee plan', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    const small = await createUnitIn(workspace.id, '101', 120);
+    const large = await createUnitIn(workspace.id, '102', 200);
+    await setFeePlan(workspace.id, { method: 'BY_AREA', amountPiasters: 300 });
+
+    const result = await generateMonthlyCharges(workspace.id, '2026-11', admin.id);
+
+    expect(result).toEqual({ created: 2, skipped: 0 });
+    expect(await getUnitBalance(workspace.id, small.id)).toBe(36000);
+    expect(await getUnitBalance(workspace.id, large.id)).toBe(60000);
+  });
+
+  it('does nothing the second time for the same period', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    const unit = await createUnitIn(workspace.id);
+    await setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
+    await generateMonthlyCharges(workspace.id, '2026-11', admin.id);
+
+    const second = await generateMonthlyCharges(workspace.id, '2026-11', admin.id);
+
+    expect(second).toEqual({ created: 0, skipped: 1 });
+    expect(await getUnitBalance(workspace.id, unit.id)).toBe(35000);
+  });
+
+  it('creates one charge per unit when run twice at the same time', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    const unit = await createUnitIn(workspace.id);
+    await setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
+
+    await Promise.all([
+      generateMonthlyCharges(workspace.id, '2026-11', admin.id),
+      generateMonthlyCharges(workspace.id, '2026-11', admin.id),
+    ]);
+
+    expect(await getUnitBalance(workspace.id, unit.id)).toBe(35000);
+  });
+
+  it('charges only the new unit when run again later in the month', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    await createUnitIn(workspace.id, '101');
+    await setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
+    await generateMonthlyCharges(workspace.id, '2026-11', admin.id);
+    const newUnit = await createUnitIn(workspace.id, '102');
+
+    const result = await generateMonthlyCharges(workspace.id, '2026-11', admin.id);
+
+    expect(result).toEqual({ created: 1, skipped: 1 });
+    expect(await getUnitBalance(workspace.id, newUnit.id)).toBe(35000);
+  });
+
+  it('charges again for a new period', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    const unit = await createUnitIn(workspace.id);
+    await setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
+    await generateMonthlyCharges(workspace.id, '2026-11', admin.id);
+
+    await generateMonthlyCharges(workspace.id, '2026-12', admin.id);
+
+    expect(await getUnitBalance(workspace.id, unit.id)).toBe(70000);
+  });
+
+  it('refuses when there is no fee plan', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    await createUnitIn(workspace.id);
+
+    await expect(generateMonthlyCharges(workspace.id, '2026-11', admin.id)).rejects.toThrow(
+      'Set a fee plan before generating charges.',
+    );
+  });
+
+  it('refuses an invalid period', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    await setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
+
+    await expect(generateMonthlyCharges(workspace.id, '2026-13', admin.id)).rejects.toThrow(
+      'The period must look like 2026-11.',
+    );
+  });
+});
+
 describe('getUnitBalance', () => {
   it('returns zero for a unit with no entries', async () => {
     const { workspace } = await createWorkspaceWithAdmin();
@@ -113,7 +202,11 @@ describe('getUnitBalance', () => {
     const unit = await createUnitIn(workspace.id);
     await addCharge(workspace.id, unit.id, admin.id, 35000, '2026-10');
     await addCharge(workspace.id, unit.id, admin.id, 35000, '2026-11');
-    await recordPayment(workspace.id, admin.id, { unitId: unit.id, amountPiasters: 50000, description: '' });
+    await recordPayment(workspace.id, admin.id, {
+      unitId: unit.id,
+      amountPiasters: 50000,
+      description: '',
+    });
 
     expect(await getUnitBalance(workspace.id, unit.id)).toBe(20000);
   });
@@ -133,7 +226,11 @@ describe('getUnitStatement', () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     const unit = await createUnitIn(workspace.id);
     await addCharge(workspace.id, unit.id, admin.id, 35000, '2026-10');
-    await recordPayment(workspace.id, admin.id, { unitId: unit.id, amountPiasters: 20000, description: '' });
+    await recordPayment(workspace.id, admin.id, {
+      unitId: unit.id,
+      amountPiasters: 20000,
+      description: '',
+    });
     await addCharge(workspace.id, unit.id, admin.id, 35000, '2026-11');
 
     const statement = await getUnitStatement(workspace.id, unit.id);
@@ -146,6 +243,8 @@ describe('getUnitStatement', () => {
     const other = await createWorkspaceWithAdmin('other@test.com');
     const otherUnit = await createUnitIn(other.workspace.id);
 
-    await expect(getUnitStatement(mine.workspace.id, otherUnit.id)).rejects.toThrow('Unit not found.');
+    await expect(getUnitStatement(mine.workspace.id, otherUnit.id)).rejects.toThrow(
+      'Unit not found.',
+    );
   });
 });
