@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requirePermission } from '@/server/auth/permissions';
+import { recordAudit } from '@/server/services/audit';
 import { expenseSchema } from '@/lib/validators/ledger';
 import type { FormState } from '@/lib/form-state';
 import { ExpenseError, recordExpense } from '@/server/services/expense';
@@ -29,6 +30,18 @@ export async function recordExpenseAction(
     }
     throw error;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'expense.recorded',
+    details: {
+      description: expense.description,
+      category: expense.category,
+      amountPiasters: amount,
+      splitMethod: expense.splitMethod,
+    },
+  });
 
   revalidatePath(`/workspaces/${workspaceId}`, 'layout');
   return { success: true, message: 'Expense recorded.' };

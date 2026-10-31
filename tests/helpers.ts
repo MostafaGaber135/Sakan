@@ -2,7 +2,7 @@ import { prisma } from '@/server/db';
 import { createWorkspace } from '@/server/services/workspace';
 
 export async function resetDatabase() {
-  await prisma.$executeRaw`TRUNCATE TABLE "PaymentReminder", "Vote", "PollOption", "Poll", "Announcement", "Attachment", "MaintenanceComment", "MaintenanceRequest", "LedgerEntry", "Expense", "FeePlan", "UnitResident", "Unit", "Building", "Invitation", "Member", "Workspace", "Session", "Account", "Verification", "User" CASCADE`;
+  await prisma.$executeRaw`TRUNCATE TABLE "AuditLog", "PaymentReminder", "Vote", "PollOption", "Poll", "Announcement", "Attachment", "MaintenanceComment", "MaintenanceRequest", "LedgerEntry", "Expense", "FeePlan", "UnitResident", "Unit", "Building", "Invitation", "Member", "Workspace", "Session", "Account", "Verification", "User" CASCADE`;
 }
 
 export async function createUser(email: string) {

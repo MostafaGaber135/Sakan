@@ -1,0 +1,26 @@
+export const AUDIT_ACTIONS = {
+  'member.invited': 'Invited a member',
+  'member.role_changed': 'Changed a member role',
+  'member.removed': 'Removed a member',
+  'resident.added': 'Added a resident to a unit',
+  'resident.ended': 'Ended a residency',
+  'resident.representative_set': 'Changed the unit representative',
+  'fees.plan_set': 'Changed the fee plan',
+  'fees.charges_generated': 'Generated monthly charges',
+  'payment.recorded': 'Recorded a payment',
+  'payment.receipt_attached': 'Attached a payment receipt',
+  'expense.recorded': 'Recorded an expense',
+  'maintenance.assigned': 'Assigned a maintenance request',
+  'maintenance.status_changed': 'Changed a maintenance status',
+  'announcement.deleted': 'Deleted an announcement',
+  'poll.created': 'Created a poll',
+  'poll.closed': 'Closed a poll',
+} as const;
+
+export type AuditAction = keyof typeof AUDIT_ACTIONS;
+
+export type AuditDetails = Record<string, string | number | boolean | null>;
+
+export function auditLabel(action: string) {
+  return AUDIT_ACTIONS[action as AuditAction] ?? action;
+}

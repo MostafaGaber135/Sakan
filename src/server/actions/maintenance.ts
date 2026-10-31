@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireMember } from '@/server/auth/permissions';
+import { recordAudit } from '@/server/services/audit';
 import type { FormState } from '@/lib/form-state';
 import {
   assignSchema,
@@ -78,6 +79,14 @@ export async function assignAction(
     throw error;
   }
 
+  await recordAudit({
+    workspaceId,
+    actorId: actor.userId,
+    action: 'maintenance.assigned',
+    targetId: requestId,
+    details: { assigneeId: parsed.data.assigneeId },
+  });
+
   revalidatePath(maintenancePath(workspaceId), 'layout');
   return { success: true, message: 'Assigned.' };
 }
@@ -103,6 +112,14 @@ export async function changeStatusAction(
     }
     throw error;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: actor.userId,
+    action: 'maintenance.status_changed',
+    targetId: requestId,
+    details: { status: parsed.data.status },
+  });
 
   revalidatePath(maintenancePath(workspaceId), 'layout');
   return { success: true, message: 'Status updated.' };
@@ -189,6 +206,13 @@ export async function uploadReceiptAction(
     }
     throw error;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: actor.userId,
+    action: 'payment.receipt_attached',
+    targetId: ledgerEntryId,
+  });
 
   revalidatePath(`/workspaces/${workspaceId}`, 'layout');
   return { success: true, message: 'Receipt added.' };
