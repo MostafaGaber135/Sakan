@@ -5,6 +5,8 @@ import { APIError } from 'better-auth/api';
 import { z } from 'zod';
 import { auth } from '@/server/auth/auth';
 import type { FormState } from '@/lib/form-state';
+import { RATE_LIMITS } from '@/lib/rate-limits';
+import { checkRateLimits, clientIp } from '@/server/rate-limit';
 
 const requestSchema = z.object({
   email: z.email('Enter a valid email.'),
@@ -23,14 +25,31 @@ export async function requestPasswordResetAction(
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
 
-  await auth.api.requestPasswordReset({
-    body: { email: parsed.data.email.toLowerCase(), redirectTo: '/reset-password' },
-  });
-
-  return {
+  const email = parsed.data.email.toLowerCase();
+  const success: FormState = {
     success: true,
     message: 'If an account uses this email, a reset link is on its way. Check your inbox.',
   };
+
+  const limitedIp = await checkRateLimits([
+    { key: `password-reset:ip:${await clientIp()}`, rule: RATE_LIMITS.passwordResetByIp },
+  ]);
+  if (limitedIp) {
+    return { error: limitedIp };
+  }
+
+  const limitedEmail = await checkRateLimits([
+    { key: `password-reset:email:${email}`, rule: RATE_LIMITS.passwordResetByEmail },
+  ]);
+  if (limitedEmail) {
+    return success;
+  }
+
+  await auth.api.requestPasswordReset({
+    body: { email, redirectTo: '/reset-password' },
+  });
+
+  return success;
 }
 
 export async function resetPasswordAction(

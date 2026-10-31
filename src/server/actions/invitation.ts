@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { requireUser } from '@/server/auth/session';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
+import { RATE_LIMITS } from '@/lib/rate-limits';
+import { checkRateLimits } from '@/server/rate-limit';
 import {
   acceptInvitation,
   createInvitation,
@@ -32,6 +34,13 @@ export async function createInvitationAction(
   const parsed = createInvitationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+
+  const limited = await checkRateLimits([
+    { key: `invite:user:${user.id}`, rule: RATE_LIMITS.invite },
+  ]);
+  if (limited) {
+    return { error: limited };
   }
 
   let invitation: Awaited<ReturnType<typeof createInvitation>>;
