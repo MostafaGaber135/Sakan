@@ -11,11 +11,14 @@ import {
   InvitationError,
 } from '@/server/services/invitation';
 import { createInvitationSchema } from '@/lib/validators/invitation';
+import { invitationEmail } from '@/lib/emails';
+import { sendEmail } from '@/server/email';
 
 export type InvitationFormState = {
   error?: string;
   fieldErrors?: Record<string, string[] | undefined>;
   success?: boolean;
+  message?: string;
 };
 
 export async function createInvitationAction(
@@ -23,15 +26,16 @@ export async function createInvitationAction(
   _prevState: InvitationFormState,
   formData: FormData,
 ): Promise<InvitationFormState> {
-  const { user } = await requirePermission(workspaceId, 'members:invite');
+  const { user, workspace } = await requirePermission(workspaceId, 'members:invite');
 
   const parsed = createInvitationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
 
+  let invitation: Awaited<ReturnType<typeof createInvitation>>;
   try {
-    await createInvitation(workspaceId, user.id, parsed.data);
+    invitation = await createInvitation(workspaceId, user.id, parsed.data);
   } catch (error) {
     if (error instanceof InvitationError) {
       return { error: error.message };
@@ -40,7 +44,26 @@ export async function createInvitationAction(
   }
 
   revalidatePath(`/workspaces/${workspaceId}`);
-  return { success: true };
+
+  try {
+    await sendEmail({
+      to: invitation.email,
+      ...invitationEmail({
+        workspaceName: workspace.name,
+        inviterName: user.name,
+        role: invitation.role,
+        link: `${process.env.BETTER_AUTH_URL}/invitations/${invitation.token}`,
+      }),
+    });
+  } catch (error) {
+    console.error(error);
+    return {
+      success: true,
+      message: 'Invitation created, but the email could not be sent. Copy the link below and send it yourself.',
+    };
+  }
+
+  return { success: true, message: `Invitation sent to ${invitation.email}.` };
 }
 
 export async function acceptInvitationAction(token: string): Promise<InvitationFormState> {

@@ -15,6 +15,9 @@ export default async function SignInPage() {
         Don&apos;t have an account?{' '}
         <Link href="/sign-up" className="underline">Create one</Link>
       </p>
+      <Link href="/forgot-password" className="block text-sm underline">
+        Forgot your password?
+      </Link>
     </main>
   );
 }
