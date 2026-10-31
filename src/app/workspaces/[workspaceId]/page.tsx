@@ -56,6 +56,9 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
           <Link href={`/workspaces/${workspaceId}/announcements`} className="underline">
             Announcements
           </Link>
+          <Link href={`/workspaces/${workspaceId}/polls`} className="underline">
+            Polls
+          </Link>
           <Link href={`/workspaces/${workspaceId}/members`} className="underline">
             Members
           </Link>
