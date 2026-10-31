@@ -66,6 +66,9 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
             </Link>
           )}
         </div>
+        <Link href={`/workspaces/${workspaceId}/maintenance`} className="underline">
+          Maintenance
+        </Link>
       </div>
 
       <section className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
