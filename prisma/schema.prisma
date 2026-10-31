@@ -29,6 +29,7 @@ model Workspace {
   ledgerEntries       LedgerEntry[]
   expenses            Expense[]
   maintenanceRequests MaintenanceRequest[]
+  attachments         Attachment[]
 }
 
 model Member {
@@ -65,6 +66,7 @@ model User {
   maintenanceRequests MaintenanceRequest[] @relation("MaintenanceCreatedBy")
   assignedMaintenance MaintenanceRequest[] @relation("MaintenanceAssignedTo")
   maintenanceComments MaintenanceComment[]
+  attachments         Attachment[]
 }
 
 model Session {
@@ -219,10 +221,11 @@ model LedgerEntry {
   createdById    String
   createdAt      DateTime        @default(now())
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
-  unit      Unit      @relation(fields: [unitId], references: [id], onDelete: Restrict)
-  expense   Expense?  @relation(fields: [expenseId], references: [id], onDelete: Restrict)
-  createdBy User      @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  unit        Unit         @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  expense     Expense?     @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  createdBy   User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  attachments Attachment[]
 
   @@unique([unitId, type, period])
   @@unique([unitId, expenseId])
@@ -293,11 +296,12 @@ model MaintenanceRequest {
   createdAt    DateTime            @default(now())
   updatedAt    DateTime            @updatedAt
 
-  workspace  Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  unit       Unit?                @relation(fields: [unitId], references: [id], onDelete: Restrict)
-  createdBy  User                 @relation("MaintenanceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  assignedTo User?                @relation("MaintenanceAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
-  comments   MaintenanceComment[]
+  workspace   Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  unit        Unit?                @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  createdBy   User                 @relation("MaintenanceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  assignedTo  User?                @relation("MaintenanceAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  comments    MaintenanceComment[]
+  attachments Attachment[]
 
   @@index([workspaceId, status])
   @@index([assignedToId])
@@ -315,4 +319,24 @@ model MaintenanceComment {
   author  User               @relation(fields: [authorId], references: [id], onDelete: Restrict)
 
   @@index([requestId])
+}
+
+model Attachment {
+  id                   String   @id @default(cuid())
+  workspaceId          String
+  pathname             String   @unique
+  contentType          String
+  sizeBytes            Int
+  uploadedById         String
+  maintenanceRequestId String?
+  ledgerEntryId        String?
+  createdAt            DateTime @default(now())
+
+  workspace          Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  uploadedBy         User                @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  maintenanceRequest MaintenanceRequest? @relation(fields: [maintenanceRequestId], references: [id], onDelete: Restrict)
+  ledgerEntry        LedgerEntry?        @relation(fields: [ledgerEntryId], references: [id], onDelete: Restrict)
+
+  @@index([maintenanceRequestId])
+  @@index([ledgerEntryId])
 }
