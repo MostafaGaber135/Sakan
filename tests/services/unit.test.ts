@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/server/db';
-import { createUnit, listUnits, updateUnit } from '@/server/services/unit';
+import { createUnit, listUnits, updateUnit, getUnit } from '@/server/services/unit';
 import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
 beforeEach(async () => {
@@ -83,5 +83,16 @@ describe('updateUnit', () => {
     await expect(
       updateUnit(mine.workspace.id, otherUnit.id, unitInput(myBuilding.id)),
     ).rejects.toThrow('Unit not found.');
+  });
+});
+
+describe('getUnit', () => {
+  it('returns null for a unit from another workspace', async () => {
+    const mine = await createWorkspaceWithAdmin('me@test.com');
+    const other = await createWorkspaceWithAdmin('other@test.com');
+    const otherBuilding = await createBuildingIn(other.workspace.id);
+    const otherUnit = await createUnit(other.workspace.id, unitInput(otherBuilding.id));
+
+    expect(await getUnit(mine.workspace.id, otherUnit.id)).toBeNull();
   });
 });

@@ -151,10 +151,13 @@ export default async function FinancePage({ params }: FinancePageProps) {
         </div>
         <ul className="divide-y rounded-lg border">
           {balances.map((unit) => (
-            <li key={unit.id} className="flex justify-between p-3 text-sm">
-              <span>
+            <li key={unit.id} className="flex justify-between gap-4 p-3 text-sm">
+              <Link
+                href={`/workspaces/${workspaceId}/units/${unit.id}/statement`}
+                className="underline"
+              >
                 {unit.building.name} · Unit {unit.number}
-              </span>
+              </Link>
               <span className={unit.balance > 0 ? 'text-red-600' : 'text-green-700'}>
                 {formatPiasters(unit.balance)}
               </span>

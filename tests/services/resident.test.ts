@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/server/db';
 import type { AddResidentInput } from '@/lib/validators/resident';
-import { addResident, endResidency, setRepresentative } from '@/server/services/resident';
+import { addResident, endResidency, setRepresentative, isActiveResident, listMyUnits } from '@/server/services/resident';
 import { addMember, createUser, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
 beforeEach(async () => {
@@ -137,5 +137,40 @@ describe('endResidency', () => {
     await expect(endResidency(mine.workspace.id, otherResidency.id)).rejects.toThrow(
       'Resident not found.',
     );
+  });
+});
+
+describe('isActiveResident', () => {
+  it('is true while the member lives in the unit and false after moving out', async () => {
+    const { workspace, unit, resident } = await setup();
+    const residency = await addResident(workspace.id, residentInput(unit.id, resident.id));
+
+    expect(await isActiveResident(unit.id, resident.id)).toBe(true);
+
+    await endResidency(workspace.id, residency.id);
+
+    expect(await isActiveResident(unit.id, resident.id)).toBe(false);
+  });
+});
+
+describe('listMyUnits', () => {
+  it('returns only the units the member currently lives in', async () => {
+    const { workspace, unit, resident } = await setup();
+    const oldUnit = await prisma.unit.create({
+      data: {
+        workspaceId: workspace.id,
+        buildingId: unit.buildingId,
+        number: '102',
+        floor: 1,
+        areaSqm: 100,
+      },
+    });
+    await addResident(workspace.id, residentInput(unit.id, resident.id));
+    const oldResidency = await addResident(workspace.id, residentInput(oldUnit.id, resident.id));
+    await endResidency(workspace.id, oldResidency.id);
+
+    const units = await listMyUnits(workspace.id, resident.id);
+
+    expect(units.map((myUnit) => myUnit.id)).toEqual([unit.id]);
   });
 });
