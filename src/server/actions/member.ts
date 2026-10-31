@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requirePermission } from '@/server/auth/permissions';
+import { recordAudit } from '@/server/services/audit';
 import { MemberError, removeMember, updateMemberRole } from '@/server/services/member';
 import { removeMemberSchema, updateMemberRoleSchema } from '@/lib/validators/member';
 
@@ -16,7 +17,7 @@ export async function updateMemberRoleAction(
   _prevState: MemberActionState,
   formData: FormData,
 ): Promise<MemberActionState> {
-  await requirePermission(workspaceId, 'members:update-role');
+  const { user } = await requirePermission(workspaceId, 'members:update-role');
 
   const parsed = updateMemberRoleSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
@@ -31,6 +32,14 @@ export async function updateMemberRoleAction(
     }
     throw error;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: user.id,
+    action: 'member.role_changed',
+    targetId: parsed.data.memberId,
+    details: { role: parsed.data.role },
+  });
 
   revalidatePath(`/workspaces/${workspaceId}`, 'layout');
   return { success: true };
@@ -58,6 +67,14 @@ export async function removeMemberAction(
     }
     throw error;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: user.id,
+    action: 'member.removed',
+    targetId: parsed.data.memberId,
+    details: { userId: removedUserId },
+  });
 
   if (removedUserId === user.id) {
     redirect('/');

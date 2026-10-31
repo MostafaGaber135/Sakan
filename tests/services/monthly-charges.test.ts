@@ -56,4 +56,19 @@ describe('runMonthlyCharges', () => {
 
     expect(await prisma.ledgerEntry.count({ where: { type: 'CHARGE' } })).toBe(1);
   });
+
+  it('records the run in the activity log only when it charged something', async () => {
+    const workspace = await workspaceWithUnit('first@test.com', true);
+
+    await runMonthlyCharges(NOVEMBER);
+    await runMonthlyCharges(NOVEMBER);
+
+    const entries = await prisma.auditLog.findMany({ where: { workspaceId: workspace.id } });
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      actorId: null,
+      action: 'fees.charges_generated',
+      details: { period: '2026-11', created: 1, skipped: 0 },
+    });
+  });
 });

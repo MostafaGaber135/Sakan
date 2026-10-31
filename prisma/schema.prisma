@@ -32,6 +32,7 @@ model Workspace {
   attachments         Attachment[]
   announcements       Announcement[]
   polls               Poll[]
+  auditLogs           AuditLog[]
 }
 
 model Member {
@@ -73,6 +74,7 @@ model User {
   announcements       Announcement[]
   polls               Poll[]
   votes               Vote[]
+  auditLogs           AuditLog[]
 }
 
 model Session {
@@ -422,4 +424,19 @@ model PaymentReminder {
   unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
 
   @@unique([unitId, period])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  workspaceId String
+  actorId     String?
+  action      String
+  targetId    String?
+  details     Json?
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor     User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
 }

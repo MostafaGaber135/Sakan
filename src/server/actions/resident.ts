@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requirePermission } from '@/server/auth/permissions';
+import { recordAudit } from '@/server/services/audit';
 import { addResidentSchema } from '@/lib/validators/resident';
 import {
   addResident,
@@ -22,7 +23,7 @@ export async function addResidentAction(
   _prevState: ResidentFormState,
   formData: FormData,
 ): Promise<ResidentFormState> {
-  await requirePermission(workspaceId, 'residents:manage');
+  const { membership } = await requirePermission(workspaceId, 'residents:manage');
 
   const parsed = addResidentSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
@@ -38,6 +39,19 @@ export async function addResidentAction(
     throw error;
   }
 
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'resident.added',
+    targetId: parsed.data.unitId,
+    details: {
+      unitId: parsed.data.unitId,
+      userId: parsed.data.userId,
+      type: parsed.data.type,
+      isRepresentative: parsed.data.isRepresentative,
+    },
+  });
+
   revalidatePath(`/workspaces/${workspaceId}/units`);
   return { success: true };
 }
@@ -46,7 +60,7 @@ export async function setRepresentativeAction(
   workspaceId: string,
   residencyId: string,
 ): Promise<ResidentFormState> {
-  await requirePermission(workspaceId, 'residents:manage');
+  const { membership } = await requirePermission(workspaceId, 'residents:manage');
 
   try {
     await setRepresentative(workspaceId, residencyId);
@@ -57,6 +71,13 @@ export async function setRepresentativeAction(
     throw error;
   }
 
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'resident.representative_set',
+    targetId: residencyId,
+  });
+
   revalidatePath(`/workspaces/${workspaceId}/units`);
   return { success: true };
 }
@@ -65,7 +86,7 @@ export async function endResidencyAction(
   workspaceId: string,
   residencyId: string,
 ): Promise<ResidentFormState> {
-  await requirePermission(workspaceId, 'residents:manage');
+  const { membership } = await requirePermission(workspaceId, 'residents:manage');
 
   try {
     await endResidency(workspaceId, residencyId);
@@ -75,6 +96,13 @@ export async function endResidencyAction(
     }
     throw error;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'resident.ended',
+    targetId: residencyId,
+  });
 
   revalidatePath(`/workspaces/${workspaceId}/units`);
   return { success: true };

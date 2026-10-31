@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requirePermission } from '@/server/auth/permissions';
+import { recordAudit } from '@/server/services/audit';
 import { announcementSchema } from '@/lib/validators/announcement';
 import type { FormState } from '@/lib/form-state';
 import {
@@ -69,13 +70,20 @@ export async function deleteAnnouncementAction(
   workspaceId: string,
   announcementId: string,
 ): Promise<FormState> {
-  await requirePermission(workspaceId, 'announcements:manage');
+  const { membership } = await requirePermission(workspaceId, 'announcements:manage');
 
   try {
     await deleteAnnouncement(workspaceId, announcementId);
   } catch (error) {
     return toFormState(error);
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'announcement.deleted',
+    targetId: announcementId,
+  });
 
   refresh(workspaceId);
   return { success: true };

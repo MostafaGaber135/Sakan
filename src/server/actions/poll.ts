@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireMember, requirePermission } from '@/server/auth/permissions';
+import { recordAudit } from '@/server/services/audit';
 import { pollSchema, voteSchema } from '@/lib/validators/poll';
 import type { FormState } from '@/lib/form-state';
 import { castVote, closePoll, createPoll, PollError } from '@/server/services/poll';
@@ -34,6 +35,14 @@ export async function createPollAction(
     }
     throw error;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'poll.created',
+    targetId: pollId,
+    details: { question: parsed.data.question },
+  });
 
   revalidatePath(pollsPath(workspaceId), 'layout');
   redirect(`${pollsPath(workspaceId)}/${pollId}`);
@@ -72,7 +81,7 @@ export async function voteAction(
 }
 
 export async function closePollAction(workspaceId: string, pollId: string): Promise<FormState> {
-  await requirePermission(workspaceId, 'polls:manage');
+  const { membership } = await requirePermission(workspaceId, 'polls:manage');
 
   try {
     await closePoll(workspaceId, pollId);
@@ -82,6 +91,13 @@ export async function closePollAction(workspaceId: string, pollId: string): Prom
     }
     throw error;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'poll.closed',
+    targetId: pollId,
+  });
 
   revalidatePath(pollsPath(workspaceId), 'layout');
   return { success: true };

@@ -1,0 +1,117 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { prisma } from '@/server/db';
+import { AUDIT_PAGE_SIZE, listAuditLog, recordAudit } from '@/server/services/audit';
+import { auditLabel } from '@/lib/audit';
+import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
+
+beforeEach(async () => {
+  await resetDatabase();
+});
+
+describe('recordAudit', () => {
+  it('stores who did what with the details', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+
+    await recordAudit({
+      workspaceId: workspace.id,
+      actorId: admin.id,
+      action: 'payment.recorded',
+      targetId: 'unit-1',
+      details: { unitId: 'unit-1', amountPiasters: 35000 },
+    });
+
+    const entry = await prisma.auditLog.findFirstOrThrow({ where: { workspaceId: workspace.id } });
+    expect(entry).toMatchObject({
+      actorId: admin.id,
+      action: 'payment.recorded',
+      targetId: 'unit-1',
+      details: { unitId: 'unit-1', amountPiasters: 35000 },
+    });
+  });
+
+  it('never breaks the action that called it when it cannot be saved', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(
+      recordAudit({ workspaceId: 'missing-workspace', actorId: null, action: 'poll.closed' }),
+    ).resolves.toBeUndefined();
+
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+});
+
+describe('listAuditLog', () => {
+  it('shows the newest first with the name of who did it', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    await recordAudit({ workspaceId: workspace.id, actorId: admin.id, action: 'poll.created' });
+    await recordAudit({
+      workspaceId: workspace.id,
+      actorId: null,
+      action: 'fees.charges_generated',
+    });
+
+    const { entries } = await listAuditLog(workspace.id);
+
+    expect(entries.map((entry) => entry.action)).toEqual([
+      'fees.charges_generated',
+      'poll.created',
+    ]);
+    expect(entries[0].actor).toBeNull();
+    expect(entries[1].actor?.name).toBe(admin.name);
+  });
+
+  it('only returns entries of the same workspace', async () => {
+    const { workspace } = await createWorkspaceWithAdmin();
+    const other = await createWorkspaceWithAdmin('other@test.com');
+    await recordAudit({ workspaceId: other.workspace.id, actorId: null, action: 'poll.closed' });
+
+    const { entries } = await listAuditLog(workspace.id);
+
+    expect(entries).toHaveLength(0);
+  });
+
+  it('pages through older entries', async () => {
+    const { workspace } = await createWorkspaceWithAdmin();
+    const start = Date.now();
+    await prisma.auditLog.createMany({
+      data: Array.from({ length: AUDIT_PAGE_SIZE + 5 }, (_, index) => ({
+        workspaceId: workspace.id,
+        action: 'poll.closed',
+        targetId: `poll-${index}`,
+        createdAt: new Date(start + index * 1000),
+      })),
+    });
+
+    const first = await listAuditLog(workspace.id);
+    expect(first.entries).toHaveLength(AUDIT_PAGE_SIZE);
+    expect(first.nextBefore).not.toBeNull();
+
+    const second = await listAuditLog(workspace.id, { before: first.nextBefore! });
+    expect(second.entries).toHaveLength(5);
+    expect(second.nextBefore).toBeNull();
+    expect(second.entries[0].targetId).toBe('poll-4');
+  });
+
+  it('ignores a cursor from another workspace', async () => {
+    const { workspace } = await createWorkspaceWithAdmin();
+    const other = await createWorkspaceWithAdmin('other@test.com');
+    await recordAudit({ workspaceId: workspace.id, actorId: null, action: 'poll.closed' });
+    await recordAudit({ workspaceId: other.workspace.id, actorId: null, action: 'poll.closed' });
+    const foreign = await prisma.auditLog.findFirstOrThrow({
+      where: { workspaceId: other.workspace.id },
+    });
+
+    const { entries } = await listAuditLog(workspace.id, { before: foreign.id });
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0].workspaceId).toBe(workspace.id);
+  });
+});
+
+describe('auditLabel', () => {
+  it('reads the action in plain words and falls back to the raw name', () => {
+    expect(auditLabel('payment.recorded')).toBe('Recorded a payment');
+    expect(auditLabel('something.new')).toBe('something.new');
+  });
+});

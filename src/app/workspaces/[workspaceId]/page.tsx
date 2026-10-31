@@ -76,6 +76,11 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
               Finance
             </Link>
           )}
+          {can(membership.role, 'audit:view') && (
+            <Link href={`/workspaces/${workspaceId}/audit`} className="underline">
+              Activity log
+            </Link>
+          )}
         </div>
       </div>
 

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requirePermission } from '@/server/auth/permissions';
+import { recordAudit } from '@/server/services/audit';
 import { feePlanSchema, paymentSchema } from '@/lib/validators/ledger';
 import type { FormState } from '@/lib/form-state';
 import {
@@ -21,7 +22,7 @@ export async function setFeePlanAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requirePermission(workspaceId, 'fees:manage');
+  const { membership } = await requirePermission(workspaceId, 'fees:manage');
 
   const parsed = feePlanSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
@@ -39,6 +40,13 @@ export async function setFeePlanAction(
     }
     throw error;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'fees.plan_set',
+    details: { method: parsed.data.method, amountPiasters: parsed.data.amount },
+  });
 
   revalidatePath(financePath(workspaceId));
   return { success: true, message: 'Fee plan saved.' };
@@ -58,6 +66,12 @@ export async function generateChargesAction(
       period,
       membership.userId,
     );
+    await recordAudit({
+      workspaceId,
+      actorId: membership.userId,
+      action: 'fees.charges_generated',
+      details: { period, created, skipped },
+    });
     revalidatePath(financePath(workspaceId));
     return {
       success: true,
@@ -95,6 +109,14 @@ export async function recordPaymentAction(
     }
     throw error;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'payment.recorded',
+    targetId: parsed.data.unitId,
+    details: { unitId: parsed.data.unitId, amountPiasters: parsed.data.amount },
+  });
 
   revalidatePath(financePath(workspaceId));
   return { success: true, message: 'Payment recorded.' };

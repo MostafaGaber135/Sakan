@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireUser } from '@/server/auth/session';
 import { requirePermission } from '@/server/auth/permissions';
+import { recordAudit } from '@/server/services/audit';
 import {
   acceptInvitation,
   createInvitation,
@@ -42,6 +43,14 @@ export async function createInvitationAction(
     }
     throw error;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: user.id,
+    action: 'member.invited',
+    targetId: invitation.id,
+    details: { email: invitation.email, role: invitation.role },
+  });
 
   revalidatePath(`/workspaces/${workspaceId}`);
 
