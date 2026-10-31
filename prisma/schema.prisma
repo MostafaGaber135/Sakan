@@ -31,6 +31,7 @@ model Workspace {
   maintenanceRequests MaintenanceRequest[]
   attachments         Attachment[]
   announcements       Announcement[]
+  polls               Poll[]
 }
 
 model Member {
@@ -69,6 +70,8 @@ model User {
   maintenanceComments MaintenanceComment[]
   attachments         Attachment[]
   announcements       Announcement[]
+  polls               Poll[]
+  votes               Vote[]
 }
 
 model Session {
@@ -168,6 +171,7 @@ model Unit {
   residents           UnitResident[]
   ledgerEntries       LedgerEntry[]
   maintenanceRequests MaintenanceRequest[]
+  votes               Vote[]
 
   @@unique([buildingId, number])
   @@index([workspaceId])
@@ -357,4 +361,52 @@ model Announcement {
   createdBy User      @relation(fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([workspaceId, pinned])
+}
+
+model Poll {
+  id          String    @id @default(cuid())
+  workspaceId String
+  question    String
+  description String    @default("")
+  closesAt    DateTime
+  closedAt    DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  options   PollOption[]
+  votes     Vote[]
+
+  @@index([workspaceId, closesAt])
+}
+
+model PollOption {
+  id       String @id @default(cuid())
+  pollId   String
+  label    String
+  position Int
+
+  poll  Poll   @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes Vote[]
+
+  @@unique([pollId, position])
+}
+
+model Vote {
+  id        String   @id @default(cuid())
+  pollId    String
+  optionId  String
+  unitId    String
+  voterId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  unit   Unit       @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  voter  User       @relation(fields: [voterId], references: [id], onDelete: Restrict)
+
+  @@unique([pollId, unitId])
+  @@index([optionId])
 }

@@ -16,6 +16,7 @@ const ROLE_PERMISSIONS = {
   'maintenance:view-all': ['ADMIN', 'STAFF'],
   'maintenance:manage': ['ADMIN'],
   'announcements:manage': ['ADMIN'],
+  'polls:manage': ['ADMIN'],
 } satisfies Record<string, MemberRole[]>;
 
 export type Permission = keyof typeof ROLE_PERMISSIONS;
