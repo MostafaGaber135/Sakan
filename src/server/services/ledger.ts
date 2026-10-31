@@ -1,0 +1,84 @@
+import 'server-only';
+import { prisma } from '@/server/db';
+import type { FeePlanInput } from '@/lib/money';
+
+export class LedgerError extends Error {}
+
+type PaymentInput = {
+  unitId: string;
+  amountPiasters: number;
+  description: string;
+};
+
+export async function getFeePlan(workspaceId: string) {
+  return prisma.feePlan.findUnique({ where: { workspaceId } });
+}
+
+export async function setFeePlan(workspaceId: string, plan: FeePlanInput) {
+  assertPositiveAmount(plan.amountPiasters);
+
+  return prisma.feePlan.upsert({
+    where: { workspaceId },
+    create: { workspaceId, ...plan },
+    update: plan,
+  });
+}
+
+export async function recordPayment(workspaceId: string, recordedById: string, input: PaymentInput) {
+  assertPositiveAmount(input.amountPiasters);
+  await assertUnitInWorkspace(workspaceId, input.unitId);
+
+  return prisma.ledgerEntry.create({
+    data: {
+      workspaceId,
+      unitId: input.unitId,
+      type: 'PAYMENT',
+      amountPiasters: -input.amountPiasters,
+      description: input.description || 'Payment',
+      createdById: recordedById,
+    },
+  });
+}
+
+export async function getUnitBalance(workspaceId: string, unitId: string) {
+  await assertUnitInWorkspace(workspaceId, unitId);
+
+  const result = await prisma.ledgerEntry.aggregate({
+    where: { unitId, workspaceId },
+    _sum: { amountPiasters: true },
+  });
+
+  return result._sum.amountPiasters ?? 0;
+}
+
+export async function getUnitStatement(workspaceId: string, unitId: string) {
+  await assertUnitInWorkspace(workspaceId, unitId);
+
+  const entries = await prisma.ledgerEntry.findMany({
+    where: { unitId, workspaceId },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    include: { createdBy: { select: { name: true } } },
+  });
+
+  let balance = 0;
+  return entries.map((entry) => {
+    balance += entry.amountPiasters;
+    return { ...entry, balanceAfter: balance };
+  });
+}
+
+function assertPositiveAmount(amountPiasters: number) {
+  if (!Number.isInteger(amountPiasters) || amountPiasters <= 0) {
+    throw new LedgerError('The amount must be a positive number of piasters.');
+  }
+}
+
+async function assertUnitInWorkspace(workspaceId: string, unitId: string) {
+  const unit = await prisma.unit.findFirst({
+    where: { id: unitId, workspaceId },
+    select: { id: true },
+  });
+  if (!unit) {
+    throw new LedgerError('Unit not found.');
+  }
+}
