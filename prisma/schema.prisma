@@ -440,3 +440,11 @@ model AuditLog {
 
   @@index([workspaceId, createdAt])
 }
+
+model RateLimitBucket {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+
+  @@index([windowStart])
+}

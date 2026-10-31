@@ -1,5 +1,6 @@
 import { isAuthorizedCron } from '@/server/cron';
 import { runPaymentReminders } from '@/server/jobs/payment-reminders';
+import { pruneRateLimits } from '@/server/rate-limit';
 
 export async function GET(request: Request) {
   if (!isAuthorizedCron(request)) {
@@ -7,5 +8,6 @@ export async function GET(request: Request) {
   }
 
   const summary = await runPaymentReminders();
-  return Response.json(summary);
+  const prunedRateLimits = await pruneRateLimits();
+  return Response.json({ ...summary, prunedRateLimits });
 }

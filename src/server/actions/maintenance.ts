@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireMember } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
+import { RATE_LIMITS } from '@/lib/rate-limits';
+import { checkRateLimits } from '@/server/rate-limit';
 import type { FormState } from '@/lib/form-state';
 import {
   assignSchema,
@@ -151,6 +153,10 @@ export async function commentAction(
   return { success: true };
 }
 
+async function uploadLimit(userId: string) {
+  return checkRateLimits([{ key: `upload:user:${userId}`, rule: RATE_LIMITS.upload }]);
+}
+
 async function readImage(formData: FormData) {
   const file = formData.get('photo');
   if (!(file instanceof File)) {
@@ -166,6 +172,11 @@ export async function uploadRequestPhotoAction(
   formData: FormData,
 ): Promise<FormState> {
   const actor = await getActor(workspaceId);
+
+  const limited = await uploadLimit(actor.userId);
+  if (limited) {
+    return { error: limited };
+  }
 
   const bytes = await readImage(formData);
   if (!bytes) {
@@ -192,6 +203,11 @@ export async function uploadReceiptAction(
   formData: FormData,
 ): Promise<FormState> {
   const actor = await getActor(workspaceId);
+
+  const limited = await uploadLimit(actor.userId);
+  if (limited) {
+    return { error: limited };
+  }
 
   const bytes = await readImage(formData);
   if (!bytes) {

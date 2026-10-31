@@ -52,5 +52,28 @@ export const auth = betterAuth({
     updateAge: ONE_DAY,
   },
 
+  disabledPaths: [
+    '/sign-in/email',
+    '/sign-up/email',
+    '/request-password-reset',
+    '/reset-password',
+    '/change-password',
+    '/change-email',
+    '/verify-password',
+    '/update-user',
+    '/delete-user',
+    '/set-password',
+    '/list-sessions',
+    '/revoke-session',
+    '/revoke-sessions',
+    '/revoke-other-sessions',
+  ],
+
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 30,
+  },
+
   plugins: [nextCookies()],
 });

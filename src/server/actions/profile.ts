@@ -8,6 +8,8 @@ import { z } from 'zod';
 import { auth } from '@/server/auth/auth';
 import { getSession, requireUser } from '@/server/auth/session';
 import type { FormState } from '@/lib/form-state';
+import { RATE_LIMITS } from '@/lib/rate-limits';
+import { checkRateLimits } from '@/server/rate-limit';
 import {
   changeEmailSchema,
   changePasswordSchema,
@@ -63,6 +65,13 @@ export async function uploadAvatarAction(
 ): Promise<FormState> {
   const user = await requireUser();
 
+  const limited = await checkRateLimits([
+    { key: `upload:user:${user.id}`, rule: RATE_LIMITS.upload },
+  ]);
+  if (limited) {
+    return { error: limited };
+  }
+
   try {
     await setAvatar(user.id, await readAvatar(formData));
   } catch (error) {
@@ -86,11 +95,18 @@ export async function changePasswordAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireUser();
+  const user = await requireUser();
 
   const parsed = changePasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+
+  const limited = await checkRateLimits([
+    { key: `password-check:user:${user.id}`, rule: RATE_LIMITS.passwordCheck },
+  ]);
+  if (limited) {
+    return { error: limited };
   }
 
   try {
@@ -117,11 +133,18 @@ export async function changeEmailAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireUser();
+  const user = await requireUser();
 
   const parsed = changeEmailSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+
+  const limited = await checkRateLimits([
+    { key: `change-email:user:${user.id}`, rule: RATE_LIMITS.changeEmail },
+  ]);
+  if (limited) {
+    return { error: limited };
   }
 
   try {
@@ -179,6 +202,13 @@ export async function deleteAccountAction(
   const parsed = deleteAccountSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+
+  const limited = await checkRateLimits([
+    { key: `password-check:user:${user.id}`, rule: RATE_LIMITS.passwordCheck },
+  ]);
+  if (limited) {
+    return { error: limited };
   }
 
   try {

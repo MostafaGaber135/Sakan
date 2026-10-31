@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { APIError } from 'better-auth/api';
 import { auth } from '@/server/auth/auth';
 import { signInSchema, signUpSchema } from '@/lib/validators/auth';
+import { RATE_LIMITS } from '@/lib/rate-limits';
+import { checkRateLimits, clientIp } from '@/server/rate-limit';
 
 export type AuthFormState = {
   error?: string;
@@ -25,6 +27,13 @@ export async function signUpAction(
 
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  }
+
+  const limited = await checkRateLimits([
+    { key: `sign-up:ip:${await clientIp()}`, rule: RATE_LIMITS.signUp },
+  ]);
+  if (limited) {
+    return { error: limited, values };
   }
 
   try {
@@ -51,6 +60,14 @@ export async function signInAction(
 
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  }
+
+  const limited = await checkRateLimits([
+    { key: `sign-in:ip:${await clientIp()}`, rule: RATE_LIMITS.signIn },
+    { key: `sign-in:email:${parsed.data.email.toLowerCase()}`, rule: RATE_LIMITS.signIn },
+  ]);
+  if (limited) {
+    return { error: limited, values };
   }
 
   try {
