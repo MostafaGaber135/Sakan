@@ -27,6 +27,7 @@ model Workspace {
   units         Unit[]
   feePlan       FeePlan?
   ledgerEntries LedgerEntry[]
+  expenses      Expense[]
 }
 
 model Member {
@@ -59,6 +60,7 @@ model User {
   sentInvitations Invitation[]
   residencies     UnitResident[]
   ledgerEntries   LedgerEntry[]
+  expenses        Expense[]
 }
 
 model Session {
@@ -207,15 +209,53 @@ model LedgerEntry {
   type           LedgerEntryType
   amountPiasters Int
   period         String?
+  expenseId      String?
   description    String
   createdById    String
   createdAt      DateTime        @default(now())
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
   unit      Unit      @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  expense   Expense?  @relation(fields: [expenseId], references: [id], onDelete: Restrict)
   createdBy User      @relation(fields: [createdById], references: [id], onDelete: Restrict)
 
   @@unique([unitId, type, period])
+  @@unique([unitId, expenseId])
   @@index([workspaceId])
   @@index([unitId])
+}
+
+enum ExpenseCategory {
+  ELECTRICITY
+  WATER
+  GAS
+  CLEANING
+  SALARIES
+  ELEVATOR
+  MAINTENANCE
+  OTHER
+}
+
+enum SplitMethod {
+  EQUAL
+  BY_AREA
+  BY_OCCUPANTS
+}
+
+model Expense {
+  id             String          @id @default(cuid())
+  workspaceId    String
+  category       ExpenseCategory
+  amountPiasters Int
+  description    String
+  spentOn        DateTime        @db.Date
+  splitMethod    SplitMethod?
+  createdById    String
+  createdAt      DateTime        @default(now())
+
+  workspace     Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  createdBy     User          @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  ledgerEntries LedgerEntry[]
+
+  @@index([workspaceId, spentOn])
 }

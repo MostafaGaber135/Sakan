@@ -1,0 +1,128 @@
+import 'server-only';
+import { prisma } from '@/server/db';
+import { periodRange, splitAmount } from '@/lib/money';
+import type { ExpenseInput } from '@/lib/validators/ledger';
+
+export class ExpenseError extends Error {}
+
+type ServiceExpenseInput = Omit<ExpenseInput, 'amount'> & { amountPiasters: number };
+type SplitMethod = NonNullable<ExpenseInput['splitMethod']>;
+
+function weightFor(method: SplitMethod, unit: { areaSqm: number; occupants: number }) {
+  switch (method) {
+    case 'EQUAL':
+      return 1;
+    case 'BY_AREA':
+      return unit.areaSqm;
+    case 'BY_OCCUPANTS':
+      return unit.occupants;
+  }
+}
+
+export async function recordExpense(
+  workspaceId: string,
+  createdById: string,
+  input: ServiceExpenseInput,
+) {
+  if (!Number.isInteger(input.amountPiasters) || input.amountPiasters <= 0) {
+    throw new ExpenseError('The amount must be a positive number of piasters.');
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const expense = await tx.expense.create({
+      data: {
+        workspaceId,
+        category: input.category,
+        amountPiasters: input.amountPiasters,
+        description: input.description,
+        spentOn: new Date(`${input.spentOn}T00:00:00Z`),
+        splitMethod: input.splitMethod,
+        createdById,
+      },
+    });
+
+    if (!input.splitMethod) {
+      return expense;
+    }
+
+    const units = await tx.unit.findMany({
+      where: { workspaceId },
+      orderBy: [{ building: { createdAt: 'asc' } }, { number: 'asc' }],
+      select: { id: true, areaSqm: true, occupants: true },
+    });
+    if (units.length === 0) {
+      throw new ExpenseError('Add units before splitting a bill.');
+    }
+
+    const method = input.splitMethod;
+    const weights = units.map((unit) => weightFor(method, unit));
+    if (weights.every((weight) => weight === 0)) {
+      throw new ExpenseError('No unit has anything to split this bill by.');
+    }
+
+    const shares = splitAmount(input.amountPiasters, weights);
+
+    await tx.ledgerEntry.createMany({
+      data: units
+        .map((unit, index) => ({ unit, share: shares[index] }))
+        .filter(({ share }) => share > 0)
+        .map(({ unit, share }) => ({
+          workspaceId,
+          unitId: unit.id,
+          type: 'CHARGE' as const,
+          amountPiasters: share,
+          expenseId: expense.id,
+          description: `Share of: ${input.description}`,
+          createdById,
+        })),
+    });
+
+    return expense;
+  });
+}
+
+export async function listExpenses(workspaceId: string, period: string) {
+  const { start, end } = periodRange(period);
+
+  return prisma.expense.findMany({
+    where: { workspaceId, spentOn: { gte: start, lt: end } },
+    orderBy: [{ spentOn: 'asc' }, { createdAt: 'asc' }],
+    include: { createdBy: { select: { name: true } } },
+  });
+}
+
+export async function getExpenseSummary(workspaceId: string, period: string) {
+  const { start, end } = periodRange(period);
+
+  const rows = await prisma.expense.groupBy({
+    by: ['category'],
+    where: { workspaceId, spentOn: { gte: start, lt: end } },
+    _sum: { amountPiasters: true },
+    orderBy: { _sum: { amountPiasters: 'desc' } },
+  });
+
+  const byCategory = rows.map((row) => ({
+    category: row.category,
+    totalPiasters: row._sum.amountPiasters ?? 0,
+  }));
+  const totalPiasters = byCategory.reduce((sum, row) => sum + row.totalPiasters, 0);
+
+  return { byCategory, totalPiasters };
+}
+
+export async function getFundBalance(workspaceId: string) {
+  const [payments, expenses] = await Promise.all([
+    prisma.ledgerEntry.aggregate({
+      where: { workspaceId, type: 'PAYMENT' },
+      _sum: { amountPiasters: true },
+    }),
+    prisma.expense.aggregate({
+      where: { workspaceId },
+      _sum: { amountPiasters: true },
+    }),
+  ]);
+
+  const collectedPiasters = 0 - (payments._sum.amountPiasters ?? 0);
+  const spentPiasters = expenses._sum.amountPiasters ?? 0;
+  return { collectedPiasters, spentPiasters, balancePiasters: collectedPiasters - spentPiasters };
+}
