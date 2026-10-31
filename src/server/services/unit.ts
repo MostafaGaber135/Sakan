@@ -60,3 +60,10 @@ export async function updateUnit(workspaceId: string, unitId: string, input: Uni
     throw error;
   }
 }
+
+export async function getUnit(workspaceId: string, unitId: string) {
+  return prisma.unit.findFirst({
+    where: { id: unitId, workspaceId },
+    include: { building: { select: { name: true } } },
+  });
+}

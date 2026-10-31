@@ -20,10 +20,13 @@ model Workspace {
   address   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  members Member[]
-  invitations Invitation[]
-  buildings Building[]
-  units Unit[]
+
+  members       Member[]
+  invitations   Invitation[]
+  buildings     Building[]
+  units         Unit[]
+  feePlan       FeePlan?
+  ledgerEntries LedgerEntry[]
 }
 
 model Member {
@@ -49,11 +52,13 @@ model User {
   image         String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  sessions Session[]
-  accounts Account[]
-  memberships Member[]
+
+  sessions        Session[]
+  accounts        Account[]
+  memberships     Member[]
   sentInvitations Invitation[]
-  residencies UnitResident[]
+  residencies     UnitResident[]
+  ledgerEntries   LedgerEntry[]
 }
 
 model Session {
@@ -148,9 +153,10 @@ model Unit {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  building  Building       @relation(fields: [buildingId], references: [id], onDelete: Cascade)
-  residents UnitResident[]
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  building      Building       @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  residents     UnitResident[]
+  ledgerEntries LedgerEntry[]
 
   @@unique([buildingId, number])
   @@index([workspaceId])
@@ -170,4 +176,46 @@ model UnitResident {
 
   @@index([unitId])
   @@index([userId])
+}
+
+enum FeeMethod {
+  FIXED
+  BY_AREA
+}
+
+model FeePlan {
+  id             String    @id @default(cuid())
+  workspaceId    String    @unique
+  method         FeeMethod
+  amountPiasters Int
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+enum LedgerEntryType {
+  CHARGE
+  PAYMENT
+  ADJUSTMENT
+}
+
+model LedgerEntry {
+  id             String          @id @default(cuid())
+  workspaceId    String
+  unitId         String
+  type           LedgerEntryType
+  amountPiasters Int
+  period         String?
+  description    String
+  createdById    String
+  createdAt      DateTime        @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  unit      Unit      @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  createdBy User      @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([unitId, type, period])
+  @@index([workspaceId])
+  @@index([unitId])
 }

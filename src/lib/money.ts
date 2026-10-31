@@ -1,0 +1,55 @@
+const MONEY_PATTERN = /^(\d{1,7})(?:\.(\d{1,2}))?$/;
+const PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+export type FeePlanInput = {
+  method: 'FIXED' | 'BY_AREA';
+  amountPiasters: number;
+};
+
+export function calculateMonthlyFee(plan: FeePlanInput, unit: { areaSqm: number }) {
+  if (plan.method === 'FIXED') {
+    return plan.amountPiasters;
+  }
+  return plan.amountPiasters * unit.areaSqm;
+}
+
+export function parseEgpToPiasters(input: string): number | null {
+  const match = MONEY_PATTERN.exec(input.trim());
+  if (!match) {
+    return null;
+  }
+
+  const pounds = Number(match[1]);
+  const piasters = Number((match[2] ?? '').padEnd(2, '0'));
+  return pounds * 100 + piasters;
+}
+
+export function formatPiasters(piasters: number) {
+  const sign = piasters < 0 ? '-' : '';
+  const absolute = Math.abs(piasters);
+  const pounds = Math.floor(absolute / 100).toLocaleString('en-US');
+  const rest = String(absolute % 100).padStart(2, '0');
+  return `${sign}${pounds}.${rest} EGP`;
+}
+
+export function toAmountInput(piasters: number) {
+  const pounds = Math.floor(piasters / 100);
+  const rest = String(piasters % 100).padStart(2, '0');
+  return `${pounds}.${rest}`;
+}
+
+export function isValidPeriod(period: string) {
+  return PERIOD_PATTERN.test(period);
+}
+
+export function periodOf(date: Date) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(date);
+
+  const year = parts.find((part) => part.type === 'year')?.value;
+  const month = parts.find((part) => part.type === 'month')?.value;
+  return `${year}-${month}`;
+}

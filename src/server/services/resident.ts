@@ -111,3 +111,22 @@ export async function endResidency(workspaceId: string, residencyId: string) {
     throw new ResidentError('Resident not found.');
   }
 }
+
+export async function isActiveResident(unitId: string, userId: string) {
+  const residency = await prisma.unitResident.findFirst({
+    where: { unitId, userId, endDate: null },
+    select: { id: true },
+  });
+  return residency !== null;
+}
+
+export async function listMyUnits(workspaceId: string, userId: string) {
+  const residencies = await prisma.unitResident.findMany({
+    where: { userId, endDate: null, unit: { workspaceId } },
+    orderBy: { startDate: 'asc' },
+    select: {
+      unit: { select: { id: true, number: true, building: { select: { name: true } } } },
+    },
+  });
+  return residencies.map((residency) => residency.unit);
+}
