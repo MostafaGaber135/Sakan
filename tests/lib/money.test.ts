@@ -6,6 +6,7 @@ import {
   parseEgpToPiasters,
   periodOf,
   toAmountInput,
+  splitAmount
 } from '@/lib/money';
 
 describe('calculateMonthlyFee', () => {
@@ -83,5 +84,48 @@ describe('periodOf', () => {
 
   it('returns the month in the middle of it', () => {
     expect(periodOf(new Date('2026-11-15T12:00:00Z'))).toBe('2026-11');
+  });
+});
+
+describe('splitAmount', () => {
+  it('splits evenly when it divides exactly', () => {
+    expect(splitAmount(30000, [1, 1, 1])).toEqual([10000, 10000, 10000]);
+  });
+
+  it('gives the leftover piaster to the first unit when the remainders are equal', () => {
+    expect(splitAmount(100, [1, 1, 1])).toEqual([34, 33, 33]);
+  });
+
+  it('gives the leftover to the largest remainder', () => {
+    expect(splitAmount(1000, [1, 2, 3])).toEqual([167, 333, 500]);
+  });
+
+  it('splits by area', () => {
+    expect(splitAmount(60000, [100, 200])).toEqual([20000, 40000]);
+  });
+
+  it('gives nothing to a unit with zero weight', () => {
+    expect(splitAmount(100, [0, 1])).toEqual([0, 100]);
+  });
+
+  it.each([
+    [100, [1, 1, 1]],
+    [1, [1, 1, 1]],
+    [300000, [120, 95, 150, 80]],
+    [99999, [3, 1, 4, 1, 5, 9, 2, 6]],
+    [7, [5, 5]],
+  ])('never loses or adds a piaster when splitting %i', (total, weights) => {
+    const shares = splitAmount(total, weights);
+
+    expect(shares.reduce((sum, share) => sum + share, 0)).toBe(total);
+    expect(shares.every((share) => Number.isInteger(share))).toBe(true);
+  });
+
+  it('refuses when every weight is zero', () => {
+    expect(() => splitAmount(100, [0, 0])).toThrow('At least one weight must be more than zero.');
+  });
+
+  it('refuses a total that is not a positive whole number', () => {
+    expect(() => splitAmount(10.5, [1])).toThrow('The total must be a positive number of piasters.');
   });
 });

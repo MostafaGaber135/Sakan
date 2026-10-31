@@ -53,3 +53,37 @@ export function periodOf(date: Date) {
   const month = parts.find((part) => part.type === 'month')?.value;
   return `${year}-${month}`;
 }
+
+export function splitAmount(totalPiasters: number, weights: number[]) {
+  if (!Number.isInteger(totalPiasters) || totalPiasters <= 0) {
+    throw new Error('The total must be a positive number of piasters.');
+  }
+  if (weights.some((weight) => !Number.isInteger(weight) || weight < 0)) {
+    throw new Error('Weights must be whole numbers that are zero or more.');
+  }
+
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+  if (totalWeight === 0) {
+    throw new Error('At least one weight must be more than zero.');
+  }
+
+  const remainders = weights.map((weight) => (totalPiasters * weight) % totalWeight);
+  const shares = weights.map(
+    (weight, index) => (totalPiasters * weight - remainders[index]) / totalWeight,
+  );
+
+  let leftover = totalPiasters - shares.reduce((sum, share) => sum + share, 0);
+  const byLargestRemainder = remainders
+    .map((remainder, index) => ({ remainder, index }))
+    .sort((a, b) => b.remainder - a.remainder || a.index - b.index);
+
+  for (const { index } of byLargestRemainder) {
+    if (leftover === 0) {
+      break;
+    }
+    shares[index] += 1;
+    leftover -= 1;
+  }
+
+  return shares;
+}
