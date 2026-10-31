@@ -38,7 +38,7 @@ export function InviteMemberForm({ workspaceId }: { workspaceId: string }) {
       </div>
 
       {state.error && <p className="text-sm text-red-500">{state.error}</p>}
-      {state.success && <p className="text-sm text-green-500">Invitation created.</p>}
+      {state.success && (<p className="text-sm text-green-500">{state.message ?? 'Invitation created.'}</p>)}
 
       <button
         type="submit"

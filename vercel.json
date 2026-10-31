@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/monthly-charges",
+      "schedule": "0 3 1 * *"
+    },
+    {
+      "path": "/api/cron/payment-reminders",
+      "schedule": "0 7 10 * *"
+    }
+  ]
+}

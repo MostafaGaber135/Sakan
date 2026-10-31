@@ -172,6 +172,7 @@ model Unit {
   ledgerEntries       LedgerEntry[]
   maintenanceRequests MaintenanceRequest[]
   votes               Vote[]
+  paymentReminders    PaymentReminder[]
 
   @@unique([buildingId, number])
   @@index([workspaceId])
@@ -224,13 +225,13 @@ model LedgerEntry {
   period         String?
   expenseId      String?
   description    String
-  createdById    String
+  createdById    String?
   createdAt      DateTime        @default(now())
 
   workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
   unit        Unit         @relation(fields: [unitId], references: [id], onDelete: Restrict)
   expense     Expense?     @relation(fields: [expenseId], references: [id], onDelete: Restrict)
-  createdBy   User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: Restrict)
   attachments Attachment[]
 
   @@unique([unitId, type, period])
@@ -409,4 +410,15 @@ model Vote {
 
   @@unique([pollId, unitId])
   @@index([optionId])
+}
+
+model PaymentReminder {
+  id     String   @id @default(cuid())
+  unitId String
+  period String
+  sentAt DateTime @default(now())
+
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([unitId, period])
 }
