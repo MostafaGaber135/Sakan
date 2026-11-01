@@ -5,18 +5,13 @@ import { z } from 'zod';
 import { requirePermission } from '@/server/auth/permissions';
 import { unitSchema } from '@/lib/validators/unit';
 import { createUnit, updateUnit, UnitError } from '@/server/services/unit';
-
-export type UnitFormState = {
-  error?: string;
-  fieldErrors?: Record<string, string[] | undefined>;
-  success?: boolean;
-};
+import type { FormState } from '@/lib/form-state';
 
 export async function createUnitAction(
   workspaceId: string,
-  _prevState: UnitFormState,
+  _prevState: FormState,
   formData: FormData,
-): Promise<UnitFormState> {
+): Promise<FormState> {
   await requirePermission(workspaceId, 'units:manage');
 
   const parsed = unitSchema.safeParse(Object.fromEntries(formData));
@@ -40,9 +35,9 @@ export async function createUnitAction(
 export async function updateUnitAction(
   workspaceId: string,
   unitId: string,
-  _prevState: UnitFormState,
+  _prevState: FormState,
   formData: FormData,
-): Promise<UnitFormState> {
+): Promise<FormState> {
   await requirePermission(workspaceId, 'units:manage');
 
   const parsed = unitSchema.safeParse(Object.fromEntries(formData));

@@ -1,9 +1,10 @@
 'use client';
 
 import { startTransition, useActionState, type FormEvent } from 'react';
-import { createInvitationAction, type InvitationFormState } from '@/server/actions/invitation';
+import type { FormState } from '@/lib/form-state';
+import { createInvitationAction } from '@/server/actions/invitation';
 
-const initialState: InvitationFormState = {};
+const initialState: FormState = {};
 
 export function InviteMemberForm({ workspaceId }: { workspaceId: string }) {
   const [state, formAction, pending] = useActionState(
@@ -22,7 +23,12 @@ export function InviteMemberForm({ workspaceId }: { workspaceId: string }) {
       <h2 className="font-medium">Invite a member</h2>
 
       <div>
-        <input name="email" type="email" placeholder="Email" className="w-full rounded border p-2" />
+        <input
+          name="email"
+          type="email"
+          placeholder="Email"
+          className="w-full rounded border p-2"
+        />
         {state.fieldErrors?.email && (
           <p className="text-sm text-red-500">{state.fieldErrors.email[0]}</p>
         )}
@@ -38,7 +44,9 @@ export function InviteMemberForm({ workspaceId }: { workspaceId: string }) {
       </div>
 
       {state.error && <p className="text-sm text-red-500">{state.error}</p>}
-      {state.success && (<p className="text-sm text-green-500">{state.message ?? 'Invitation created.'}</p>)}
+      {state.success && (
+        <p className="text-sm text-green-500">{state.message ?? 'Invitation created.'}</p>
+      )}
 
       <button
         type="submit"

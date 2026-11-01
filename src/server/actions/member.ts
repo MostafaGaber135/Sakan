@@ -6,17 +6,13 @@ import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { MemberError, removeMember, updateMemberRole } from '@/server/services/member';
 import { removeMemberSchema, updateMemberRoleSchema } from '@/lib/validators/member';
-
-export type MemberActionState = {
-  error?: string;
-  success?: boolean;
-};
+import type { FormState } from '@/lib/form-state';
 
 export async function updateMemberRoleAction(
   workspaceId: string,
-  _prevState: MemberActionState,
+  _prevState: FormState,
   formData: FormData,
-): Promise<MemberActionState> {
+): Promise<FormState> {
   const { user } = await requirePermission(workspaceId, 'members:update-role');
 
   const parsed = updateMemberRoleSchema.safeParse(Object.fromEntries(formData));
@@ -47,9 +43,9 @@ export async function updateMemberRoleAction(
 
 export async function removeMemberAction(
   workspaceId: string,
-  _prevState: MemberActionState,
+  _prevState: FormState,
   formData: FormData,
-): Promise<MemberActionState> {
+): Promise<FormState> {
   const { user } = await requirePermission(workspaceId, 'members:remove');
 
   const parsed = removeMemberSchema.safeParse(Object.fromEntries(formData));

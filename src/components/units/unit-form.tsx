@@ -1,7 +1,7 @@
 'use client';
 
 import { startTransition, useActionState, useEffect, useRef, type FormEvent } from 'react';
-import type { UnitFormState } from '@/server/actions/unit';
+import type { FormState } from '@/lib/form-state';
 
 type BuildingOption = {
   id: string;
@@ -17,7 +17,7 @@ type UnitValues = {
 };
 
 type UnitFormProps = {
-  action: (prevState: UnitFormState, formData: FormData) => Promise<UnitFormState>;
+  action: (prevState: FormState, formData: FormData) => Promise<FormState>;
   buildings: BuildingOption[];
   defaultValues?: UnitValues;
 };

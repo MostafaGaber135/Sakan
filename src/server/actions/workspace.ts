@@ -5,12 +5,9 @@ import { z } from 'zod';
 import { requireUser } from '@/server/auth/session';
 import { createWorkspace } from '@/server/services/workspace';
 import { createWorkspaceSchema } from '@/lib/validators/workspace';
+import type { FormState } from '@/lib/form-state';
 
-export type WorkspaceFormState = {
-  fieldErrors?: Record<string, string[] | undefined>;
-  values?: { name?: string; address?: string };
-  success?: boolean;
-};
+export type WorkspaceFormState = FormState<{ name?: string; address?: string }>;
 
 export async function createWorkspaceAction(
   _prevState: WorkspaceFormState,

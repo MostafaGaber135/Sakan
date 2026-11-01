@@ -8,12 +8,9 @@ import { auth } from '@/server/auth/auth';
 import { signInSchema, signUpSchema } from '@/lib/validators/auth';
 import { RATE_LIMITS } from '@/lib/rate-limits';
 import { checkRateLimits, clientIp } from '@/server/rate-limit';
+import type { FormState } from '@/lib/form-state';
 
-export type AuthFormState = {
-  error?: string;
-  fieldErrors?: Record<string, string[] | undefined>;
-  values?: { name?: string; email?: string };
-};
+export type AuthFormState = FormState<{ name?: string; email?: string }>;
 
 export async function signUpAction(
   _prevState: AuthFormState,

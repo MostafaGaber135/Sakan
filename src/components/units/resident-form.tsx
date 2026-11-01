@@ -1,7 +1,7 @@
 'use client';
 
 import { startTransition, useActionState, useEffect, useRef, type FormEvent } from 'react';
-import type { ResidentFormState } from '@/server/actions/resident';
+import type { FormState } from '@/lib/form-state';
 
 type MemberOption = {
   userId: string;
@@ -9,7 +9,7 @@ type MemberOption = {
 };
 
 type ResidentFormProps = {
-  action: (prevState: ResidentFormState, formData: FormData) => Promise<ResidentFormState>;
+  action: (prevState: FormState, formData: FormData) => Promise<FormState>;
   unitId: string;
   members: MemberOption[];
 };

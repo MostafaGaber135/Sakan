@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { addResidentSchema } from '@/lib/validators/resident';
+import type { FormState } from '@/lib/form-state';
 import {
   addResident,
   endResidency,
@@ -12,17 +13,11 @@ import {
   setRepresentative,
 } from '@/server/services/resident';
 
-export type ResidentFormState = {
-  error?: string;
-  fieldErrors?: Record<string, string[] | undefined>;
-  success?: boolean;
-};
-
 export async function addResidentAction(
   workspaceId: string,
-  _prevState: ResidentFormState,
+  _prevState: FormState,
   formData: FormData,
-): Promise<ResidentFormState> {
+): Promise<FormState> {
   const { membership } = await requirePermission(workspaceId, 'residents:manage');
 
   const parsed = addResidentSchema.safeParse(Object.fromEntries(formData));
@@ -59,7 +54,7 @@ export async function addResidentAction(
 export async function setRepresentativeAction(
   workspaceId: string,
   residencyId: string,
-): Promise<ResidentFormState> {
+): Promise<FormState> {
   const { membership } = await requirePermission(workspaceId, 'residents:manage');
 
   try {
@@ -85,7 +80,7 @@ export async function setRepresentativeAction(
 export async function endResidencyAction(
   workspaceId: string,
   residencyId: string,
-): Promise<ResidentFormState> {
+): Promise<FormState> {
   const { membership } = await requirePermission(workspaceId, 'residents:manage');
 
   try {

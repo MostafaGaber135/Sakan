@@ -8,27 +8,17 @@ import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { RATE_LIMITS } from '@/lib/rate-limits';
 import { checkRateLimits } from '@/server/rate-limit';
-import {
-  acceptInvitation,
-  createInvitation,
-  InvitationError,
-} from '@/server/services/invitation';
+import { acceptInvitation, createInvitation, InvitationError } from '@/server/services/invitation';
 import { createInvitationSchema } from '@/lib/validators/invitation';
 import { invitationEmail } from '@/lib/emails';
 import { sendEmail } from '@/server/email';
-
-export type InvitationFormState = {
-  error?: string;
-  fieldErrors?: Record<string, string[] | undefined>;
-  success?: boolean;
-  message?: string;
-};
+import type { FormState } from '@/lib/form-state';
 
 export async function createInvitationAction(
   workspaceId: string,
-  _prevState: InvitationFormState,
+  _prevState: FormState,
   formData: FormData,
-): Promise<InvitationFormState> {
+): Promise<FormState> {
   const { user, workspace } = await requirePermission(workspaceId, 'members:invite');
 
   const parsed = createInvitationSchema.safeParse(Object.fromEntries(formData));
@@ -77,14 +67,15 @@ export async function createInvitationAction(
     console.error(error);
     return {
       success: true,
-      message: 'Invitation created, but the email could not be sent. Copy the link below and send it yourself.',
+      message:
+        'Invitation created, but the email could not be sent. Copy the link below and send it yourself.',
     };
   }
 
   return { success: true, message: `Invitation sent to ${invitation.email}.` };
 }
 
-export async function acceptInvitationAction(token: string): Promise<InvitationFormState> {
+export async function acceptInvitationAction(token: string): Promise<FormState> {
   const user = await requireUser();
 
   let workspaceId: string;
