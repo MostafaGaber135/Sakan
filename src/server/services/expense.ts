@@ -1,9 +1,10 @@
 import 'server-only';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 import { periodRange, splitAmount } from '@/lib/money';
 import type { ExpenseInput } from '@/lib/validators/ledger';
 
-export class ExpenseError extends Error {}
+export class ExpenseError extends DomainError {}
 
 type ServiceExpenseInput = Omit<ExpenseInput, 'amount'> & { amountPiasters: number };
 type SplitMethod = NonNullable<ExpenseInput['splitMethod']>;

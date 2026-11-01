@@ -1,11 +1,12 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 import type { CreateInvitationInput } from '@/lib/validators/invitation';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-export class InvitationError extends Error {}
+export class InvitationError extends DomainError {}
 
 export async function createInvitation(
   workspaceId: string,

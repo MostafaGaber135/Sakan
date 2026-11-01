@@ -1,9 +1,10 @@
 import 'server-only';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 import { isSerializationError } from '@/server/db-errors';
 import type { AddResidentInput } from '@/lib/validators/resident';
 
-export class ResidentError extends Error {}
+export class ResidentError extends DomainError {}
 
 const CONCURRENT_CHANGE = 'Someone else changed this unit at the same time. Please try again.';
 

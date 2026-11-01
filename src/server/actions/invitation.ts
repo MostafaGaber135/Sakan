@@ -2,17 +2,17 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { z } from 'zod';
 import { requireUser } from '@/server/auth/session';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { RATE_LIMITS } from '@/lib/rate-limits';
 import { checkRateLimits } from '@/server/rate-limit';
-import { acceptInvitation, createInvitation, InvitationError } from '@/server/services/invitation';
+import { acceptInvitation, createInvitation } from '@/server/services/invitation';
 import { createInvitationSchema } from '@/lib/validators/invitation';
 import { invitationEmail } from '@/lib/emails';
 import { sendEmail } from '@/server/email';
 import type { FormState } from '@/lib/form-state';
+import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 
 export async function createInvitationAction(
   workspaceId: string,
@@ -21,9 +21,9 @@ export async function createInvitationAction(
 ): Promise<FormState> {
   const { user, workspace } = await requirePermission(workspaceId, 'members:invite');
 
-  const parsed = createInvitationSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(createInvitationSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
   const limited = await checkRateLimits([
@@ -33,15 +33,13 @@ export async function createInvitationAction(
     return { error: limited };
   }
 
-  let invitation: Awaited<ReturnType<typeof createInvitation>>;
-  try {
-    invitation = await createInvitation(workspaceId, user.id, parsed.data);
-  } catch (error) {
-    if (error instanceof InvitationError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() =>
+    createInvitation(workspaceId, user.id, input.value),
+  );
+  if (!result.ok) {
+    return result.state;
   }
+  const invitation = result.value;
 
   await recordAudit({
     workspaceId,
@@ -78,15 +76,10 @@ export async function createInvitationAction(
 export async function acceptInvitationAction(token: string): Promise<FormState> {
   const user = await requireUser();
 
-  let workspaceId: string;
-  try {
-    workspaceId = await acceptInvitation(token, user);
-  } catch (error) {
-    if (error instanceof InvitationError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() => acceptInvitation(token, user));
+  if (!result.ok) {
+    return result.state;
   }
 
-  redirect(`/workspaces/${workspaceId}`);
+  redirect(`/workspaces/${result.value}`);
 }

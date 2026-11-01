@@ -1,15 +1,19 @@
 import 'server-only';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 import { isSerializationError } from '@/server/db-errors';
 import type { AnnouncementInput } from '@/lib/validators/announcement';
 
 export const MAX_PINNED = 3;
 
-export class AnnouncementError extends Error {}
+export class AnnouncementError extends DomainError {}
 
 const NOT_FOUND = 'Announcement not found.';
 
-export async function listAnnouncements(workspaceId: string, options: { pinnedOnly?: boolean } = {}) {
+export async function listAnnouncements(
+  workspaceId: string,
+  options: { pinnedOnly?: boolean } = {},
+) {
   return prisma.announcement.findMany({
     where: { workspaceId, ...(options.pinnedOnly ? { pinned: true } : {}) },
     orderBy: [{ pinned: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],

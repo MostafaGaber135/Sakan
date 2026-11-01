@@ -1,6 +1,7 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 import { can } from '@/lib/permissions';
 import { detectImageType, IMAGE_EXTENSIONS, MAX_IMAGE_BYTES } from '@/lib/files';
 import { isFinalStatus } from '@/lib/maintenance';
@@ -8,7 +9,7 @@ import { storeFile } from '@/server/storage';
 import { getRequest, type MaintenanceActor } from '@/server/services/maintenance';
 import { isActiveResident } from '@/server/services/resident';
 
-export class AttachmentError extends Error {}
+export class AttachmentError extends DomainError {}
 
 type AttachmentLink = { maintenanceRequestId: string } | { ledgerEntryId: string };
 

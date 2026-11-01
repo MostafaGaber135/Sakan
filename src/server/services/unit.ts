@@ -1,9 +1,10 @@
 import 'server-only';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 import { isUniqueConstraintError } from '@/server/db-errors';
 import type { UnitInput } from '@/lib/validators/unit';
 
-export class UnitError extends Error {}
+export class UnitError extends DomainError {}
 
 const DUPLICATE_NUMBER = 'This building already has a unit with this number.';
 

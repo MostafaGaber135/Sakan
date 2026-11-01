@@ -1,9 +1,10 @@
 import 'server-only';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 import { isUniqueConstraintError } from '@/server/db-errors';
 import type { CreateBuildingInput } from '@/lib/validators/building';
 
-export class BuildingError extends Error {}
+export class BuildingError extends DomainError {}
 
 export async function listBuildings(workspaceId: string) {
   return prisma.building.findMany({

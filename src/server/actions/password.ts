@@ -5,6 +5,7 @@ import { APIError } from 'better-auth/api';
 import { z } from 'zod';
 import { auth } from '@/server/auth/auth';
 import type { FormState } from '@/lib/form-state';
+import { parseFormData } from '@/lib/action-result';
 import { RATE_LIMITS } from '@/lib/rate-limits';
 import { checkRateLimits, clientIp } from '@/server/rate-limit';
 
@@ -20,12 +21,12 @@ export async function requestPasswordResetAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const parsed = requestSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(requestSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
-  const email = parsed.data.email.toLowerCase();
+  const email = input.value.email.toLowerCase();
   const success: FormState = {
     success: true,
     message: 'If an account uses this email, a reset link is on its way. Check your inbox.',
@@ -57,13 +58,13 @@ export async function resetPasswordAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const parsed = resetSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(resetSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
   try {
-    await auth.api.resetPassword({ body: { newPassword: parsed.data.password, token } });
+    await auth.api.resetPassword({ body: { newPassword: input.value.password, token } });
   } catch (error) {
     if (error instanceof APIError) {
       return { error: 'This reset link is invalid or has expired. Ask for a new one.' };

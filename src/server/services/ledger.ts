@@ -1,8 +1,9 @@
 import 'server-only';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 import { calculateMonthlyFee, isValidPeriod, type FeePlanInput } from '@/lib/money';
 
-export class LedgerError extends Error {}
+export class LedgerError extends DomainError {}
 
 type PaymentInput = {
   unitId: string;

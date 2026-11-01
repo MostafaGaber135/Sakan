@@ -1,11 +1,12 @@
 import 'server-only';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 import { can } from '@/lib/permissions';
 import { allowedNextStatuses, isFinalStatus, type MaintenanceStatus } from '@/lib/maintenance';
 import type { MaintenanceRequestInput } from '@/lib/validators/maintenance';
 import { isActiveResident } from '@/server/services/resident';
 
-export class MaintenanceError extends Error {}
+export class MaintenanceError extends DomainError {}
 
 export type MaintenanceActor = {
   userId: string;
@@ -69,11 +70,7 @@ export async function listRequests(workspaceId: string, actor: MaintenanceActor)
   });
 }
 
-export async function getRequest(
-  workspaceId: string,
-  actor: MaintenanceActor,
-  requestId: string,
-) {
+export async function getRequest(workspaceId: string, actor: MaintenanceActor, requestId: string) {
   return prisma.maintenanceRequest.findFirst({
     where: { id: requestId, workspaceId, ...visibleTo(actor) },
     include: {

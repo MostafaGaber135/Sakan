@@ -1,13 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { announcementSchema } from '@/lib/validators/announcement';
 import type { FormState } from '@/lib/form-state';
+import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import {
-  AnnouncementError,
   createAnnouncement,
   deleteAnnouncement,
   setPinned,
@@ -18,13 +17,6 @@ function refresh(workspaceId: string) {
   revalidatePath(`/workspaces/${workspaceId}`, 'layout');
 }
 
-function toFormState(error: unknown): FormState {
-  if (error instanceof AnnouncementError) {
-    return { error: error.message };
-  }
-  throw error;
-}
-
 export async function createAnnouncementAction(
   workspaceId: string,
   _prevState: FormState,
@@ -32,12 +24,12 @@ export async function createAnnouncementAction(
 ): Promise<FormState> {
   const { membership } = await requirePermission(workspaceId, 'announcements:manage');
 
-  const parsed = announcementSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(announcementSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
-  await createAnnouncement(workspaceId, membership.userId, parsed.data);
+  await createAnnouncement(workspaceId, membership.userId, input.value);
 
   refresh(workspaceId);
   return { success: true, message: 'Announcement posted.' };
@@ -51,15 +43,16 @@ export async function updateAnnouncementAction(
 ): Promise<FormState> {
   await requirePermission(workspaceId, 'announcements:manage');
 
-  const parsed = announcementSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(announcementSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
-  try {
-    await updateAnnouncement(workspaceId, announcementId, parsed.data);
-  } catch (error) {
-    return toFormState(error);
+  const result = await tryDomainOperation(() =>
+    updateAnnouncement(workspaceId, announcementId, input.value),
+  );
+  if (!result.ok) {
+    return result.state;
   }
 
   refresh(workspaceId);
@@ -72,10 +65,9 @@ export async function deleteAnnouncementAction(
 ): Promise<FormState> {
   const { membership } = await requirePermission(workspaceId, 'announcements:manage');
 
-  try {
-    await deleteAnnouncement(workspaceId, announcementId);
-  } catch (error) {
-    return toFormState(error);
+  const result = await tryDomainOperation(() => deleteAnnouncement(workspaceId, announcementId));
+  if (!result.ok) {
+    return result.state;
   }
 
   await recordAudit({
@@ -96,10 +88,9 @@ export async function setPinnedAction(
 ): Promise<FormState> {
   await requirePermission(workspaceId, 'announcements:manage');
 
-  try {
-    await setPinned(workspaceId, announcementId, pinned);
-  } catch (error) {
-    return toFormState(error);
+  const result = await tryDomainOperation(() => setPinned(workspaceId, announcementId, pinned));
+  if (!result.ok) {
+    return result.state;
   }
 
   refresh(workspaceId);

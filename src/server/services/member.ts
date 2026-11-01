@@ -1,8 +1,9 @@
 import 'server-only';
 import { Prisma, type MemberRole } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 
-export class MemberError extends Error {}
+export class MemberError extends DomainError {}
 
 export async function listMembers(workspaceId: string) {
   return prisma.member.findMany({

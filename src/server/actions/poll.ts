@@ -2,12 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { z } from 'zod';
 import { requireMember, requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { pollSchema, voteSchema } from '@/lib/validators/poll';
 import type { FormState } from '@/lib/form-state';
-import { castVote, closePoll, createPoll, PollError } from '@/server/services/poll';
+import { parseFormData, tryDomainOperation } from '@/lib/action-result';
+import { castVote, closePoll, createPoll } from '@/server/services/poll';
 
 function pollsPath(workspaceId: string) {
   return `/workspaces/${workspaceId}/polls`;
@@ -20,28 +20,25 @@ export async function createPollAction(
 ): Promise<FormState> {
   const { membership } = await requirePermission(workspaceId, 'polls:manage');
 
-  const parsed = pollSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(pollSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
-  let pollId: string;
-  try {
-    const poll = await createPoll(workspaceId, membership.userId, parsed.data);
-    pollId = poll.id;
-  } catch (error) {
-    if (error instanceof PollError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() =>
+    createPoll(workspaceId, membership.userId, input.value),
+  );
+  if (!result.ok) {
+    return result.state;
   }
+  const pollId = result.value.id;
 
   await recordAudit({
     workspaceId,
     actorId: membership.userId,
     action: 'poll.created',
     targetId: pollId,
-    details: { question: parsed.data.question },
+    details: { question: input.value.question },
   });
 
   revalidatePath(pollsPath(workspaceId), 'layout');
@@ -56,24 +53,17 @@ export async function voteAction(
 ): Promise<FormState> {
   const { membership } = await requireMember(workspaceId);
 
-  const parsed = voteSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(voteSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
+  const { unitId, optionId } = input.value;
 
-  try {
-    await castVote(
-      workspaceId,
-      membership.userId,
-      pollId,
-      parsed.data.unitId,
-      parsed.data.optionId,
-    );
-  } catch (error) {
-    if (error instanceof PollError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() =>
+    castVote(workspaceId, membership.userId, pollId, unitId, optionId),
+  );
+  if (!result.ok) {
+    return result.state;
   }
 
   revalidatePath(pollsPath(workspaceId), 'layout');
@@ -83,13 +73,9 @@ export async function voteAction(
 export async function closePollAction(workspaceId: string, pollId: string): Promise<FormState> {
   const { membership } = await requirePermission(workspaceId, 'polls:manage');
 
-  try {
-    await closePoll(workspaceId, pollId);
-  } catch (error) {
-    if (error instanceof PollError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() => closePoll(workspaceId, pollId));
+  if (!result.ok) {
+    return result.state;
   }
 
   await recordAudit({

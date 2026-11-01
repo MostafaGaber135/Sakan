@@ -2,10 +2,11 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 import { detectImageType, IMAGE_EXTENSIONS, MAX_IMAGE_BYTES } from '@/lib/files';
 import { deleteFile, storeFile } from '@/server/storage';
 
-export class ProfileError extends Error {}
+export class ProfileError extends DomainError {}
 
 export const DELETED_USER_NAME = 'Deleted user';
 

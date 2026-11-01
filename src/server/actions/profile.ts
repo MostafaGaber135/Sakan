@@ -4,10 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { APIError } from 'better-auth/api';
-import { z } from 'zod';
 import { auth } from '@/server/auth/auth';
 import { getSession, requireUser } from '@/server/auth/session';
 import type { FormState } from '@/lib/form-state';
+import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import { RATE_LIMITS } from '@/lib/rate-limits';
 import { checkRateLimits } from '@/server/rate-limit';
 import {
@@ -18,7 +18,6 @@ import {
 } from '@/lib/validators/profile';
 import {
   deleteAccount,
-  ProfileError,
   removeAvatar,
   revokeUserSession,
   setAvatar,
@@ -35,25 +34,18 @@ async function readAvatar(formData: FormData) {
   return new Uint8Array(await file.arrayBuffer());
 }
 
-function profileError(error: unknown): FormState {
-  if (error instanceof ProfileError) {
-    return { error: error.message };
-  }
-  throw error;
-}
-
 export async function updateNameAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
   const user = await requireUser();
 
-  const parsed = nameSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(nameSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
-  await updateName(user.id, parsed.data.name);
+  await updateName(user.id, input.value.name);
 
   revalidatePath('/', 'layout');
   return { success: true, message: 'Name saved.' };
@@ -72,10 +64,10 @@ export async function uploadAvatarAction(
     return { error: limited };
   }
 
-  try {
-    await setAvatar(user.id, await readAvatar(formData));
-  } catch (error) {
-    return profileError(error);
+  const bytes = await readAvatar(formData);
+  const result = await tryDomainOperation(() => setAvatar(user.id, bytes));
+  if (!result.ok) {
+    return result.state;
   }
 
   revalidatePath('/', 'layout');
@@ -97,9 +89,9 @@ export async function changePasswordAction(
 ): Promise<FormState> {
   const user = await requireUser();
 
-  const parsed = changePasswordSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(changePasswordSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
   const limited = await checkRateLimits([
@@ -112,8 +104,8 @@ export async function changePasswordAction(
   try {
     await auth.api.changePassword({
       body: {
-        currentPassword: parsed.data.currentPassword,
-        newPassword: parsed.data.newPassword,
+        currentPassword: input.value.currentPassword,
+        newPassword: input.value.newPassword,
         revokeOtherSessions: true,
       },
       headers: await headers(),
@@ -135,9 +127,9 @@ export async function changeEmailAction(
 ): Promise<FormState> {
   const user = await requireUser();
 
-  const parsed = changeEmailSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(changeEmailSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
   const limited = await checkRateLimits([
@@ -149,7 +141,7 @@ export async function changeEmailAction(
 
   try {
     await auth.api.changeEmail({
-      body: { newEmail: parsed.data.newEmail.toLowerCase(), callbackURL: PROFILE_PATH },
+      body: { newEmail: input.value.newEmail.toLowerCase(), callbackURL: PROFILE_PATH },
       headers: await headers(),
     });
   } catch (error) {
@@ -174,10 +166,9 @@ export async function revokeSessionAction(sessionId: string): Promise<FormState>
     return { error: 'Use Sign out to end the session on this device.' };
   }
 
-  try {
-    await revokeUserSession(session.user.id, sessionId);
-  } catch (error) {
-    return profileError(error);
+  const result = await tryDomainOperation(() => revokeUserSession(session.user.id, sessionId));
+  if (!result.ok) {
+    return result.state;
   }
 
   revalidatePath(PROFILE_PATH);
@@ -199,9 +190,9 @@ export async function deleteAccountAction(
 ): Promise<FormState> {
   const user = await requireUser();
 
-  const parsed = deleteAccountSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(deleteAccountSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
   const limited = await checkRateLimits([
@@ -213,7 +204,7 @@ export async function deleteAccountAction(
 
   try {
     await auth.api.verifyPassword({
-      body: { password: parsed.data.password },
+      body: { password: input.value.password },
       headers: await headers(),
     });
   } catch (error) {
@@ -223,10 +214,9 @@ export async function deleteAccountAction(
     throw error;
   }
 
-  try {
-    await deleteAccount(user.id);
-  } catch (error) {
-    return profileError(error);
+  const result = await tryDomainOperation(() => deleteAccount(user.id));
+  if (!result.ok) {
+    return result.state;
   }
 
   const cookieStore = await cookies();
