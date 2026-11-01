@@ -2,6 +2,7 @@ import 'server-only';
 import { prisma } from '@/server/db';
 import { runSerializable } from '@/server/transactions';
 import { DomainError } from '@/lib/errors';
+import { avatarPath } from '@/lib/paths';
 import { checkImage, imagePathname } from '@/lib/files';
 import { deleteFile, storeFile } from '@/server/storage';
 
@@ -13,7 +14,7 @@ export function avatarUrl(user: { id: string; avatarPathname: string | null; upd
   if (!user.avatarPathname) {
     return null;
   }
-  return `/api/users/${user.id}/avatar?v=${user.updatedAt.getTime()}`;
+  return avatarPath(user.id, user.updatedAt.getTime());
 }
 
 async function removeStoredFile(pathname: string | null) {

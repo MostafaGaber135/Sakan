@@ -7,6 +7,7 @@ import { APIError } from 'better-auth/api';
 import { auth } from '@/server/auth/auth';
 import { getSession, requireUser } from '@/server/auth/session';
 import type { FormState } from '@/lib/form-state';
+import { HOME_PATH, PROFILE_PATH, SIGN_IN_PATH } from '@/lib/paths';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import { RATE_LIMITS } from '@/lib/rate-limits';
 import { checkRateLimits } from '@/server/rate-limit';
@@ -23,8 +24,6 @@ import {
   setAvatar,
   updateName,
 } from '@/server/services/profile';
-
-const PROFILE_PATH = '/profile';
 
 async function readAvatar(formData: FormData) {
   const file = formData.get('avatar');
@@ -47,7 +46,7 @@ export async function updateNameAction(
 
   await updateName(user.id, input.value.name);
 
-  revalidatePath('/', 'layout');
+  revalidatePath(HOME_PATH, 'layout');
   return { success: true, message: 'Name saved.' };
 }
 
@@ -70,7 +69,7 @@ export async function uploadAvatarAction(
     return result.state;
   }
 
-  revalidatePath('/', 'layout');
+  revalidatePath(HOME_PATH, 'layout');
   return { success: true, message: 'Photo updated.' };
 }
 
@@ -79,7 +78,7 @@ export async function removeAvatarAction(): Promise<FormState> {
 
   await removeAvatar(user.id);
 
-  revalidatePath('/', 'layout');
+  revalidatePath(HOME_PATH, 'layout');
   return { success: true };
 }
 
@@ -160,7 +159,7 @@ export async function changeEmailAction(
 export async function revokeSessionAction(sessionId: string): Promise<FormState> {
   const session = await getSession();
   if (!session) {
-    redirect('/sign-in');
+    redirect(SIGN_IN_PATH);
   }
   if (session.session.id === sessionId) {
     return { error: 'Use Sign out to end the session on this device.' };
@@ -230,5 +229,5 @@ export async function deleteAccountAction(
     }
   }
 
-  redirect('/sign-in?deleted=1');
+  redirect(`${SIGN_IN_PATH}?deleted=1`);
 }

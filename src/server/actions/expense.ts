@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { expenseSchema } from '@/lib/validators/ledger';
+import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import { recordExpense } from '@/server/services/expense';
@@ -40,6 +41,6 @@ export async function recordExpenseAction(
     },
   });
 
-  revalidatePath(`/workspaces/${workspaceId}`, 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Expense recorded.' };
 }

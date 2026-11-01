@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/server/auth/session';
 import { createWorkspace } from '@/server/services/workspace';
 import { createWorkspaceSchema } from '@/lib/validators/workspace';
+import { HOME_PATH } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData } from '@/lib/action-result';
 
@@ -26,7 +27,7 @@ export async function createWorkspaceAction(
   }
 
   await createWorkspace(user.id, input.value);
-  revalidatePath('/');
+  revalidatePath(HOME_PATH);
 
   return { success: true };
 }

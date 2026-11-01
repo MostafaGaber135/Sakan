@@ -5,13 +5,10 @@ import { redirect } from 'next/navigation';
 import { requireMember, requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { pollSchema, voteSchema } from '@/lib/validators/poll';
+import { pollPath, workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import { castVote, closePoll, createPoll } from '@/server/services/poll';
-
-function pollsPath(workspaceId: string) {
-  return `/workspaces/${workspaceId}/polls`;
-}
 
 export async function createPollAction(
   workspaceId: string,
@@ -41,8 +38,8 @@ export async function createPollAction(
     details: { question: input.value.question },
   });
 
-  revalidatePath(pollsPath(workspaceId), 'layout');
-  redirect(`${pollsPath(workspaceId)}/${pollId}`);
+  revalidatePath(workspacePath(workspaceId, 'polls'), 'layout');
+  redirect(pollPath(workspaceId, pollId));
 }
 
 export async function voteAction(
@@ -66,7 +63,7 @@ export async function voteAction(
     return result.state;
   }
 
-  revalidatePath(pollsPath(workspaceId), 'layout');
+  revalidatePath(workspacePath(workspaceId, 'polls'), 'layout');
   return { success: true, message: 'Your vote is saved. You can change it until the poll closes.' };
 }
 
@@ -85,6 +82,6 @@ export async function closePollAction(workspaceId: string, pollId: string): Prom
     targetId: pollId,
   });
 
-  revalidatePath(pollsPath(workspaceId), 'layout');
+  revalidatePath(workspacePath(workspaceId, 'polls'), 'layout');
   return { success: true };
 }

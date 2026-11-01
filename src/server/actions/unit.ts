@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { requirePermission } from '@/server/auth/permissions';
 import { unitSchema } from '@/lib/validators/unit';
+import { workspacePath } from '@/lib/paths';
 import { createUnit, updateUnit } from '@/server/services/unit';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
@@ -24,7 +25,7 @@ export async function createUnitAction(
     return result.state;
   }
 
-  revalidatePath(`/workspaces/${workspaceId}/units`);
+  revalidatePath(workspacePath(workspaceId, 'units'));
   return { success: true };
 }
 
@@ -46,6 +47,6 @@ export async function updateUnitAction(
     return result.state;
   }
 
-  revalidatePath(`/workspaces/${workspaceId}/units`);
+  revalidatePath(workspacePath(workspaceId, 'units'));
   return { success: true };
 }

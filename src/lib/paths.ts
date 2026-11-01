@@ -1,0 +1,33 @@
+// Builds every app path the backend revalidates, redirects to or puts in a link.
+// Use these builders instead of writing URL strings by hand, so a route rename happens in one place.
+export const HOME_PATH = '/';
+export const SIGN_IN_PATH = '/sign-in';
+export const PROFILE_PATH = '/profile';
+export const RESET_PASSWORD_PATH = '/reset-password';
+
+type WorkspaceSection = 'finance' | 'maintenance' | 'polls' | 'units';
+
+export function workspacePath(workspaceId: string, section?: WorkspaceSection) {
+  const base = `/workspaces/${workspaceId}`;
+  return section ? `${base}/${section}` : base;
+}
+
+export function maintenanceRequestPath(workspaceId: string, requestId: string) {
+  return `${workspacePath(workspaceId, 'maintenance')}/${requestId}`;
+}
+
+export function pollPath(workspaceId: string, pollId: string) {
+  return `${workspacePath(workspaceId, 'polls')}/${pollId}`;
+}
+
+export function unitStatementPath(workspaceId: string, unitId: string) {
+  return `${workspacePath(workspaceId, 'units')}/${unitId}/statement`;
+}
+
+export function invitationPath(token: string) {
+  return `/invitations/${token}`;
+}
+
+export function avatarPath(userId: string, version: number) {
+  return `/api/users/${userId}/avatar?v=${version}`;
+}

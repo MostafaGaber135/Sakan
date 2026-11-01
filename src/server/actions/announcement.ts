@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { announcementSchema } from '@/lib/validators/announcement';
+import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import {
@@ -12,10 +13,6 @@ import {
   setPinned,
   updateAnnouncement,
 } from '@/server/services/announcement';
-
-function refresh(workspaceId: string) {
-  revalidatePath(`/workspaces/${workspaceId}`, 'layout');
-}
 
 export async function createAnnouncementAction(
   workspaceId: string,
@@ -31,7 +28,7 @@ export async function createAnnouncementAction(
 
   await createAnnouncement(workspaceId, membership.userId, input.value);
 
-  refresh(workspaceId);
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Announcement posted.' };
 }
 
@@ -55,7 +52,7 @@ export async function updateAnnouncementAction(
     return result.state;
   }
 
-  refresh(workspaceId);
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Saved.' };
 }
 
@@ -77,7 +74,7 @@ export async function deleteAnnouncementAction(
     targetId: announcementId,
   });
 
-  refresh(workspaceId);
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true };
 }
 
@@ -93,6 +90,6 @@ export async function setPinnedAction(
     return result.state;
   }
 
-  refresh(workspaceId);
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true };
 }

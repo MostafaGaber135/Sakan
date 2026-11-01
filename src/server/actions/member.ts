@@ -6,6 +6,7 @@ import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { removeMember, updateMemberRole } from '@/server/services/member';
 import { removeMemberSchema, updateMemberRoleSchema } from '@/lib/validators/member';
+import { HOME_PATH, workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { tryDomainOperation } from '@/lib/action-result';
 
@@ -37,7 +38,7 @@ export async function updateMemberRoleAction(
     details: { role },
   });
 
-  revalidatePath(`/workspaces/${workspaceId}`, 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true };
 }
 
@@ -69,9 +70,9 @@ export async function removeMemberAction(
   });
 
   if (removedUserId === user.id) {
-    redirect('/');
+    redirect(HOME_PATH);
   }
 
-  revalidatePath(`/workspaces/${workspaceId}`, 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true };
 }

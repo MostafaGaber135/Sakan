@@ -2,6 +2,7 @@ import 'server-only';
 import { prisma } from '@/server/db';
 import { isUniqueConstraintError } from '@/server/db-errors';
 import { formatPiasters, periodOf } from '@/lib/money';
+import { unitStatementPath } from '@/lib/paths';
 import { paymentReminderEmail } from '@/lib/emails';
 import { listUnitBalances } from '@/server/services/ledger';
 import { sendEmail } from '@/server/email';
@@ -49,7 +50,7 @@ export async function runPaymentReminders(now = new Date()) {
               workspaceName: workspace.name,
               unitLabel: `${unit.building.name} · Unit ${unit.number}`,
               amount: formatPiasters(unit.balance),
-              link: `${appUrl}/workspaces/${workspace.id}/units/${unit.id}/statement`,
+              link: `${appUrl}${unitStatementPath(workspace.id, unit.id)}`,
             }),
           });
           emailed += 1;

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { addResidentSchema } from '@/lib/validators/resident';
+import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import { addResident, endResidency, setRepresentative } from '@/server/services/resident';
@@ -39,7 +40,7 @@ export async function addResidentAction(
     },
   });
 
-  revalidatePath(`/workspaces/${workspaceId}/units`);
+  revalidatePath(workspacePath(workspaceId, 'units'));
   return { success: true };
 }
 
@@ -61,7 +62,7 @@ export async function setRepresentativeAction(
     targetId: residencyId,
   });
 
-  revalidatePath(`/workspaces/${workspaceId}/units`);
+  revalidatePath(workspacePath(workspaceId, 'units'));
   return { success: true };
 }
 
@@ -83,6 +84,6 @@ export async function endResidencyAction(
     targetId: residencyId,
   });
 
-  revalidatePath(`/workspaces/${workspaceId}/units`);
+  revalidatePath(workspacePath(workspaceId, 'units'));
   return { success: true };
 }

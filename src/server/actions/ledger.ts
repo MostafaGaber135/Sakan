@@ -4,13 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { feePlanSchema, paymentSchema } from '@/lib/validators/ledger';
+import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import { generateMonthlyCharges, recordPayment, setFeePlan } from '@/server/services/ledger';
-
-function financePath(workspaceId: string) {
-  return `/workspaces/${workspaceId}/finance`;
-}
 
 export async function setFeePlanAction(
   workspaceId: string,
@@ -39,7 +36,7 @@ export async function setFeePlanAction(
     details: { method, amountPiasters: amount },
   });
 
-  revalidatePath(financePath(workspaceId));
+  revalidatePath(workspacePath(workspaceId, 'finance'));
   return { success: true, message: 'Fee plan saved.' };
 }
 
@@ -66,7 +63,7 @@ export async function generateChargesAction(
     details: { period, created, skipped },
   });
 
-  revalidatePath(financePath(workspaceId));
+  revalidatePath(workspacePath(workspaceId, 'finance'));
   return {
     success: true,
     message: `Charged ${created} units for ${period}. ${skipped} were already charged.`,
@@ -101,6 +98,6 @@ export async function recordPaymentAction(
     details: { unitId, amountPiasters: amount },
   });
 
-  revalidatePath(financePath(workspaceId));
+  revalidatePath(workspacePath(workspaceId, 'finance'));
   return { success: true, message: 'Payment recorded.' };
 }

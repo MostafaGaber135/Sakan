@@ -5,6 +5,7 @@ import { APIError } from 'better-auth/api';
 import { z } from 'zod';
 import { auth } from '@/server/auth/auth';
 import type { FormState } from '@/lib/form-state';
+import { RESET_PASSWORD_PATH, SIGN_IN_PATH } from '@/lib/paths';
 import { parseFormData } from '@/lib/action-result';
 import { RATE_LIMITS } from '@/lib/rate-limits';
 import { checkRateLimits, clientIp } from '@/server/rate-limit';
@@ -47,7 +48,7 @@ export async function requestPasswordResetAction(
   }
 
   await auth.api.requestPasswordReset({
-    body: { email, redirectTo: '/reset-password' },
+    body: { email, redirectTo: RESET_PASSWORD_PATH },
   });
 
   return success;
@@ -72,5 +73,5 @@ export async function resetPasswordAction(
     throw error;
   }
 
-  redirect('/sign-in?reset=done');
+  redirect(`${SIGN_IN_PATH}?reset=done`);
 }

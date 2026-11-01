@@ -3,26 +3,25 @@ import { auth } from '@/server/auth/auth';
 import { getMembership } from '@/server/services/workspace';
 import { getViewableAttachment } from '@/server/services/attachment';
 import { readFile } from '@/server/storage';
+import { notFoundResponse, privateFileResponse } from '@/server/http';
+
+const ATTACHMENT_CACHE_CONTROL = 'private, no-store';
 
 type RouteContext = {
   params: Promise<{ workspaceId: string; attachmentId: string }>;
 };
-
-function notFound() {
-  return new Response('Not found', { status: 404 });
-}
 
 export async function GET(_request: Request, { params }: RouteContext) {
   const { workspaceId, attachmentId } = await params;
 
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {
-    return notFound();
+    return notFoundResponse();
   }
 
   const membership = await getMembership(workspaceId, session.user.id);
   if (!membership) {
-    return notFound();
+    return notFoundResponse();
   }
 
   const attachment = await getViewableAttachment(
@@ -31,20 +30,13 @@ export async function GET(_request: Request, { params }: RouteContext) {
     attachmentId,
   );
   if (!attachment) {
-    return notFound();
+    return notFoundResponse();
   }
 
   const file = await readFile(attachment.pathname);
   if (!file) {
-    return notFound();
+    return notFoundResponse();
   }
 
-  return new Response(file.stream, {
-    headers: {
-      'Content-Type': attachment.contentType,
-      'X-Content-Type-Options': 'nosniff',
-      'Content-Disposition': 'inline',
-      'Cache-Control': 'private, no-store',
-    },
-  });
+  return privateFileResponse(file.stream, attachment.contentType, ATTACHMENT_CACHE_CONTROL);
 }

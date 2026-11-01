@@ -6,6 +6,7 @@ import { requireUser } from '@/server/auth/session';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { RATE_LIMITS } from '@/lib/rate-limits';
+import { invitationPath, workspacePath } from '@/lib/paths';
 import { checkRateLimits } from '@/server/rate-limit';
 import { acceptInvitation, createInvitation } from '@/server/services/invitation';
 import { createInvitationSchema } from '@/lib/validators/invitation';
@@ -49,7 +50,7 @@ export async function createInvitationAction(
     details: { email: invitation.email, role: invitation.role },
   });
 
-  revalidatePath(`/workspaces/${workspaceId}`);
+  revalidatePath(workspacePath(workspaceId));
 
   try {
     await sendEmail({
@@ -58,7 +59,7 @@ export async function createInvitationAction(
         workspaceName: workspace.name,
         inviterName: user.name,
         role: invitation.role,
-        link: `${process.env.BETTER_AUTH_URL}/invitations/${invitation.token}`,
+        link: `${process.env.BETTER_AUTH_URL}${invitationPath(invitation.token)}`,
       }),
     });
   } catch (error) {
@@ -81,5 +82,5 @@ export async function acceptInvitationAction(token: string): Promise<FormState> 
     return result.state;
   }
 
-  redirect(`/workspaces/${result.value}`);
+  redirect(workspacePath(result.value));
 }

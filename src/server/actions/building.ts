@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requirePermission } from '@/server/auth/permissions';
 import { createBuilding } from '@/server/services/building';
 import { createBuildingSchema } from '@/lib/validators/building';
+import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 
@@ -24,6 +25,6 @@ export async function createBuildingAction(
     return result.state;
   }
 
-  revalidatePath(`/workspaces/${workspaceId}`, 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true };
 }

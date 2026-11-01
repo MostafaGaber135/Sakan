@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { APIError } from 'better-auth/api';
 import { auth } from '@/server/auth/auth';
 import { signInSchema, signUpSchema } from '@/lib/validators/auth';
+import { HOME_PATH, SIGN_IN_PATH } from '@/lib/paths';
 import { RATE_LIMITS } from '@/lib/rate-limits';
 import { checkRateLimits, clientIp } from '@/server/rate-limit';
 import type { FormState } from '@/lib/form-state';
@@ -45,7 +46,7 @@ export async function signUpAction(
     throw error;
   }
 
-  redirect('/');
+  redirect(HOME_PATH);
 }
 
 export async function signInAction(
@@ -79,7 +80,7 @@ export async function signInAction(
     throw error;
   }
 
-  redirect('/');
+  redirect(HOME_PATH);
 }
 
 export async function signOutAction() {
@@ -87,5 +88,5 @@ export async function signOutAction() {
     headers: await headers(),
   });
 
-  redirect('/sign-in');
+  redirect(SIGN_IN_PATH);
 }

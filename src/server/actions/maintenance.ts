@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireMember } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { RATE_LIMITS } from '@/lib/rate-limits';
+import { maintenanceRequestPath, workspacePath } from '@/lib/paths';
 import { checkRateLimits } from '@/server/rate-limit';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
@@ -28,10 +29,6 @@ async function getActor(workspaceId: string): Promise<MaintenanceActor> {
   return { userId: membership.userId, role: membership.role };
 }
 
-function maintenancePath(workspaceId: string) {
-  return `/workspaces/${workspaceId}/maintenance`;
-}
-
 export async function createRequestAction(
   workspaceId: string,
   _prevState: FormState,
@@ -49,8 +46,8 @@ export async function createRequestAction(
     return result.state;
   }
 
-  revalidatePath(maintenancePath(workspaceId), 'layout');
-  redirect(`${maintenancePath(workspaceId)}/${result.value.id}`);
+  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
+  redirect(maintenanceRequestPath(workspaceId, result.value.id));
 }
 
 export async function assignAction(
@@ -82,7 +79,7 @@ export async function assignAction(
     details: { assigneeId },
   });
 
-  revalidatePath(maintenancePath(workspaceId), 'layout');
+  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
   return { success: true, message: 'Assigned.' };
 }
 
@@ -115,7 +112,7 @@ export async function changeStatusAction(
     details: { status },
   });
 
-  revalidatePath(maintenancePath(workspaceId), 'layout');
+  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
   return { success: true, message: 'Status updated.' };
 }
 
@@ -139,7 +136,7 @@ export async function commentAction(
     return result.state;
   }
 
-  revalidatePath(maintenancePath(workspaceId), 'layout');
+  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
   return { success: true };
 }
 
@@ -180,7 +177,7 @@ export async function uploadRequestPhotoAction(
     return result.state;
   }
 
-  revalidatePath(maintenancePath(workspaceId), 'layout');
+  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
   return { success: true, message: 'Photo added.' };
 }
 
@@ -216,6 +213,6 @@ export async function uploadReceiptAction(
     targetId: ledgerEntryId,
   });
 
-  revalidatePath(`/workspaces/${workspaceId}`, 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Receipt added.' };
 }
