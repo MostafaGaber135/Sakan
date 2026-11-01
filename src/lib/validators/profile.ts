@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { newPasswordField } from '@/lib/validators/auth';
 
 export const nameSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters.').max(80),
@@ -7,7 +8,7 @@ export const nameSchema = z.object({
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, 'Enter your current password.'),
-    newPassword: z.string().min(8, 'Use at least 8 characters.').max(128),
+    newPassword: newPasswordField,
     confirmPassword: z.string(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {

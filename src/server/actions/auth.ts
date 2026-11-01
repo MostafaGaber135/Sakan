@@ -6,7 +6,7 @@ import { APIError } from 'better-auth/api';
 import { auth } from '@/server/auth/auth';
 import { signInSchema, signUpSchema } from '@/lib/validators/auth';
 import { HOME_PATH, SIGN_IN_PATH } from '@/lib/paths';
-import { RATE_LIMITS } from '@/lib/rate-limits';
+import { rateLimitCheck } from '@/lib/rate-limits';
 import { checkRateLimits, clientIp } from '@/server/rate-limit';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData } from '@/lib/action-result';
@@ -27,9 +27,7 @@ export async function signUpAction(
     return { ...input.state, values };
   }
 
-  const limited = await checkRateLimits([
-    { key: `sign-up:ip:${await clientIp()}`, rule: RATE_LIMITS.signUp },
-  ]);
+  const limited = await checkRateLimits([rateLimitCheck('signUp', await clientIp())]);
   if (limited) {
     return { error: limited, values };
   }
@@ -61,8 +59,8 @@ export async function signInAction(
   }
 
   const limited = await checkRateLimits([
-    { key: `sign-in:ip:${await clientIp()}`, rule: RATE_LIMITS.signIn },
-    { key: `sign-in:email:${input.value.email.toLowerCase()}`, rule: RATE_LIMITS.signIn },
+    rateLimitCheck('signInByIp', await clientIp()),
+    rateLimitCheck('signInByEmail', input.value.email.toLowerCase()),
   ]);
   if (limited) {
     return { error: limited, values };

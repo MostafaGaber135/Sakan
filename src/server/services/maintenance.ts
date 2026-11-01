@@ -1,4 +1,5 @@
 import 'server-only';
+import type { MemberRole } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { can } from '@/lib/permissions';
@@ -8,9 +9,11 @@ import { isActiveResident } from '@/server/services/resident';
 
 export class MaintenanceError extends DomainError {}
 
+const ASSIGNABLE_ROLES: readonly MemberRole[] = ['STAFF', 'ADMIN'];
+
 export type MaintenanceActor = {
   userId: string;
-  role: Parameters<typeof can>[0];
+  role: MemberRole;
 };
 
 function visibleTo(actor: MaintenanceActor) {
@@ -100,7 +103,7 @@ export async function assignRequest(
     where: { workspaceId_userId: { workspaceId, userId: assigneeId } },
     include: { user: { select: { name: true } } },
   });
-  if (!assignee || (assignee.role !== 'STAFF' && assignee.role !== 'ADMIN')) {
+  if (!assignee || !ASSIGNABLE_ROLES.includes(assignee.role)) {
     throw new MaintenanceError('Choose a staff member.');
   }
 

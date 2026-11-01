@@ -5,6 +5,8 @@ import { calculateMonthlyFee, isValidPeriod, type FeePlanInput } from '@/lib/mon
 
 export class LedgerError extends DomainError {}
 
+const DEFAULT_PAYMENT_DESCRIPTION = 'Payment';
+
 type PaymentInput = {
   unitId: string;
   amountPiasters: number;
@@ -39,7 +41,7 @@ export async function recordPayment(
       unitId: input.unitId,
       type: 'PAYMENT',
       amountPiasters: -input.amountPiasters,
-      description: input.description || 'Payment',
+      description: input.description || DEFAULT_PAYMENT_DESCRIPTION,
       createdById: recordedById,
     },
   });

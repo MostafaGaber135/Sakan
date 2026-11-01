@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getSession } from '@/server/auth/session';
-import { getInvitationByToken, isInvitationUsable } from '@/server/services/invitation';
+import { getInvitationByToken } from '@/server/services/invitation';
+import { isInvitationUsable } from '@/lib/invitations';
 import { AcceptInvitationForm } from '@/components/invitations/accept-invitation-form';
 
 type InvitationPageProps = {
@@ -25,9 +26,13 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
       <InvitationMessage title="You have been invited">
         <p className="text-gray-400">Sign in or create an account to view this invitation.</p>
         <p className="text-sm">
-          <Link href="/sign-in" className="underline">Sign in</Link>
+          <Link href="/sign-in" className="underline">
+            Sign in
+          </Link>
           {' · '}
-          <Link href="/sign-up" className="underline">Create account</Link>
+          <Link href="/sign-up" className="underline">
+            Create account
+          </Link>
         </p>
         <p className="text-sm text-gray-500">Then open this link again.</p>
       </InvitationMessage>

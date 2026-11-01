@@ -10,6 +10,10 @@ export class ProfileError extends DomainError {}
 
 export const DELETED_USER_NAME = 'Deleted user';
 
+function deletedUserEmail(userId: string) {
+  return `deleted-${userId}@deleted.invalid`;
+}
+
 export function avatarUrl(user: { id: string; avatarPathname: string | null; updatedAt: Date }) {
   if (!user.avatarPathname) {
     return null;
@@ -155,7 +159,7 @@ export async function deleteAccount(userId: string) {
         where: { id: userId },
         data: {
           name: DELETED_USER_NAME,
-          email: `deleted-${userId}@deleted.invalid`,
+          email: deletedUserEmail(userId),
           emailVerified: false,
           image: null,
           avatarPathname: null,

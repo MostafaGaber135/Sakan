@@ -1,0 +1,18 @@
+// Invitation lifetime rules: when a new invitation expires and whether an existing one still works.
+// Use `invitationExpiry` when creating an invitation and `isInvitationUsable` before accepting or showing it.
+import { MS_PER_DAY } from '@/lib/time';
+
+export const INVITATION_TTL_DAYS = 7;
+
+type InvitationStatus = {
+  acceptedAt: Date | null;
+  expiresAt: Date;
+};
+
+export function invitationExpiry(now = new Date()) {
+  return new Date(now.getTime() + INVITATION_TTL_DAYS * MS_PER_DAY);
+}
+
+export function isInvitationUsable(invitation: InvitationStatus, now = new Date()) {
+  return invitation.acceptedAt === null && invitation.expiresAt > now;
+}

@@ -2,9 +2,10 @@ import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
+import { invitationExpiry, isInvitationUsable } from '@/lib/invitations';
 import type { CreateInvitationInput } from '@/lib/validators/invitation';
 
-const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const INVITATION_TOKEN_BYTES = 32;
 
 export class InvitationError extends DomainError {}
 
@@ -40,8 +41,8 @@ export async function createInvitation(
       invitedById,
       email,
       role: input.role,
-      token: randomBytes(32).toString('base64url'),
-      expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+      token: randomBytes(INVITATION_TOKEN_BYTES).toString('base64url'),
+      expiresAt: invitationExpiry(),
     },
   });
 }
@@ -55,15 +56,6 @@ export async function listPendingInvitations(workspaceId: string) {
     },
     orderBy: { createdAt: 'desc' },
   });
-}
-
-type InvitationStatus = {
-  acceptedAt: Date | null;
-  expiresAt: Date;
-};
-
-export function isInvitationUsable(invitation: InvitationStatus) {
-  return invitation.acceptedAt === null && invitation.expiresAt > new Date();
 }
 
 export async function getInvitationByToken(token: string) {

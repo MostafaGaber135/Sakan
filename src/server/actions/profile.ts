@@ -9,7 +9,7 @@ import { getSession, requireUser } from '@/server/auth/session';
 import type { FormState } from '@/lib/form-state';
 import { HOME_PATH, PROFILE_PATH, SIGN_IN_PATH } from '@/lib/paths';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
-import { RATE_LIMITS } from '@/lib/rate-limits';
+import { rateLimitCheck } from '@/lib/rate-limits';
 import { checkRateLimits } from '@/server/rate-limit';
 import {
   changeEmailSchema,
@@ -56,9 +56,7 @@ export async function uploadAvatarAction(
 ): Promise<FormState> {
   const user = await requireUser();
 
-  const limited = await checkRateLimits([
-    { key: `upload:user:${user.id}`, rule: RATE_LIMITS.upload },
-  ]);
+  const limited = await checkRateLimits([rateLimitCheck('upload', user.id)]);
   if (limited) {
     return { error: limited };
   }
@@ -93,9 +91,7 @@ export async function changePasswordAction(
     return input.state;
   }
 
-  const limited = await checkRateLimits([
-    { key: `password-check:user:${user.id}`, rule: RATE_LIMITS.passwordCheck },
-  ]);
+  const limited = await checkRateLimits([rateLimitCheck('passwordCheck', user.id)]);
   if (limited) {
     return { error: limited };
   }
@@ -131,9 +127,7 @@ export async function changeEmailAction(
     return input.state;
   }
 
-  const limited = await checkRateLimits([
-    { key: `change-email:user:${user.id}`, rule: RATE_LIMITS.changeEmail },
-  ]);
+  const limited = await checkRateLimits([rateLimitCheck('changeEmail', user.id)]);
   if (limited) {
     return { error: limited };
   }
@@ -194,9 +188,7 @@ export async function deleteAccountAction(
     return input.state;
   }
 
-  const limited = await checkRateLimits([
-    { key: `password-check:user:${user.id}`, rule: RATE_LIMITS.passwordCheck },
-  ]);
+  const limited = await checkRateLimits([rateLimitCheck('passwordCheck', user.id)]);
   if (limited) {
     return { error: limited };
   }

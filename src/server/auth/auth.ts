@@ -5,17 +5,25 @@ import { nextCookies } from 'better-auth/next-js';
 import { prisma } from '@/server/db';
 import { sendEmail } from '@/server/email';
 import { changeEmailConfirmationEmail, passwordResetEmail, verifyEmailEmail } from '@/lib/emails';
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_RESET_TTL_HOURS,
+} from '@/lib/auth-policy';
+import { SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@/lib/time';
 
-const ONE_HOUR = 60 * 60;
-const ONE_DAY = 60 * 60 * 24;
+const SESSION_TTL_SECONDS = 7 * SECONDS_PER_DAY;
+const SESSION_REFRESH_SECONDS = SECONDS_PER_DAY;
+const AUTH_API_RATE_LIMIT = { window: SECONDS_PER_MINUTE, max: 30 };
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
 
   emailAndPassword: {
     enabled: true,
-    minPasswordLength: 8,
-    resetPasswordTokenExpiresIn: ONE_HOUR,
+    minPasswordLength: MIN_PASSWORD_LENGTH,
+    maxPasswordLength: MAX_PASSWORD_LENGTH,
+    resetPasswordTokenExpiresIn: PASSWORD_RESET_TTL_HOURS * SECONDS_PER_HOUR,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       void sendEmail({
@@ -48,8 +56,8 @@ export const auth = betterAuth({
   },
 
   session: {
-    expiresIn: ONE_DAY * 7,
-    updateAge: ONE_DAY,
+    expiresIn: SESSION_TTL_SECONDS,
+    updateAge: SESSION_REFRESH_SECONDS,
   },
 
   disabledPaths: [
@@ -71,8 +79,7 @@ export const auth = betterAuth({
 
   rateLimit: {
     enabled: true,
-    window: 60,
-    max: 30,
+    ...AUTH_API_RATE_LIMIT,
   },
 
   plugins: [nextCookies()],

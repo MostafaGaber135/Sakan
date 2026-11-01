@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireUser } from '@/server/auth/session';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
-import { RATE_LIMITS } from '@/lib/rate-limits';
+import { rateLimitCheck } from '@/lib/rate-limits';
 import { invitationPath, workspacePath } from '@/lib/paths';
 import { checkRateLimits } from '@/server/rate-limit';
 import { acceptInvitation, createInvitation } from '@/server/services/invitation';
@@ -27,9 +27,7 @@ export async function createInvitationAction(
     return input.state;
   }
 
-  const limited = await checkRateLimits([
-    { key: `invite:user:${user.id}`, rule: RATE_LIMITS.invite },
-  ]);
+  const limited = await checkRateLimits([rateLimitCheck('invite', user.id)]);
   if (limited) {
     return { error: limited };
   }

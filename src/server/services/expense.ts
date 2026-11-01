@@ -2,6 +2,7 @@ import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { periodRange, splitAmount } from '@/lib/money';
+import { utcMidnight } from '@/lib/dates';
 import type { ExpenseInput } from '@/lib/validators/ledger';
 
 export class ExpenseError extends DomainError {}
@@ -36,7 +37,7 @@ export async function recordExpense(
         category: input.category,
         amountPiasters: input.amountPiasters,
         description: input.description,
-        spentOn: new Date(`${input.spentOn}T00:00:00Z`),
+        spentOn: utcMidnight(input.spentOn),
         splitMethod: input.splitMethod,
         createdById,
       },

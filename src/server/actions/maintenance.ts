@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireMember } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
-import { RATE_LIMITS } from '@/lib/rate-limits';
+import { rateLimitCheck } from '@/lib/rate-limits';
 import { maintenanceRequestPath, workspacePath } from '@/lib/paths';
 import { checkRateLimits } from '@/server/rate-limit';
 import type { FormState } from '@/lib/form-state';
@@ -141,7 +141,7 @@ export async function commentAction(
 }
 
 async function uploadLimit(userId: string) {
-  return checkRateLimits([{ key: `upload:user:${userId}`, rule: RATE_LIMITS.upload }]);
+  return checkRateLimits([rateLimitCheck('upload', userId)]);
 }
 
 async function readImage(formData: FormData) {

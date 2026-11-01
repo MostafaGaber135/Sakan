@@ -2,6 +2,8 @@ import 'server-only';
 import { prisma } from '@/server/db';
 import type { CreateWorkspaceInput } from '@/lib/validators/workspace';
 
+const DEFAULT_BUILDING_NAME = 'Main building';
+
 export async function createWorkspace(userId: string, input: CreateWorkspaceInput) {
   return prisma.workspace.create({
     data: {
@@ -11,7 +13,7 @@ export async function createWorkspace(userId: string, input: CreateWorkspaceInpu
         create: { userId, role: 'ADMIN' },
       },
       buildings: {
-        create: { name: 'Main building' },
+        create: { name: DEFAULT_BUILDING_NAME },
       },
     },
   });
