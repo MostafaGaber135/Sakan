@@ -1,6 +1,7 @@
 import 'server-only';
-import { Prisma, type MemberRole } from '@/generated/prisma/client';
+import type { MemberRole, Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
+import { runSerializable } from '@/server/transactions';
 import { DomainError } from '@/lib/errors';
 
 export class MemberError extends DomainError {}
@@ -15,17 +16,8 @@ export async function listMembers(workspaceId: string) {
   });
 }
 
-async function runSerializable<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) {
-  try {
-    return await prisma.$transaction(fn, {
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-    });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
-      throw new MemberError('Members were changed at the same time. Please try again.');
-    }
-    throw error;
-  }
+function concurrentChangeError() {
+  return new MemberError('Members were changed at the same time. Please try again.');
 }
 
 async function findMemberInWorkspace(
@@ -63,7 +55,7 @@ export async function updateMemberRole(workspaceId: string, memberId: string, ro
       where: { id: member.id },
       data: { role },
     });
-  });
+  }, concurrentChangeError);
 }
 
 export async function removeMember(workspaceId: string, memberId: string) {
@@ -76,5 +68,5 @@ export async function removeMember(workspaceId: string, memberId: string) {
 
     await tx.member.delete({ where: { id: member.id } });
     return member;
-  });
+  }, concurrentChangeError);
 }

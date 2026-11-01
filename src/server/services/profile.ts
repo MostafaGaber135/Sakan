@@ -1,7 +1,7 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
+import { runSerializable } from '@/server/transactions';
 import { DomainError } from '@/lib/errors';
 import { detectImageType, IMAGE_EXTENSIONS, MAX_IMAGE_BYTES } from '@/lib/files';
 import { deleteFile, storeFile } from '@/server/storage';
@@ -128,59 +128,50 @@ export async function revokeUserSession(userId: string, sessionId: string) {
 }
 
 export async function deleteAccount(userId: string) {
-  let avatarPathname: string | null = null;
+  const avatarPathname = await runSerializable(
+    async (tx) => {
+      const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
 
-  try {
-    await prisma.$transaction(
-      async (tx) => {
-        const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
-
-        const adminships = await tx.member.findMany({
-          where: { userId, role: 'ADMIN' },
-          select: { workspaceId: true, workspace: { select: { name: true } } },
+      const adminships = await tx.member.findMany({
+        where: { userId, role: 'ADMIN' },
+        select: { workspaceId: true, workspace: { select: { name: true } } },
+      });
+      for (const adminship of adminships) {
+        const admins = await tx.member.count({
+          where: { workspaceId: adminship.workspaceId, role: 'ADMIN' },
         });
-        for (const adminship of adminships) {
-          const admins = await tx.member.count({
-            where: { workspaceId: adminship.workspaceId, role: 'ADMIN' },
-          });
-          if (admins <= 1) {
-            throw new ProfileError(
-              `You are the last admin of ${adminship.workspace.name}. Make another member an admin first.`,
-            );
-          }
+        if (admins <= 1) {
+          throw new ProfileError(
+            `You are the last admin of ${adminship.workspace.name}. Make another member an admin first.`,
+          );
         }
+      }
 
-        await tx.unitResident.updateMany({
-          where: { userId, endDate: null },
-          data: { endDate: new Date(), isRepresentative: false },
-        });
-        await tx.member.deleteMany({ where: { userId } });
-        await tx.invitation.deleteMany({ where: { email: user.email, acceptedAt: null } });
-        await tx.session.deleteMany({ where: { userId } });
-        await tx.account.deleteMany({ where: { userId } });
-        await tx.verification.deleteMany({ where: { identifier: user.email } });
+      await tx.unitResident.updateMany({
+        where: { userId, endDate: null },
+        data: { endDate: new Date(), isRepresentative: false },
+      });
+      await tx.member.deleteMany({ where: { userId } });
+      await tx.invitation.deleteMany({ where: { email: user.email, acceptedAt: null } });
+      await tx.session.deleteMany({ where: { userId } });
+      await tx.account.deleteMany({ where: { userId } });
+      await tx.verification.deleteMany({ where: { identifier: user.email } });
 
-        await tx.user.update({
-          where: { id: userId },
-          data: {
-            name: DELETED_USER_NAME,
-            email: `deleted-${userId}@deleted.invalid`,
-            emailVerified: false,
-            image: null,
-            avatarPathname: null,
-          },
-        });
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          name: DELETED_USER_NAME,
+          email: `deleted-${userId}@deleted.invalid`,
+          emailVerified: false,
+          image: null,
+          avatarPathname: null,
+        },
+      });
 
-        avatarPathname = user.avatarPathname;
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
-      throw new ProfileError('Your account was changed at the same time. Please try again.');
-    }
-    throw error;
-  }
+      return user.avatarPathname;
+    },
+    () => new ProfileError('Your account was changed at the same time. Please try again.'),
+  );
 
   await removeStoredFile(avatarPathname);
 }

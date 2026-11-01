@@ -1,7 +1,7 @@
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
-import { isSerializationError } from '@/server/db-errors';
+import { runSerializable } from '@/server/transactions';
 import type { AnnouncementInput } from '@/lib/validators/announcement';
 
 export const MAX_PINNED = 3;
@@ -66,40 +66,31 @@ export async function setPinned(workspaceId: string, announcementId: string, pin
     return;
   }
 
-  try {
-    await prisma.$transaction(
-      async (tx) => {
-        const announcement = await tx.announcement.findFirst({
-          where: { id: announcementId, workspaceId },
-          select: { pinned: true },
-        });
-        if (!announcement) {
-          throw new AnnouncementError(NOT_FOUND);
-        }
-        if (announcement.pinned) {
-          return;
-        }
+  await runSerializable(
+    async (tx) => {
+      const announcement = await tx.announcement.findFirst({
+        where: { id: announcementId, workspaceId },
+        select: { pinned: true },
+      });
+      if (!announcement) {
+        throw new AnnouncementError(NOT_FOUND);
+      }
+      if (announcement.pinned) {
+        return;
+      }
 
-        const pinnedCount = await tx.announcement.count({
-          where: { workspaceId, pinned: true },
-        });
-        if (pinnedCount >= MAX_PINNED) {
-          throw new AnnouncementError(`You can pin up to ${MAX_PINNED} announcements.`);
-        }
+      const pinnedCount = await tx.announcement.count({
+        where: { workspaceId, pinned: true },
+      });
+      if (pinnedCount >= MAX_PINNED) {
+        throw new AnnouncementError(`You can pin up to ${MAX_PINNED} announcements.`);
+      }
 
-        await tx.announcement.update({
-          where: { id: announcementId },
-          data: { pinned: true },
-        });
-      },
-      { isolationLevel: 'Serializable' },
-    );
-  } catch (error) {
-    if (isSerializationError(error)) {
-      throw new AnnouncementError(
-        'Someone else changed the pinned announcements. Please try again.',
-      );
-    }
-    throw error;
-  }
+      await tx.announcement.update({
+        where: { id: announcementId },
+        data: { pinned: true },
+      });
+    },
+    () => new AnnouncementError('Someone else changed the pinned announcements. Please try again.'),
+  );
 }
