@@ -1,9 +1,8 @@
 import 'server-only';
-import { randomUUID } from 'node:crypto';
 import { prisma } from '@/server/db';
 import { runSerializable } from '@/server/transactions';
 import { DomainError } from '@/lib/errors';
-import { detectImageType, IMAGE_EXTENSIONS, MAX_IMAGE_BYTES } from '@/lib/files';
+import { checkImage, imagePathname } from '@/lib/files';
 import { deleteFile, storeFile } from '@/server/storage';
 
 export class ProfileError extends DomainError {}
@@ -50,18 +49,12 @@ export async function updateName(userId: string, name: string) {
 }
 
 export async function setAvatar(userId: string, bytes: Uint8Array) {
-  if (bytes.byteLength === 0) {
-    throw new ProfileError('Choose an image to upload.');
+  const image = checkImage(bytes);
+  if (!image.ok) {
+    throw new ProfileError(image.error);
   }
-  if (bytes.byteLength > MAX_IMAGE_BYTES) {
-    throw new ProfileError('The image must be 4 MB or smaller.');
-  }
-  const contentType = detectImageType(bytes);
-  if (!contentType) {
-    throw new ProfileError('Only JPEG, PNG and WebP images are allowed.');
-  }
-
-  const pathname = `avatars/${userId}/${randomUUID()}.${IMAGE_EXTENSIONS[contentType]}`;
+  const { contentType } = image;
+  const pathname = imagePathname(`avatars/${userId}`, contentType);
   await storeFile(pathname, bytes, contentType);
 
   const previous = await prisma.user.findUniqueOrThrow({
