@@ -332,6 +332,19 @@ describe('updateMaintenanceStatus', () => {
     ).rejects.toThrow('Request not found.');
   });
 
+  it('refuses an admin of another workspace and leaves the request untouched', async () => {
+    const { request } = await assignedRequest();
+    const other = await createWorkspaceWithAdmin('other@test.com');
+    const otherAdmin: MaintenanceActor = { userId: other.admin.id, role: 'ADMIN' };
+
+    await expect(
+      updateMaintenanceStatus(other.workspace.id, otherAdmin, request.id, 'CANCELLED', ''),
+    ).rejects.toThrow('Request not found.');
+
+    const stored = await prisma.maintenanceRequest.findUniqueOrThrow({ where: { id: request.id } });
+    expect(stored.status).toBe('OPEN');
+  });
+
   it('lets only one of two changes at the same time win', async () => {
     const { workspace, request, actors } = await assignedRequest();
 

@@ -174,7 +174,7 @@ export async function updateMaintenanceStatus(
 
   await prisma.$transaction(async (transaction) => {
     const result = await transaction.maintenanceRequest.updateMany({
-      where: { id: requestId, status: request.status },
+      where: { id: requestId, workspaceId, status: request.status },
       data: { status: to, resolvedAt: resolvedAtFor(to) },
     });
     if (result.count === 0) {
