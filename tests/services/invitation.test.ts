@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/server/db';
-import { acceptInvitation, createInvitation } from '@/server/services/invitation';
+import {
+  acceptInvitation,
+  createInvitation,
+  deleteInvitation,
+  listOpenInvitations,
+  renewInvitation,
+} from '@/server/services/invitation';
 import { addMember, createUser, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -158,5 +164,80 @@ describe('acceptInvitation', () => {
       where: { workspaceId: workspace.id, userId: user.id },
     });
     expect(memberships).toBe(1);
+  });
+});
+describe('open invitations', () => {
+  async function expiredInvitation(workspaceId: string, invitedById: string) {
+    return prisma.invitation.create({
+      data: {
+        workspaceId,
+        invitedById,
+        email: 'late@test.com',
+        role: 'RESIDENT',
+        token: 'expired-token',
+        expiresAt: new Date(Date.now() - DAY_MS),
+      },
+    });
+  }
+
+  it('lists pending and expired invitations with who sent them, but not accepted ones', async () => {
+    const { admin, workspace } = await createWorkspaceWithAdmin();
+    await createInvitation(workspace.id, admin.id, { email: 'new@test.com', role: 'RESIDENT' });
+    await expiredInvitation(workspace.id, admin.id);
+    const accepted = await createInvitation(workspace.id, admin.id, {
+      email: 'joined@test.com',
+      role: 'RESIDENT',
+    });
+    await prisma.invitation.update({
+      where: { id: accepted.id },
+      data: { acceptedAt: new Date() },
+    });
+
+    const open = await listOpenInvitations(workspace.id);
+
+    expect(open.map((invitation) => invitation.email).sort()).toEqual([
+      'late@test.com',
+      'new@test.com',
+    ]);
+    expect(open[0].invitedBy.name).toBe('admin');
+  });
+
+  it('renews an expired invitation with a new token and a full lifetime', async () => {
+    const { admin, workspace } = await createWorkspaceWithAdmin();
+    const expired = await expiredInvitation(workspace.id, admin.id);
+
+    const renewed = await renewInvitation(workspace.id, expired.id);
+
+    expect(renewed.token).not.toBe('expired-token');
+    expect((renewed.expiresAt.getTime() - Date.now()) / DAY_MS).toBeGreaterThan(6.9);
+  });
+
+  it('deletes a pending invitation', async () => {
+    const { admin, workspace } = await createWorkspaceWithAdmin();
+    const invitation = await createInvitation(workspace.id, admin.id, {
+      email: 'new@test.com',
+      role: 'RESIDENT',
+    });
+
+    await deleteInvitation(workspace.id, invitation.id);
+
+    expect(await prisma.invitation.count()).toBe(0);
+  });
+
+  it('never touches another workspace’s invitation', async () => {
+    const mine = await createWorkspaceWithAdmin();
+    const theirs = await createWorkspaceWithAdmin('other@test.com');
+    const invitation = await createInvitation(theirs.workspace.id, theirs.admin.id, {
+      email: 'new@test.com',
+      role: 'RESIDENT',
+    });
+
+    await expect(deleteInvitation(mine.workspace.id, invitation.id)).rejects.toThrow(
+      'This invitation was already accepted or removed.',
+    );
+    await expect(renewInvitation(mine.workspace.id, invitation.id)).rejects.toThrow(
+      'This invitation was already accepted or removed.',
+    );
+    expect(await prisma.invitation.count()).toBe(1);
   });
 });

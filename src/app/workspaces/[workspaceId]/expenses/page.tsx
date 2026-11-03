@@ -75,7 +75,10 @@ export default async function ExpensesPage({ params, searchParams }: ExpensesPag
       {canManage && (
         <section className="space-y-2 rounded-lg border p-4">
           <h2 className="font-semibold">Record an expense</h2>
-          <FormShell action={recordExpenseAction.bind(null, workspaceId)} submitLabel="Record expense">
+          <FormShell
+            action={recordExpenseAction.bind(null, workspaceId)}
+            submitLabel="Record expense"
+          >
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-sm">
                 Category
@@ -129,7 +132,10 @@ export default async function ExpensesPage({ params, searchParams }: ExpensesPag
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <Link href={`${basePath}?period=${shiftPeriod(period, -1)}`} className="text-sm underline">
+          <Link
+            href={`${basePath}?period=${shiftPeriod(period, -1)}`}
+            className="text-sm underline"
+          >
             ← Previous
           </Link>
           <h2 className="font-semibold">{period}</h2>

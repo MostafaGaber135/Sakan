@@ -17,7 +17,12 @@ type FormShellProps = {
   children: ReactNode;
 };
 
-export function FormShell({ action, submitLabel, resetOnSuccess = true, children }: FormShellProps) {
+export function FormShell({
+  action,
+  submitLabel,
+  resetOnSuccess = true,
+  children,
+}: FormShellProps) {
   const [state, formAction, isPending] = useActionState(action, {});
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -47,9 +52,7 @@ export function FormShell({ action, submitLabel, resetOnSuccess = true, children
         </p>
       ))}
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
-      {state.success && state.message && (
-        <p className="text-sm text-green-700">{state.message}</p>
-      )}
+      {state.success && state.message && <p className="text-sm text-green-700">{state.message}</p>}
 
       <button
         type="submit"

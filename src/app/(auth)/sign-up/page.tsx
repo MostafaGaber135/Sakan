@@ -13,7 +13,9 @@ export default async function SignUpPage() {
       <SignUpForm />
       <p className="mt-4 text-sm">
         Already have an account?{' '}
-        <Link href="/sign-in" className="underline">Sign in</Link>
+        <Link href="/sign-in" className="underline">
+          Sign in
+        </Link>
       </p>
     </main>
   );

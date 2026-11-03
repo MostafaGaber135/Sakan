@@ -11,7 +11,10 @@ export class ResidentError extends DomainError {}
 export async function listActiveResidents(workspaceId: string) {
   return prisma.unitResident.findMany({
     where: { endDate: null, unit: { workspaceId } },
-    include: { user: { select: { id: true, name: true } } },
+    include: {
+      user: { select: { id: true, name: true } },
+      unit: { select: { number: true } },
+    },
     orderBy: { startDate: 'asc' },
   });
 }

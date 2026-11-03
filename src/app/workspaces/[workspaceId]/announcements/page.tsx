@@ -70,7 +70,7 @@ export default async function AnnouncementsPage({ params }: AnnouncementsPagePro
                   {announcement.createdAt.toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo' })}
                 </p>
               </div>
-              <p className="whitespace-pre-wrap text-sm">{announcement.body}</p>
+              <p className="text-sm whitespace-pre-wrap">{announcement.body}</p>
 
               {canManage && (
                 <div className="space-y-2 border-t pt-2">

@@ -25,7 +25,13 @@ async function setup() {
   const [unitA, unitB, unitC] = await Promise.all(
     ['101', '102', '103'].map((number) =>
       prisma.unit.create({
-        data: { workspaceId: workspace.id, buildingId: building.id, number, floor: 1, areaSqm: 100 },
+        data: {
+          workspaceId: workspace.id,
+          buildingId: building.id,
+          number,
+          floor: 1,
+          areaSqm: 100,
+        },
       }),
     ),
   );
@@ -185,7 +191,9 @@ describe('listVotingUnits', () => {
   it('returns only the units the member represents', async () => {
     const { workspace, repA, housemate, unitA } = await setup();
 
-    expect((await listVotingUnits(workspace.id, repA.id)).map((unit) => unit.id)).toEqual([unitA.id]);
+    expect((await listVotingUnits(workspace.id, repA.id)).map((unit) => unit.id)).toEqual([
+      unitA.id,
+    ]);
     expect(await listVotingUnits(workspace.id, housemate.id)).toEqual([]);
   });
 });

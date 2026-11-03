@@ -40,9 +40,9 @@ describe('updateMemberRole', () => {
     const { workspace } = await createWorkspaceWithAdmin();
     const other = await createWorkspaceWithAdmin('other-admin@test.com');
 
-    await expect(
-      updateMemberRole(workspace.id, other.adminMember.id, 'RESIDENT'),
-    ).rejects.toThrow('Member not found.');
+    await expect(updateMemberRole(workspace.id, other.adminMember.id, 'RESIDENT')).rejects.toThrow(
+      'Member not found.',
+    );
   });
 });
 

@@ -43,21 +43,44 @@ export async function createInvitation(
       invitedById,
       email,
       role: input.role,
-      token: randomBytes(INVITATION_TOKEN_BYTES).toString('base64url'),
+      token: newInvitationToken(),
       expiresAt: invitationExpiry(),
     },
   });
 }
 
-export async function listPendingInvitations(workspaceId: string) {
+function newInvitationToken() {
+  return randomBytes(INVITATION_TOKEN_BYTES).toString('base64url');
+}
+
+// Invitations nobody has accepted yet, expired ones included so an admin can renew or delete them.
+export async function listOpenInvitations(workspaceId: string) {
   return prisma.invitation.findMany({
-    where: {
-      workspaceId,
-      acceptedAt: null,
-      expiresAt: { gt: new Date() },
-    },
+    where: { workspaceId, acceptedAt: null },
     orderBy: { createdAt: 'desc' },
+    include: { invitedBy: { select: { name: true } } },
   });
+}
+
+export async function deleteInvitation(workspaceId: string, invitationId: string) {
+  const result = await prisma.invitation.deleteMany({
+    where: { id: invitationId, workspaceId, acceptedAt: null },
+  });
+  if (result.count === 0) {
+    throw new InvitationError('This invitation was already accepted or removed.');
+  }
+}
+
+// A fresh token and lifetime: the old link stops working and the new one lasts the full TTL.
+export async function renewInvitation(workspaceId: string, invitationId: string) {
+  const result = await prisma.invitation.updateMany({
+    where: { id: invitationId, workspaceId, acceptedAt: null },
+    data: { token: newInvitationToken(), expiresAt: invitationExpiry() },
+  });
+  if (result.count === 0) {
+    throw new InvitationError('This invitation was already accepted or removed.');
+  }
+  return prisma.invitation.findFirstOrThrow({ where: { id: invitationId, workspaceId } });
 }
 
 export async function getInvitationByToken(token: string) {

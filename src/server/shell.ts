@@ -14,7 +14,7 @@ import { countUnits } from '@/server/services/unit';
 import { countActiveRequests } from '@/server/services/maintenance';
 import { countOpenPolls } from '@/server/services/poll';
 import { ROLE_LABELS, type NavCounts } from '@/lib/navigation';
-import { pluralize } from '@/lib/text';
+import { pluralize, shortPlaceName } from '@/lib/text';
 
 type UnitRef = { id: string; number: string };
 
@@ -99,6 +99,6 @@ export async function loadWorkspaceShell(workspaceId: string) {
       detail: workspaceDetail(membership.role, unitCount, myUnits),
     },
     nav: { workspaceId, role: membership.role, myUnit: myUnits[0], counts },
-    summary: `${workspace.name.split(',')[0]} · ${pluralize(unitCount, 'unit')}`,
+    summary: `${shortPlaceName(workspace.name)} · ${pluralize(unitCount, 'unit')}`,
   };
 }

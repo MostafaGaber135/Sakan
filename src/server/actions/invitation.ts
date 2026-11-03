@@ -8,7 +8,12 @@ import { recordAudit } from '@/server/services/audit';
 import { rateLimitCheck } from '@/lib/rate-limits';
 import { invitationPath, workspacePath } from '@/lib/paths';
 import { checkRateLimits } from '@/server/rate-limit';
-import { acceptInvitation, createInvitation } from '@/server/services/invitation';
+import {
+  acceptInvitation,
+  createInvitation,
+  deleteInvitation,
+  renewInvitation,
+} from '@/server/services/invitation';
 import { createInvitationSchema } from '@/lib/validators/invitation';
 import { invitationEmail } from '@/lib/emails';
 import { sendEmail } from '@/server/email';
@@ -48,18 +53,71 @@ export async function createInvitationAction(
     details: { email: invitation.email, role: invitation.role },
   });
 
-  revalidatePath(workspacePath(workspaceId));
+  revalidatePath(workspacePath(workspaceId, 'members'));
 
   const emailed = await sendInvitationEmail(invitation, workspace.name, user.name);
   if (!emailed) {
     return {
       success: true,
       message:
-        'Invitation created, but the email could not be sent. Copy the link below and send it yourself.',
+        'Invitation created, but the email could not be sent. Copy the link from Pending invitations and send it yourself.',
     };
   }
 
   return { success: true, message: `Invitation sent to ${invitation.email}.` };
+}
+
+export async function renewInvitationAction(
+  workspaceId: string,
+  invitationId: string,
+): Promise<FormState> {
+  const { user, workspace } = await requirePermission(workspaceId, 'members:invite');
+
+  const limited = await checkRateLimits([rateLimitCheck('invite', user.id)]);
+  if (limited) {
+    return { error: limited };
+  }
+
+  const result = await tryDomainOperation(() => renewInvitation(workspaceId, invitationId));
+  if (!result.ok) {
+    return result.state;
+  }
+  const invitation = result.value;
+
+  await recordAudit({
+    workspaceId,
+    actorId: user.id,
+    action: 'invitation.renewed',
+    targetId: invitation.id,
+    details: { email: invitation.email },
+  });
+  revalidatePath(workspacePath(workspaceId, 'members'));
+
+  const emailed = await sendInvitationEmail(invitation, workspace.name, user.name);
+  return emailed
+    ? { success: true, message: `Invitation sent again to ${invitation.email}.` }
+    : { error: 'The new link is ready, but the email could not be sent. Copy the link instead.' };
+}
+
+export async function deleteInvitationAction(
+  workspaceId: string,
+  invitationId: string,
+): Promise<FormState> {
+  const { user } = await requirePermission(workspaceId, 'members:invite');
+
+  const result = await tryDomainOperation(() => deleteInvitation(workspaceId, invitationId));
+  if (!result.ok) {
+    return result.state;
+  }
+
+  await recordAudit({
+    workspaceId,
+    actorId: user.id,
+    action: 'invitation.deleted',
+    targetId: invitationId,
+  });
+  revalidatePath(workspacePath(workspaceId, 'members'));
+  return { success: true, message: 'Invitation revoked.' };
 }
 
 // A failed email must not undo the invitation: the admin can still copy and share the link.

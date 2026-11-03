@@ -16,3 +16,8 @@ export function invitationExpiry(now = new Date()) {
 export function isInvitationUsable(invitation: InvitationStatus, now = new Date()) {
   return invitation.acceptedAt === null && invitation.expiresAt > now;
 }
+
+/** Whole days left before expiry, rounded up: 2.1 days left reads "in 3 days". */
+export function daysUntilExpiry(expiresAt: Date, now = new Date()) {
+  return Math.max(0, Math.ceil((expiresAt.getTime() - now.getTime()) / MS_PER_DAY));
+}

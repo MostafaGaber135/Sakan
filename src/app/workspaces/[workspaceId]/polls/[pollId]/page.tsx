@@ -53,9 +53,7 @@ export default async function PollPage({ params }: PollPageProps) {
           {isOpen ? `Open until ${formatCairo(poll.closesAt)}` : 'Closed'} · by{' '}
           {poll.createdBy.name}
         </p>
-        {poll.description && (
-          <p className="mt-2 whitespace-pre-wrap text-sm">{poll.description}</p>
-        )}
+        {poll.description && <p className="mt-2 text-sm whitespace-pre-wrap">{poll.description}</p>}
       </div>
 
       <section className="space-y-3">

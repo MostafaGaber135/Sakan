@@ -22,7 +22,9 @@ export function SignInForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="email" className="block text-sm">Email</label>
+        <label htmlFor="email" className="block text-sm">
+          Email
+        </label>
         <input id="email" name="email" type="email" className="w-full rounded border p-2" />
         {state.fieldErrors?.email && (
           <p className="text-sm text-red-500">{state.fieldErrors.email[0]}</p>
@@ -30,8 +32,15 @@ export function SignInForm() {
       </div>
 
       <div>
-        <label htmlFor="password" className="block text-sm">Password</label>
-        <input id="password" name="password" type="password" className="w-full rounded border p-2" />
+        <label htmlFor="password" className="block text-sm">
+          Password
+        </label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          className="w-full rounded border p-2"
+        />
         {state.fieldErrors?.password && (
           <p className="text-sm text-red-500">{state.fieldErrors.password[0]}</p>
         )}

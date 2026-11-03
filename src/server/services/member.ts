@@ -12,7 +12,9 @@ export async function listMembers(workspaceId: string) {
   return prisma.member.findMany({
     where: { workspaceId },
     include: {
-      user: { select: { id: true, name: true, email: true } },
+      user: {
+        select: { id: true, name: true, email: true, avatarPathname: true, updatedAt: true },
+      },
     },
     orderBy: { createdAt: 'asc' },
   });

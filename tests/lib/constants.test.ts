@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { cairoYearMonth, utcMidnight } from '@/lib/dates';
-import { INVITATION_TTL_DAYS, invitationExpiry, isInvitationUsable } from '@/lib/invitations';
+import {
+  daysUntilExpiry,
+  INVITATION_TTL_DAYS,
+  invitationExpiry,
+  isInvitationUsable,
+} from '@/lib/invitations';
 import { RATE_LIMITS, rateLimitCheck } from '@/lib/rate-limits';
-import { pluralize, toSingleLine } from '@/lib/text';
+import { peopleHave, pluralize, shortPlaceName, toSingleLine } from '@/lib/text';
 import { MS_PER_DAY, SECONDS_PER_DAY, SECONDS_PER_HOUR } from '@/lib/time';
 
 describe('time units', () => {
@@ -72,5 +77,26 @@ describe('Cairo dates', () => {
 
   it('turns a calendar date into its UTC midnight', () => {
     expect(utcMidnight('2026-11-05').toISOString()).toBe('2026-11-05T00:00:00.000Z');
+  });
+});
+
+describe('daysUntilExpiry', () => {
+  const now = new Date('2026-10-31T12:00:00Z');
+
+  it('rounds partial days up and never goes below zero', () => {
+    expect(daysUntilExpiry(new Date('2026-11-03T10:00:00Z'), now)).toBe(3);
+    expect(daysUntilExpiry(new Date('2026-10-30T10:00:00Z'), now)).toBe(0);
+  });
+});
+
+describe('place and people wording', () => {
+  it('shortens a workspace name to its first part', () => {
+    expect(shortPlaceName('Nile Tower, Zamalek')).toBe('Nile Tower');
+    expect(shortPlaceName('Palm Residence')).toBe('Palm Residence');
+  });
+
+  it('agrees with the count', () => {
+    expect(peopleHave(1)).toBe('1 person has');
+    expect(peopleHave(16)).toBe('16 people have');
   });
 });

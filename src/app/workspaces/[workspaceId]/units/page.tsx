@@ -106,7 +106,10 @@ export default async function UnitsPage({ params }: UnitsPageProps) {
                           ) : (
                             <ul className="space-y-1">
                               {unitResidents.map((residency) => (
-                                <li key={residency.id} className="flex flex-wrap items-center gap-3 text-sm">
+                                <li
+                                  key={residency.id}
+                                  className="flex flex-wrap items-center gap-3 text-sm"
+                                >
                                   <span>{residency.user.name}</span>
                                   <span className="text-xs text-gray-500">
                                     {residency.type === 'OWNER' ? 'Owner' : 'Tenant'}
@@ -115,14 +118,22 @@ export default async function UnitsPage({ params }: UnitsPageProps) {
                                     <span className="text-xs font-semibold">Representative</span>
                                   ) : (
                                     <ActionButton
-                                      action={setRepresentativeAction.bind(null, workspaceId, residency.id)}
+                                      action={setRepresentativeAction.bind(
+                                        null,
+                                        workspaceId,
+                                        residency.id,
+                                      )}
                                       label="Make representative"
                                       pendingLabel="Saving..."
                                       className="text-xs"
                                     />
                                   )}
                                   <ActionButton
-                                    action={endResidencyAction.bind(null, workspaceId, residency.id)}
+                                    action={endResidencyAction.bind(
+                                      null,
+                                      workspaceId,
+                                      residency.id,
+                                    )}
                                     label="Moved out"
                                     pendingLabel="Saving..."
                                     className="text-xs text-red-600"
@@ -133,7 +144,9 @@ export default async function UnitsPage({ params }: UnitsPageProps) {
                           )}
 
                           <details>
-                            <summary className="cursor-pointer text-sm underline">Add resident</summary>
+                            <summary className="cursor-pointer text-sm underline">
+                              Add resident
+                            </summary>
                             <div className="mt-3">
                               <ResidentForm
                                 action={addResidentAction.bind(null, workspaceId)}
