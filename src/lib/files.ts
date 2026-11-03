@@ -1,7 +1,8 @@
 // Checks uploaded images by their magic bytes (never by the client's content type) and names stored files.
 // Call `checkImage` before storing any upload, then `imagePathname` to build its private Blob path.
-const BYTES_PER_MEGABYTE = 1024 * 1024;
-const MAX_IMAGE_MEGABYTES = 4;
+const BYTES_PER_KILOBYTE = 1024;
+const BYTES_PER_MEGABYTE = 1024 * BYTES_PER_KILOBYTE;
+export const MAX_IMAGE_MEGABYTES = 4;
 
 export const MAX_IMAGE_BYTES = MAX_IMAGE_MEGABYTES * BYTES_PER_MEGABYTE;
 
@@ -54,6 +55,28 @@ export function checkImage(bytes: Uint8Array): ImageCheck {
     return { ok: false, error: 'Only JPEG, PNG and WebP images are allowed.' };
   }
   return { ok: true, contentType };
+}
+
+const OTHER_SIGNATURES: { name: string; signature: readonly number[]; offset?: number }[] = [
+  { name: 'a PDF document', signature: [0x25, 0x50, 0x44, 0x46] },
+  { name: 'a ZIP archive', signature: [0x50, 0x4b, 0x03, 0x04] },
+  { name: 'a GIF image', signature: [0x47, 0x49, 0x46, 0x38] },
+  { name: 'a HEIC photo', signature: [0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63], offset: 4 },
+];
+
+// Names what a rejected file really is, so the error can say "We detected a ZIP archive".
+export function describeRejectedFile(bytes: Uint8Array) {
+  const match = OTHER_SIGNATURES.find(({ signature, offset }) =>
+    hasSignature(bytes, signature, offset),
+  );
+  return match?.name ?? 'a file that is not an image';
+}
+
+export function formatFileSize(bytes: number) {
+  if (bytes >= BYTES_PER_MEGABYTE) {
+    return `${(bytes / BYTES_PER_MEGABYTE).toFixed(1)} MB`;
+  }
+  return `${Math.max(1, Math.round(bytes / BYTES_PER_KILOBYTE))} KB`;
 }
 
 export function imagePathname(folder: string, contentType: ImageType) {

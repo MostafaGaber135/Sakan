@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'next-env.d.ts',
+    // Design boards are reference material, not app code.
+    'sakan-design/**',
   ]),
 ]);
 

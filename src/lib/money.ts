@@ -30,12 +30,21 @@ export function parseEgpToPiasters(input: string): number | null {
   return pounds * PIASTERS_PER_POUND + piasters;
 }
 
-export function formatPiasters(piasters: number) {
+// "1,250.00" for 125000; the sign is kept, the currency is left to the caller.
+export function formatAmount(piasters: number) {
   const sign = piasters < 0 ? '-' : '';
   const absolute = Math.abs(piasters);
   const pounds = Math.floor(absolute / PIASTERS_PER_POUND).toLocaleString('en-US');
   const rest = String(absolute % PIASTERS_PER_POUND).padStart(PIASTER_DIGITS, '0');
-  return `${sign}${pounds}.${rest} EGP`;
+  return `${sign}${pounds}.${rest}`;
+}
+
+export function formatPiasters(piasters: number) {
+  return `${formatAmount(piasters)} EGP`;
+}
+
+export function formatEGP(piasters: number) {
+  return `EGP ${formatAmount(piasters)}`;
 }
 
 export function toAmountInput(piasters: number) {

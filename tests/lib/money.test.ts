@@ -8,7 +8,7 @@ import {
   toAmountInput,
   splitAmount,
   periodRange,
-  shiftPeriod
+  shiftPeriod,
 } from '@/lib/money';
 
 describe('calculateMonthlyFee', () => {
@@ -128,7 +128,9 @@ describe('splitAmount', () => {
   });
 
   it('refuses a total that is not a positive whole number', () => {
-    expect(() => splitAmount(10.5, [1])).toThrow('The total must be a positive number of piasters.');
+    expect(() => splitAmount(10.5, [1])).toThrow(
+      'The total must be a positive number of piasters.',
+    );
   });
 });
 

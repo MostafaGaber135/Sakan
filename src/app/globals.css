@@ -1,26 +1,215 @@
 @import 'tailwindcss';
 
+/* Dark styles key off data-theme on <html>, which the root layout sets from the theme cookie. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --surface-2: #f1f0ed;
+  --surface-3: #e9e7e3;
+  --border: #e4e2dd;
+  --border-strong: #cdcac3;
+  --text: #1a1917;
+  --text-2: #4a4741;
+  --text-3: #6b675f;
+  --accent: #0e6b6f;
+  --accent-hover: #0a5659;
+  --accent-subtle: #e4f1f1;
+  --accent-text: #0b5c60;
+  --on-accent: #ffffff;
+  --success: #1c7a3e;
+  --success-subtle: #e6f3ea;
+  --success-text: #176434;
+  --danger: #c0352b;
+  --danger-hover: #a42b22;
+  --danger-subtle: #fbebe9;
+  --danger-text: #a52a21;
+  --on-danger: #ffffff;
+  --warning: #9a5b00;
+  --warning-subtle: #fcf2de;
+  --warning-text: #7f4b00;
+  --info: #2459b8;
+  --info-subtle: #e9effb;
+  --info-text: #1f4e9f;
+  --overlay: rgba(26, 25, 23, 0.48);
+  --shadow-1: 0 1px 2px rgba(26, 25, 23, 0.06);
+  --shadow-2: 0 4px 12px rgba(26, 25, 23, 0.08), 0 1px 3px rgba(26, 25, 23, 0.06);
+  --shadow-3: 0 16px 40px rgba(26, 25, 23, 0.18), 0 2px 6px rgba(26, 25, 23, 0.08);
+  --ring: rgba(14, 107, 111, 0.28);
+  --ring-danger: rgba(192, 53, 43, 0.24);
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  --check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: #111110;
+  --surface: #191917;
+  --surface-2: #22211e;
+  --surface-3: #2b2926;
+  --border: #2e2c29;
+  --border-strong: #45423d;
+  --text: #edebe7;
+  --text-2: #c2beb6;
+  --text-3: #9a958b;
+  --accent: #3fa9ad;
+  --accent-hover: #5cbbbe;
+  --accent-subtle: #11302f;
+  --accent-text: #6cc5c8;
+  --on-accent: #0b1a1b;
+  --success: #4cbb72;
+  --success-subtle: #13301f;
+  --success-text: #6bcb8b;
+  --danger: #ef6f63;
+  --danger-hover: #f48a80;
+  --danger-subtle: #3a1714;
+  --danger-text: #f59088;
+  --on-danger: #1a0807;
+  --warning: #e0a33c;
+  --warning-subtle: #33250c;
+  --warning-text: #ebb75e;
+  --info: #7fa6f0;
+  --info-subtle: #16233d;
+  --info-text: #9dbbf4;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-3: 0 16px 40px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --ring: rgba(63, 169, 173, 0.4);
+  --ring-danger: rgba(239, 111, 99, 0.35);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-text: var(--success-text);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-danger-text: var(--danger-text);
+  --color-on-danger: var(--on-danger);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-text: var(--warning-text);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-info-text: var(--info-text);
+  --color-overlay: var(--overlay);
+  --color-ring: var(--ring);
+  --color-ring-danger: var(--ring-danger);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --font-sans: var(--font-plex-sans), var(--font-plex-arabic), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3);
+  --shadow-focus: var(--focus-ring);
+
+  --spacing: 4px;
+
+  --text-display: 32px;
+  --text-display--line-height: 40px;
+  --text-display--font-weight: 600;
+  --text-display--letter-spacing: -0.02em;
+  --text-h1: 24px;
+  --text-h1--line-height: 32px;
+  --text-h1--font-weight: 600;
+  --text-h1--letter-spacing: -0.015em;
+  --text-h2: 18px;
+  --text-h2--line-height: 26px;
+  --text-h2--font-weight: 600;
+  --text-h2--letter-spacing: -0.01em;
+  --text-h3: 15px;
+  --text-h3--line-height: 22px;
+  --text-h3--font-weight: 600;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-2xs: 11px;
+  --text-2xs--line-height: 14px;
+  --text-num: 28px;
+  --text-num--line-height: 36px;
+  --text-num--font-weight: 600;
+  --text-num--letter-spacing: -0.02em;
+  --text-stat: 24px;
+  --text-stat--line-height: 32px;
+  --text-stat--font-weight: 600;
+  --text-stat--letter-spacing: -0.015em;
+  --text-mobile-title: 17px;
+  --text-mobile-title--line-height: 24px;
+  --text-mobile-title--font-weight: 600;
+  --text-mobile-title--letter-spacing: -0.01em;
+
+  --animate-spin-fast: spin 0.7s linear infinite;
+  --animate-skeleton: skeleton-pulse 1.4s ease-in-out infinite;
+
+  @keyframes skeleton-pulse {
+    50% {
+      opacity: 0.5;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background: var(--bg);
+  }
+
+  table,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  [dir='rtl'] .icon-flip {
+    transform: scaleX(-1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
 }
