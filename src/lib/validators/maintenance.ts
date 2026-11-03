@@ -1,5 +1,3 @@
-// Validates the maintenance request, assignment, status change and comment forms.
-// Parse each form with `parseFormData` in the matching maintenance action.
 import { z } from 'zod';
 import { MAINTENANCE_STATUSES } from '@/lib/maintenance';
 

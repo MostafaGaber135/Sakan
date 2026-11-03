@@ -24,6 +24,8 @@ import {
   type MaintenanceActor,
 } from '@/server/services/maintenance';
 import { attachReceipt, attachToRequest } from '@/server/services/attachment';
+import { readOptionalImage } from '@/server/image-upload';
+import { NOTICE_PARAM, PHOTO_FAILED_NOTICE } from '@/lib/maintenance';
 
 const PHOTO_FIELD = 'photo';
 
@@ -44,6 +46,11 @@ export async function createRequestAction(
     return input.state;
   }
 
+  const photo = await readOptionalImage(formData, PHOTO_FIELD, actor.userId);
+  if (!photo.ok) {
+    return photo.state;
+  }
+
   const result = await tryDomainOperation(() =>
     createMaintenanceRequest(workspaceId, actor, input.value),
   );
@@ -51,8 +58,26 @@ export async function createRequestAction(
     return result.state;
   }
 
-  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
-  redirect(maintenanceRequestPath(workspaceId, result.value.id));
+  revalidatePath(workspacePath(workspaceId), 'layout');
+  const requestPath = maintenanceRequestPath(workspaceId, result.value.id);
+  const photoSaved =
+    !photo.bytes || (await attachFirstPhoto(workspaceId, actor, result.value.id, photo.bytes));
+  redirect(photoSaved ? requestPath : `${requestPath}?${NOTICE_PARAM}=${PHOTO_FAILED_NOTICE}`);
+}
+
+async function attachFirstPhoto(
+  workspaceId: string,
+  actor: MaintenanceActor,
+  requestId: string,
+  bytes: Uint8Array,
+) {
+  try {
+    await attachToRequest(workspaceId, actor, requestId, bytes);
+    return true;
+  } catch (error) {
+    console.error('Could not store a maintenance photo', error);
+    return false;
+  }
 }
 
 export async function assignAction(
@@ -84,7 +109,7 @@ export async function assignAction(
     details: { assigneeId },
   });
 
-  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Assigned.' };
 }
 
@@ -117,7 +142,7 @@ export async function changeStatusAction(
     details: { status },
   });
 
-  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Status updated.' };
 }
 
@@ -141,7 +166,7 @@ export async function commentAction(
     return result.state;
   }
 
-  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true };
 }
 
@@ -174,7 +199,7 @@ export async function uploadRequestPhotoAction(
     return result.state;
   }
 
-  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Photo added.' };
 }
 

@@ -1,17 +1,19 @@
-// Who lives in which unit, and which resident represents the unit.
-// Adding residents and changing the representative run Serializable, so a unit never has two representatives.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { runSerializable } from '@/server/transactions';
 import type { AddResidentInput } from '@/lib/validators/resident';
+import { utcMidnight } from '@/lib/dates';
 
 export class ResidentError extends DomainError {}
 
 export async function listActiveResidents(workspaceId: string) {
   return prisma.unitResident.findMany({
     where: { endDate: null, unit: { workspaceId } },
-    include: { user: { select: { id: true, name: true } } },
+    include: {
+      user: { select: { id: true, name: true } },
+      unit: { select: { number: true } },
+    },
     orderBy: { startDate: 'asc' },
   });
 }
@@ -59,6 +61,7 @@ export async function createResidency(workspaceId: string, input: AddResidentInp
         userId: input.userId,
         type: input.type,
         isRepresentative: input.isRepresentative,
+        startDate: input.movedIn ? utcMidnight(input.movedIn) : undefined,
       },
     });
   }, concurrentChangeError);
@@ -114,4 +117,39 @@ export async function listUserUnits(workspaceId: string, userId: string) {
     },
   });
   return residencies.map((residency) => residency.unit);
+}
+
+export async function listUserUnitsByWorkspace(userId: string) {
+  const residencies = await prisma.unitResident.findMany({
+    where: { userId, endDate: null },
+    orderBy: { startDate: 'asc' },
+    select: { unit: { select: { id: true, number: true, workspaceId: true } } },
+  });
+
+  const byWorkspace = new Map<string, { id: string; number: string }[]>();
+  for (const { unit } of residencies) {
+    const units = byWorkspace.get(unit.workspaceId) ?? [];
+    units.push({ id: unit.id, number: unit.number });
+    byWorkspace.set(unit.workspaceId, units);
+  }
+  return byWorkspace;
+}
+
+export async function getUnitResidents(workspaceId: string, unitId: string) {
+  const residencies = await prisma.unitResident.findMany({
+    where: { unitId, unit: { workspaceId } },
+    orderBy: { startDate: 'asc' },
+    select: {
+      id: true,
+      type: true,
+      isRepresentative: true,
+      startDate: true,
+      endDate: true,
+      user: { select: { id: true, name: true, avatarPathname: true, updatedAt: true } },
+    },
+  });
+  return {
+    current: residencies.filter((residency) => residency.endDate === null),
+    past: residencies.filter((residency) => residency.endDate !== null),
+  };
 }

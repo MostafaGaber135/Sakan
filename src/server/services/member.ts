@@ -1,5 +1,3 @@
-// Lists members and changes or removes them without ever leaving a workspace without an admin.
-// Role changes and removals run Serializable to keep the last-admin rule under races.
 import 'server-only';
 import type { MemberRole, Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
@@ -12,7 +10,9 @@ export async function listMembers(workspaceId: string) {
   return prisma.member.findMany({
     where: { workspaceId },
     include: {
-      user: { select: { id: true, name: true, email: true } },
+      user: {
+        select: { id: true, name: true, email: true, avatarPathname: true, updatedAt: true },
+      },
     },
     orderBy: { createdAt: 'asc' },
   });
@@ -71,4 +71,31 @@ export async function removeMember(workspaceId: string, memberId: string) {
     await transaction.member.delete({ where: { id: member.id } });
     return member;
   }, concurrentChangeError);
+}
+
+export async function countMembers(workspaceId: string) {
+  return prisma.member.count({ where: { workspaceId } });
+}
+
+export async function searchMembers(workspaceId: string, query: string, take: number) {
+  return prisma.member.findMany({
+    where: {
+      workspaceId,
+      user: {
+        OR: [
+          { name: { contains: query, mode: 'insensitive' } },
+          { email: { contains: query, mode: 'insensitive' } },
+        ],
+      },
+    },
+    orderBy: { user: { name: 'asc' } },
+    take,
+    select: {
+      id: true,
+      role: true,
+      user: {
+        select: { id: true, name: true, email: true, avatarPathname: true, updatedAt: true },
+      },
+    },
+  });
 }

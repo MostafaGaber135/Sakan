@@ -1,0 +1,181 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { ChevronRight, Search } from 'lucide-react';
+import { requireMember } from '@/server/auth/permissions';
+import { getAvatarUrl } from '@/server/services/profile';
+import { MIN_SEARCH_LENGTH, searchWorkspace } from '@/server/search';
+import { formatCairoDate } from '@/lib/format';
+import { requestStage } from '@/lib/maintenance-list';
+import { ROLE_LABELS } from '@/lib/navigation';
+import { maintenanceRequestPath, pollPath, unitStatementPath, workspacePath } from '@/lib/paths';
+import { firstParam } from '@/lib/search-params';
+import { Avatar } from '@/components/ui/avatar';
+import { Card, CardHeader } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { SearchInput } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { MobileHeader } from '@/components/shell/mobile-header';
+import { StagePill } from '@/components/maintenance/request-pills';
+
+function ResultGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card>
+      <CardHeader title={title} />
+      <ul>{children}</ul>
+    </Card>
+  );
+}
+
+function ResultRow({
+  href,
+  title,
+  meta,
+  start,
+  end,
+}: {
+  href: string;
+  title: string;
+  meta?: string;
+  start?: ReactNode;
+  end?: ReactNode;
+}) {
+  return (
+    <li className="border-b border-border last:border-b-0">
+      <Link
+        href={href}
+        className="flex min-h-14 items-center gap-3 px-5 py-3 text-text no-underline hover:bg-surface-2"
+      >
+        {start}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-medium">{title}</span>
+          {meta && <span className="truncate text-xs text-text-3">{meta}</span>}
+        </span>
+        {end}
+        <ChevronRight
+          size={16}
+          strokeWidth={1.75}
+          aria-hidden
+          className="icon-flip shrink-0 text-text-3"
+        />
+      </Link>
+    </li>
+  );
+}
+
+export default async function SearchPage({
+  params,
+  searchParams,
+}: PageProps<'/workspaces/[workspaceId]/search'>) {
+  const { workspaceId } = await params;
+  const search = await searchParams;
+  const { membership } = await requireMember(workspaceId);
+  const query = (firstParam(search, 'q') ?? '').trim();
+  const results = await searchWorkspace(
+    workspaceId,
+    { userId: membership.userId, role: membership.role },
+    query,
+  );
+  const total = results
+    ? results.units.length +
+      results.people.length +
+      results.requests.length +
+      results.announcements.length +
+      results.polls.length
+    : 0;
+
+  return (
+    <>
+      <MobileHeader title="Search" backHref={workspacePath(workspaceId)} />
+      <div className="hidden md:block">
+        <PageHeader title={query ? `Results for “${query}”` : 'Search'} />
+      </div>
+      <form role="search" action={workspacePath(workspaceId, 'search')} className="md:max-w-120">
+        <SearchInput
+          name="q"
+          defaultValue={query}
+          placeholder="Search units, people, requests"
+          aria-label="Search"
+          autoFocus={!query}
+        />
+      </form>
+
+      {!results && (
+        <p className="text-sm text-text-3">
+          Type at least {MIN_SEARCH_LENGTH} characters to search units, people, requests,
+          announcements and polls.
+        </p>
+      )}
+      {results && total === 0 && (
+        <Card>
+          <EmptyState
+            icon={Search}
+            title={`Nothing matches “${query}”`}
+            body="Try a unit number, part of a name or a word from the title."
+          />
+        </Card>
+      )}
+      {results && results.units.length > 0 && (
+        <ResultGroup title="Units">
+          {results.units.map((unit) => (
+            <ResultRow
+              key={unit.id}
+              href={unitStatementPath(workspaceId, unit.id)}
+              title={unit.number}
+              meta={`${unit.building.name} · floor ${unit.floor}`}
+            />
+          ))}
+        </ResultGroup>
+      )}
+      {results && results.people.length > 0 && (
+        <ResultGroup title="People">
+          {results.people.map((member) => (
+            <ResultRow
+              key={member.id}
+              href={`${workspacePath(workspaceId, 'members')}?q=${encodeURIComponent(member.user.name)}`}
+              title={member.user.name}
+              meta={`${ROLE_LABELS[member.role]} · ${member.user.email}`}
+              start={<Avatar name={member.user.name} src={getAvatarUrl(member.user)} size="sm" />}
+            />
+          ))}
+        </ResultGroup>
+      )}
+      {results && results.requests.length > 0 && (
+        <ResultGroup title="Maintenance requests">
+          {results.requests.map((request) => (
+            <ResultRow
+              key={request.id}
+              href={maintenanceRequestPath(workspaceId, request.id)}
+              title={request.title}
+              meta={request.unit?.number ?? 'Common area'}
+              end={<StagePill stage={requestStage(request)} />}
+            />
+          ))}
+        </ResultGroup>
+      )}
+      {results && results.announcements.length > 0 && (
+        <ResultGroup title="Announcements">
+          {results.announcements.map((announcement) => (
+            <ResultRow
+              key={announcement.id}
+              href={workspacePath(workspaceId, 'announcements')}
+              title={announcement.title}
+              meta={formatCairoDate(announcement.createdAt)}
+            />
+          ))}
+        </ResultGroup>
+      )}
+      {results && results.polls.length > 0 && (
+        <ResultGroup title="Polls">
+          {results.polls.map((poll) => (
+            <ResultRow
+              key={poll.id}
+              href={pollPath(workspaceId, poll.id)}
+              title={poll.question}
+              meta={`Closes ${formatCairoDate(poll.closedAt ?? poll.closesAt)}`}
+            />
+          ))}
+        </ResultGroup>
+      )}
+    </>
+  );
+}

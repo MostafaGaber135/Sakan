@@ -1,20 +1,13 @@
-// Builds the subject and plain-text body of every email Sakan sends; it never sends anything itself.
-// Pass the result to `sendEmail`; user-supplied names are flattened to one line before use.
 import { PASSWORD_RESET_TTL_HOURS } from '@/lib/auth-policy';
 import { INVITATION_TTL_DAYS } from '@/lib/invitations';
 import { pluralize, toSingleLine } from '@/lib/text';
+import { ROLE_WITH_ARTICLE } from '@/lib/labels';
+import { composeEmail, type EmailContent } from '@/lib/email-layout';
+import type { MemberRole } from '@/generated/prisma/client';
 
-type EmailContent = {
-  subject: string;
-  text: string;
-};
-
-const ROLE_LABELS: Record<string, string> = {
-  ADMIN: 'an admin',
-  TREASURER: 'the treasurer',
-  STAFF: 'a staff member',
-  RESIDENT: 'a resident',
-};
+function greet(name: string) {
+  return `Hi ${toSingleLine(name)},`;
+}
 
 export function invitationEmail(input: {
   workspaceName: string;
@@ -23,41 +16,36 @@ export function invitationEmail(input: {
   link: string;
 }): EmailContent {
   const workspace = toSingleLine(input.workspaceName);
-  const role = ROLE_LABELS[input.role] ?? 'a member';
-  return {
+  const role = ROLE_WITH_ARTICLE[input.role as MemberRole] ?? 'a member';
+  return composeEmail({
     subject: `You are invited to ${workspace} on Sakan`,
-    text: [
+    paragraphs: [
       `${toSingleLine(input.inviterName)} invited you to join ${workspace} on Sakan as ${role}.`,
-      '',
-      `Accept the invitation: ${input.link}`,
-      '',
-      `This link expires in ${pluralize(INVITATION_TTL_DAYS, 'day')}. If you did not expect this email, you can ignore it.`,
-    ].join('\n'),
-  };
+    ],
+    action: { label: 'Accept the invitation', url: input.link },
+    footnote: `This link expires in ${pluralize(INVITATION_TTL_DAYS, 'day')}. If you did not expect this email, you can ignore it.`,
+  });
 }
 
 export function passwordResetEmail(input: { name: string; link: string }): EmailContent {
-  return {
+  return composeEmail({
     subject: 'Reset your Sakan password',
-    text: [
-      `Hi ${toSingleLine(input.name)},`,
-      '',
-      `Someone asked to reset the password of your Sakan account. If it was you, open this link: ${input.link}`,
-      '',
-      `The link expires in ${pluralize(PASSWORD_RESET_TTL_HOURS, 'hour')}. If you did not ask for this, ignore this email and your password stays the same.`,
-    ].join('\n'),
-  };
+    greeting: greet(input.name),
+    paragraphs: [
+      'Someone asked to reset the password of your Sakan account. If it was you, use the button below.',
+    ],
+    action: { label: 'Reset password', url: input.link },
+    footnote: `The link expires in ${pluralize(PASSWORD_RESET_TTL_HOURS, 'hour')}. If you did not ask for this, ignore this email and your password stays the same.`,
+  });
 }
 
 export function emailVerificationEmail(input: { name: string; link: string }): EmailContent {
-  return {
+  return composeEmail({
     subject: 'Confirm your email for Sakan',
-    text: [
-      `Hi ${toSingleLine(input.name)},`,
-      '',
-      `Confirm your email address by opening this link: ${input.link}`,
-    ].join('\n'),
-  };
+    greeting: greet(input.name),
+    paragraphs: ['Welcome to Sakan. Confirm your email address to finish setting up your account.'],
+    action: { label: 'Confirm email', url: input.link },
+  });
 }
 
 export function paymentReminderEmail(input: {
@@ -69,16 +57,12 @@ export function paymentReminderEmail(input: {
 }): EmailContent {
   const workspace = toSingleLine(input.workspaceName);
   const unitLabel = toSingleLine(input.unitLabel);
-  return {
+  return composeEmail({
     subject: `${workspace}: ${input.amount} due for ${unitLabel}`,
-    text: [
-      `Hi ${toSingleLine(input.name)},`,
-      '',
-      `${unitLabel} in ${workspace} owes ${input.amount}.`,
-      '',
-      `See the statement: ${input.link}`,
-    ].join('\n'),
-  };
+    greeting: greet(input.name),
+    paragraphs: [`${unitLabel} in ${workspace} owes ${input.amount}.`],
+    action: { label: 'See the statement', url: input.link },
+  });
 }
 
 export function changeEmailConfirmationEmail(input: {
@@ -86,16 +70,33 @@ export function changeEmailConfirmationEmail(input: {
   newEmail: string;
   link: string;
 }): EmailContent {
-  return {
+  return composeEmail({
     subject: 'Confirm the new email for your Sakan account',
-    text: [
-      `Hi ${toSingleLine(input.name)},`,
-      '',
+    greeting: greet(input.name),
+    paragraphs: [
       `Someone asked to change the email of your Sakan account to ${toSingleLine(input.newEmail)}.`,
-      '',
-      `If it was you, confirm the change: ${input.link}`,
-      '',
-      'If you did not ask for this, ignore this email and change your password.',
-    ].join('\n'),
-  };
+    ],
+    action: { label: 'Confirm the change', url: input.link },
+    footnote: 'If you did not ask for this, ignore this email and change your password.',
+  });
+}
+
+export function announcementEmail(input: {
+  name: string;
+  workspaceName: string;
+  authorName: string;
+  title: string;
+  body: string;
+  link: string;
+}): EmailContent {
+  const workspace = toSingleLine(input.workspaceName);
+  return composeEmail({
+    subject: `${workspace}: ${toSingleLine(input.title)}`,
+    greeting: greet(input.name),
+    paragraphs: [
+      `${toSingleLine(input.authorName)} posted an announcement in ${workspace}:`,
+      input.body,
+    ],
+    action: { label: 'See all announcements', url: input.link },
+  });
 }

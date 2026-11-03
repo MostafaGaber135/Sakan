@@ -1,0 +1,103 @@
+import 'server-only';
+import { cache } from 'react';
+import type { MemberRole } from '@/generated/prisma/client';
+import { requireMember } from '@/server/auth/permissions';
+import { requireUser } from '@/server/auth/session';
+import { getThemePreference } from '@/server/theme';
+import { getAvatarUrl, getProfile } from '@/server/services/profile';
+import { listWorkspacesForUser } from '@/server/services/workspace';
+import { listUserUnitsByWorkspace } from '@/server/services/resident';
+import { countMembers } from '@/server/services/member';
+import { countUnits } from '@/server/services/unit';
+import { countActiveRequests } from '@/server/services/maintenance';
+import { countOpenPolls } from '@/server/services/poll';
+import { ROLE_LABELS, type NavCounts } from '@/lib/navigation';
+import { pluralize, shortPlaceName } from '@/lib/text';
+
+type UnitRef = { id: string; number: string };
+
+function workspaceDetail(role: MemberRole, unitCount: number, myUnits: UnitRef[]) {
+  if (role === 'RESIDENT' && myUnits.length > 0) {
+    return `${ROLE_LABELS[role]} · Unit ${myUnits.map((unit) => unit.number).join(', ')}`;
+  }
+  return `${ROLE_LABELS[role]} · ${pluralize(unitCount, 'unit')}`;
+}
+
+export const loadUserShell = cache(async () => {
+  const user = await requireUser();
+  const [profile, theme, workspaces, unitsByWorkspace] = await Promise.all([
+    getProfile(user.id),
+    getThemePreference(),
+    listWorkspacesForUser(user.id),
+    listUserUnitsByWorkspace(user.id),
+  ]);
+
+  return {
+    user: {
+      name: profile.name,
+      email: profile.email,
+      emailVerified: profile.emailVerified,
+      avatarUrl: getAvatarUrl(profile),
+      theme,
+    },
+    workspaces: workspaces.map((workspace) => ({
+      id: workspace.id,
+      name: workspace.name,
+      detail: workspaceDetail(
+        workspace.members[0]?.role ?? 'RESIDENT',
+        workspace._count.units,
+        unitsByWorkspace.get(workspace.id) ?? [],
+      ),
+    })),
+    unitsByWorkspace,
+  };
+});
+
+async function loadNavCounts(workspaceId: string, userId: string, role: MemberRole) {
+  const actor = { userId, role };
+  const [members, units, activeRequests, assignedRequests, openPolls] = await Promise.all([
+    countMembers(workspaceId),
+    countUnits(workspaceId),
+    countActiveRequests(workspaceId, actor),
+    role === 'STAFF'
+      ? countActiveRequests(workspaceId, actor, { assignedToActor: true })
+      : Promise.resolve(0),
+    countOpenPolls(workspaceId),
+  ]);
+
+  const counts: NavCounts = {
+    members,
+    units,
+    maintenance: activeRequests,
+    assigned: assignedRequests,
+    polls: openPolls,
+  };
+  return { counts, unitCount: units };
+}
+
+export async function loadWorkspaceShell(workspaceId: string) {
+  const [{ membership, workspace }, userShell] = await Promise.all([
+    requireMember(workspaceId),
+    loadUserShell(),
+  ]);
+  const { counts, unitCount } = await loadNavCounts(
+    workspaceId,
+    membership.userId,
+    membership.role,
+  );
+  const myUnits = userShell.unitsByWorkspace.get(workspaceId) ?? [];
+
+  return {
+    user: userShell.user,
+    workspaces: userShell.workspaces,
+    role: membership.role,
+    current: {
+      id: workspace.id,
+      name: workspace.name,
+      roleLabel: ROLE_LABELS[membership.role],
+      detail: workspaceDetail(membership.role, unitCount, myUnits),
+    },
+    nav: { workspaceId, role: membership.role, myUnit: myUnits[0], counts },
+    summary: `${shortPlaceName(workspace.name)} · ${pluralize(unitCount, 'unit')}`,
+  };
+}

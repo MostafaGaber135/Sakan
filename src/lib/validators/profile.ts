@@ -1,5 +1,3 @@
-// Validates the profile forms: name, password change, email change and account deletion.
-// Parse each form with `parseFormData` in the matching profile action.
 import { z } from 'zod';
 import { newPasswordField } from '@/lib/validators/auth';
 

@@ -6,6 +6,8 @@ import {
   updateMaintenanceStatus,
   createMaintenanceRequest,
   getMaintenanceRequest,
+  listActiveRequests,
+  listAssignees,
   listMaintenanceRequests,
   type MaintenanceActor,
 } from '@/server/services/maintenance';
@@ -194,6 +196,57 @@ describe('listMaintenanceRequests', () => {
     const requests = await listMaintenanceRequests(workspace.id, actors.staff);
 
     expect(requests).toHaveLength(3);
+  });
+
+  it('counts photos and people comments, but not status notes', async () => {
+    const { workspace, actors } = await seedRequests();
+    const [elevator] = await listMaintenanceRequests(workspace.id, actors.admin);
+    await createMaintenanceComment(workspace.id, actors.neighbor, elevator.id, 'Still stuck.');
+    await updateMaintenanceStatus(workspace.id, actors.admin, elevator.id, 'IN_PROGRESS', '');
+
+    const [updated] = await listMaintenanceRequests(workspace.id, actors.admin);
+
+    expect(updated.id).toBe(elevator.id);
+    expect(updated._count).toEqual({ attachments: 0, comments: 1 });
+  });
+});
+
+describe('listAssignees', () => {
+  it('lists the staff and admins of the workspace only', async () => {
+    const { workspace, actors } = await setup();
+    await createWorkspaceWithAdmin('other@test.com');
+
+    const assignees = await listAssignees(workspace.id);
+
+    expect(assignees.map((person) => person.id).sort()).toEqual(
+      [actors.admin.userId, actors.staff.userId].sort(),
+    );
+  });
+});
+
+describe('listActiveRequests', () => {
+  it('lists what is assigned to staff and what concerns a resident, active only', async () => {
+    const { workspace, unit, otherUnit, actors } = await setup();
+    const leak = await createMaintenanceRequest(
+      workspace.id,
+      actors.housemate,
+      requestInput(unit.id, 'Leak in 101'),
+    );
+    await createMaintenanceRequest(workspace.id, actors.neighbor, requestInput(otherUnit.id));
+    await createMaintenanceRequest(workspace.id, actors.neighbor, requestInput(null, 'Lobby'));
+    const cancelled = await createMaintenanceRequest(
+      workspace.id,
+      actors.resident,
+      requestInput(null, 'Cancelled one'),
+    );
+    await updateMaintenanceStatus(workspace.id, actors.resident, cancelled.id, 'CANCELLED', '');
+    await assignMaintenanceRequest(workspace.id, actors.admin, leak.id, actors.staff.userId);
+
+    const mine = await listActiveRequests(workspace.id, actors.resident.userId, 'mine');
+    const assigned = await listActiveRequests(workspace.id, actors.staff.userId, 'assigned');
+
+    expect(mine.map((request) => request.title)).toEqual(['Leak in 101']);
+    expect(assigned.map((request) => request.id)).toEqual([leak.id]);
   });
 });
 

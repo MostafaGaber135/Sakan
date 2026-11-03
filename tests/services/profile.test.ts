@@ -5,7 +5,9 @@ import {
   getAvatarUrl,
   deleteAccount,
   DELETED_USER_NAME,
+  getPasswordChangedAt,
   getViewableAvatar,
+  listSoleAdminWorkspaces,
   listUserSessions,
   ProfileError,
   deleteAvatar,
@@ -245,5 +247,29 @@ describe('deleteAccount', () => {
     expect(await prisma.member.count({ where: { workspaceId: workspace.id, role: 'ADMIN' } })).toBe(
       1,
     );
+  });
+});
+
+describe('account facts for the profile page', () => {
+  it('lists only the workspaces where the user is the single admin', async () => {
+    const { workspace: solo, admin } = await createWorkspaceWithAdmin();
+    const shared = await createWorkspaceWithAdmin('other-admin@test.com');
+    await prisma.member.create({
+      data: { workspaceId: shared.workspace.id, userId: admin.id, role: 'ADMIN' },
+    });
+
+    expect(await listSoleAdminWorkspaces(admin.id)).toEqual([{ id: solo.id, name: solo.name }]);
+  });
+
+  it('reads when the password was last changed', async () => {
+    const user = await createUser('pw@test.com');
+    expect(await getPasswordChangedAt(user.id)).toBeNull();
+
+    const changedAt = new Date('2026-08-12T10:00:00Z');
+    await prisma.account.create({
+      data: { userId: user.id, accountId: user.id, providerId: 'credential', updatedAt: changedAt },
+    });
+
+    expect(await getPasswordChangedAt(user.id)).toEqual(changedAt);
   });
 });

@@ -5,6 +5,7 @@ import {
   closePoll,
   createPoll,
   getPollResults,
+  listUnitRepresentatives,
   listVotingUnits,
 } from '@/server/services/poll';
 import { addMember, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
@@ -25,7 +26,13 @@ async function setup() {
   const [unitA, unitB, unitC] = await Promise.all(
     ['101', '102', '103'].map((number) =>
       prisma.unit.create({
-        data: { workspaceId: workspace.id, buildingId: building.id, number, floor: 1, areaSqm: 100 },
+        data: {
+          workspaceId: workspace.id,
+          buildingId: building.id,
+          number,
+          floor: 1,
+          areaSqm: 100,
+        },
       }),
     ),
   );
@@ -185,7 +192,41 @@ describe('listVotingUnits', () => {
   it('returns only the units the member represents', async () => {
     const { workspace, repA, housemate, unitA } = await setup();
 
-    expect((await listVotingUnits(workspace.id, repA.id)).map((unit) => unit.id)).toEqual([unitA.id]);
+    expect((await listVotingUnits(workspace.id, repA.id)).map((unit) => unit.id)).toEqual([
+      unitA.id,
+    ]);
     expect(await listVotingUnits(workspace.id, housemate.id)).toEqual([]);
+  });
+});
+
+describe('getPollResults details', () => {
+  it('lists every unit and names who closed the poll early', async () => {
+    const { workspace, admin, poll } = await setup();
+    await closePoll(workspace.id, poll.id, NOW);
+    await prisma.auditLog.create({
+      data: {
+        workspaceId: workspace.id,
+        actorId: admin.id,
+        action: 'poll.closed',
+        targetId: poll.id,
+      },
+    });
+
+    const results = await getPollResults(workspace.id, poll.id, NOW);
+
+    expect(results?.units.map((unit) => unit.number)).toEqual(['101', '102', '103']);
+    expect(results?.closedByName).toBe(admin.name);
+    expect(results?.isOpen).toBe(false);
+  });
+});
+
+describe('listUnitRepresentatives', () => {
+  it('names who votes for the units a member lives in without representing', async () => {
+    const { workspace, repA, housemate } = await setup();
+
+    expect(await listUnitRepresentatives(workspace.id, housemate.id)).toEqual([
+      { unitNumber: '101', representativeName: repA.name },
+    ]);
+    expect(await listUnitRepresentatives(workspace.id, repA.id)).toEqual([]);
   });
 });

@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/server/db';
 import {
+  countPinned,
   createAnnouncement,
   deleteAnnouncement,
+  listAnnouncementRecipients,
   listAnnouncements,
   MAX_PINNED,
   updateAnnouncementPin,
   updateAnnouncement,
 } from '@/server/services/announcement';
-import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
+import { addMember, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
 beforeEach(async () => {
   await resetDatabase();
@@ -151,5 +153,39 @@ describe('updateAnnouncementPin', () => {
 
     const pinned = await listAnnouncements(workspace.id, { pinnedOnly: true });
     expect(pinned).toHaveLength(MAX_PINNED);
+  });
+});
+
+describe('createAnnouncement with a pin', () => {
+  it('pins on create while there is room and refuses past the limit', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    for (let index = 0; index < MAX_PINNED; index += 1) {
+      await createAnnouncement(workspace.id, admin.id, {
+        title: `Pinned ${index}`,
+        body: 'Body',
+        pinned: true,
+      });
+    }
+
+    expect(await countPinned(workspace.id)).toBe(MAX_PINNED);
+    await expect(
+      createAnnouncement(workspace.id, admin.id, { title: 'One more', body: 'Body', pinned: true }),
+    ).rejects.toThrow(`You can pin up to ${MAX_PINNED} announcements.`);
+    expect(await prisma.announcement.count({ where: { workspaceId: workspace.id } })).toBe(
+      MAX_PINNED,
+    );
+  });
+});
+
+describe('listAnnouncementRecipients', () => {
+  it('emails every member except the author, in this workspace only', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    await addMember(workspace.id, 'resident@test.com');
+    const other = await createWorkspaceWithAdmin('other@test.com');
+    await addMember(other.workspace.id, 'stranger@test.com');
+
+    const recipients = await listAnnouncementRecipients(workspace.id, admin.id);
+
+    expect(recipients.map((recipient) => recipient.email)).toEqual(['resident@test.com']);
   });
 });

@@ -1,11 +1,10 @@
-// Maintenance requests: reporting, visibility, assignment, status changes and comments.
-// Pass a `MaintenanceActor`; residents only see requests for their units or the common areas.
 import 'server-only';
 import type { MemberRole } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { can } from '@/lib/permissions';
 import { allowedNextStatuses, isFinalStatus, type MaintenanceStatus } from '@/lib/maintenance';
+import { assignmentNote, defaultStatusNote } from '@/lib/maintenance-detail';
 import type { MaintenanceRequestInput } from '@/lib/validators/maintenance';
 import { isActiveResident } from '@/server/services/resident';
 
@@ -50,7 +49,6 @@ async function assertCanReportForUnit(
   }
 }
 
-// RESOLVED stamps the time, CLOSED keeps the existing stamp, any other status clears it.
 function resolvedAtFor(status: MaintenanceStatus) {
   if (status === 'RESOLVED') {
     return new Date();
@@ -79,16 +77,33 @@ export async function createMaintenanceRequest(
   });
 }
 
+const PERSON_SELECT = {
+  id: true,
+  name: true,
+  avatarPathname: true,
+  updatedAt: true,
+} as const;
+
 export async function listMaintenanceRequests(workspaceId: string, actor: MaintenanceActor) {
   return prisma.maintenanceRequest.findMany({
     where: { workspaceId, ...visibleToActor(actor) },
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
     include: {
       unit: { select: { number: true, building: { select: { name: true } } } },
       createdBy: { select: { name: true } },
-      assignedTo: { select: { name: true } },
+      assignedTo: { select: PERSON_SELECT },
+      _count: { select: { attachments: true, comments: { where: { statusTo: null } } } },
     },
   });
+}
+
+export async function listAssignees(workspaceId: string) {
+  const members = await prisma.member.findMany({
+    where: { workspaceId, role: { in: [...ASSIGNABLE_ROLES] } },
+    select: { role: true, user: { select: { id: true, name: true } } },
+    orderBy: { user: { name: 'asc' } },
+  });
+  return members.map((member) => ({ ...member.user, role: member.role }));
 }
 
 export async function getMaintenanceRequest(
@@ -96,18 +111,31 @@ export async function getMaintenanceRequest(
   actor: MaintenanceActor,
   requestId: string,
 ) {
+  const personWithRole = {
+    select: { ...PERSON_SELECT, memberships: { where: { workspaceId }, select: { role: true } } },
+  } as const;
+
   return prisma.maintenanceRequest.findFirst({
     where: { id: requestId, workspaceId, ...visibleToActor(actor) },
     include: {
-      unit: { select: { number: true, building: { select: { name: true } } } },
-      createdBy: { select: { name: true } },
-      assignedTo: { select: { name: true } },
+      unit: { select: { number: true, floor: true, building: { select: { name: true } } } },
+      createdBy: { select: PERSON_SELECT },
+      assignedTo: personWithRole,
       comments: {
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        include: { author: { select: { name: true } } },
+        include: { author: personWithRole },
       },
-      attachments: { orderBy: { createdAt: 'asc' }, select: { id: true } },
+      attachments: {
+        orderBy: { createdAt: 'asc' },
+        select: { id: true, createdAt: true, uploadedBy: { select: { name: true } } },
+      },
     },
+  });
+}
+
+export async function countAssignedRequests(workspaceId: string, userId: string) {
+  return prisma.maintenanceRequest.count({
+    where: { workspaceId, assignedToId: userId, status: { in: ACTIVE_STATUSES } },
   });
 }
 
@@ -142,7 +170,7 @@ export async function assignMaintenanceRequest(
       data: {
         requestId,
         authorId: actor.userId,
-        body: `Assigned to ${assignee.user.name}`,
+        body: assignmentNote(assignee.user.name),
       },
     });
   });
@@ -185,7 +213,7 @@ export async function updateMaintenanceStatus(
       data: {
         requestId,
         authorId: actor.userId,
-        body: note || `Status changed to ${to}`,
+        body: note || defaultStatusNote(to),
         statusTo: to,
       },
     });
@@ -211,5 +239,80 @@ export async function createMaintenanceComment(
 
   return prisma.maintenanceComment.create({
     data: { requestId, authorId: actor.userId, body },
+  });
+}
+
+const ACTIVE_STATUSES: MaintenanceStatus[] = ['OPEN', 'IN_PROGRESS'];
+
+export async function countActiveRequests(
+  workspaceId: string,
+  actor: MaintenanceActor,
+  options: { assignedToActor?: boolean } = {},
+) {
+  return prisma.maintenanceRequest.count({
+    where: {
+      workspaceId,
+      status: { in: ACTIVE_STATUSES },
+      ...visibleToActor(actor),
+      ...(options.assignedToActor ? { assignedToId: actor.userId } : {}),
+    },
+  });
+}
+
+export type ActiveRequestScope = 'assigned' | 'mine';
+
+function scopeFilter(userId: string, scope: ActiveRequestScope) {
+  if (scope === 'assigned') {
+    return { assignedToId: userId };
+  }
+  return {
+    OR: [{ createdById: userId }, { unit: { residents: { some: { userId, endDate: null } } } }],
+  };
+}
+
+export async function listActiveRequests(
+  workspaceId: string,
+  userId: string,
+  scope: ActiveRequestScope,
+  take = 5,
+) {
+  return prisma.maintenanceRequest.findMany({
+    where: { workspaceId, status: { in: ACTIVE_STATUSES }, ...scopeFilter(userId, scope) },
+    orderBy: [{ priority: 'desc' }, { updatedAt: 'desc' }, { id: 'asc' }],
+    take,
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      priority: true,
+      assignedToId: true,
+      createdAt: true,
+      updatedAt: true,
+      unit: { select: { number: true } },
+      assignedTo: { select: { name: true } },
+    },
+  });
+}
+
+export async function searchMaintenanceRequests(
+  workspaceId: string,
+  actor: MaintenanceActor,
+  query: string,
+  take: number,
+) {
+  return prisma.maintenanceRequest.findMany({
+    where: {
+      workspaceId,
+      AND: [visibleToActor(actor), { title: { contains: query, mode: 'insensitive' } }],
+    },
+    orderBy: { updatedAt: 'desc' },
+    take,
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      assignedToId: true,
+      unit: { select: { number: true } },
+    },
   });
 }

@@ -1,5 +1,3 @@
-// Creates, lists and accepts workspace invitations.
-// Accepting claims the invitation with a conditional update, so a token works only once.
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { prisma } from '@/server/db';
@@ -43,27 +41,51 @@ export async function createInvitation(
       invitedById,
       email,
       role: input.role,
-      token: randomBytes(INVITATION_TOKEN_BYTES).toString('base64url'),
+      token: newInvitationToken(),
       expiresAt: invitationExpiry(),
     },
   });
 }
 
-export async function listPendingInvitations(workspaceId: string) {
+function newInvitationToken() {
+  return randomBytes(INVITATION_TOKEN_BYTES).toString('base64url');
+}
+
+export async function listOpenInvitations(workspaceId: string) {
   return prisma.invitation.findMany({
-    where: {
-      workspaceId,
-      acceptedAt: null,
-      expiresAt: { gt: new Date() },
-    },
+    where: { workspaceId, acceptedAt: null },
     orderBy: { createdAt: 'desc' },
+    include: { invitedBy: { select: { name: true } } },
   });
+}
+
+export async function deleteInvitation(workspaceId: string, invitationId: string) {
+  const result = await prisma.invitation.deleteMany({
+    where: { id: invitationId, workspaceId, acceptedAt: null },
+  });
+  if (result.count === 0) {
+    throw new InvitationError('This invitation was already accepted or removed.');
+  }
+}
+
+export async function renewInvitation(workspaceId: string, invitationId: string) {
+  const result = await prisma.invitation.updateMany({
+    where: { id: invitationId, workspaceId, acceptedAt: null },
+    data: { token: newInvitationToken(), expiresAt: invitationExpiry() },
+  });
+  if (result.count === 0) {
+    throw new InvitationError('This invitation was already accepted or removed.');
+  }
+  return prisma.invitation.findFirstOrThrow({ where: { id: invitationId, workspaceId } });
 }
 
 export async function getInvitationByToken(token: string) {
   return prisma.invitation.findUnique({
     where: { token },
-    include: { workspace: { select: { name: true } } },
+    include: {
+      workspace: { select: { name: true, address: true } },
+      invitedBy: { select: { id: true, name: true, avatarPathname: true, updatedAt: true } },
+    },
   });
 }
 
@@ -106,4 +128,31 @@ export async function acceptInvitation(token: string, user: { id: string; email:
 
     return invitation.workspaceId;
   });
+}
+
+export async function listInvitationsForEmail(email: string, now = new Date()) {
+  return prisma.invitation.findMany({
+    where: { email: email.toLowerCase(), acceptedAt: null, expiresAt: { gt: now } },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      token: true,
+      role: true,
+      expiresAt: true,
+      workspace: { select: { id: true, name: true } },
+      invitedBy: { select: { name: true } },
+    },
+  });
+}
+
+export async function declineInvitation(token: string, user: { email: string }) {
+  const invitation = await prisma.invitation.findUnique({
+    where: { token },
+    select: { id: true, email: true, workspaceId: true, acceptedAt: true },
+  });
+  if (!invitation || invitation.acceptedAt || invitation.email !== user.email.toLowerCase()) {
+    throw new InvitationError('This invitation is no longer open.');
+  }
+  await prisma.invitation.delete({ where: { id: invitation.id } });
+  return invitation;
 }

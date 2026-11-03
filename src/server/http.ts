@@ -1,5 +1,3 @@
-// Plain responses shared by the route handlers: errors and private file downloads.
-// Every private file goes out through `privateFileResponse`, so `nosniff` cannot be forgotten.
 import 'server-only';
 
 export function notFoundResponse() {
@@ -21,6 +19,17 @@ export function privateFileResponse(
       'X-Content-Type-Options': 'nosniff',
       'Content-Disposition': 'inline',
       'Cache-Control': cacheControl,
+    },
+  });
+}
+
+export function csvResponse(filename: string, body: string) {
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, no-store',
     },
   });
 }

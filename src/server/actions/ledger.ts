@@ -8,6 +8,11 @@ import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import { generateMonthlyCharges, recordPayment, updateFeePlan } from '@/server/services/ledger';
+import { attachReceipt } from '@/server/services/attachment';
+import { readOptionalImage } from '@/server/image-upload';
+import type { MemberRole } from '@/generated/prisma/client';
+
+const RECEIPT_FIELD = 'receipt';
 
 export async function setFeePlanAction(
   workspaceId: string,
@@ -36,7 +41,7 @@ export async function setFeePlanAction(
     details: { method, amountPiasters: amount },
   });
 
-  revalidatePath(workspacePath(workspaceId, 'finance'));
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Fee plan saved.' };
 }
 
@@ -63,7 +68,7 @@ export async function generateChargesAction(
     details: { period, created, skipped },
   });
 
-  revalidatePath(workspacePath(workspaceId, 'finance'));
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return {
     success: true,
     message: `Charged ${created} units for ${period}. ${skipped} were already charged.`,
@@ -83,6 +88,11 @@ export async function recordPaymentAction(
   }
   const { unitId, amount, description } = input.value;
 
+  const receipt = await readOptionalImage(formData, RECEIPT_FIELD, membership.userId);
+  if (!receipt.ok) {
+    return receipt.state;
+  }
+
   const result = await tryDomainOperation(() =>
     recordPayment(workspaceId, membership.userId, { unitId, amountPiasters: amount, description }),
   );
@@ -97,7 +107,48 @@ export async function recordPaymentAction(
     targetId: unitId,
     details: { unitId, amountPiasters: amount },
   });
+  revalidatePath(workspacePath(workspaceId), 'layout');
 
-  revalidatePath(workspacePath(workspaceId, 'finance'));
+  if (receipt.bytes) {
+    const attached = await attachPaymentReceipt(
+      workspaceId,
+      membership,
+      result.value.id,
+      receipt.bytes,
+    );
+    if (!attached) {
+      return {
+        success: true,
+        message:
+          'Payment recorded, but the receipt could not be saved. Attach it from the statement.',
+      };
+    }
+  }
   return { success: true, message: 'Payment recorded.' };
+}
+
+async function attachPaymentReceipt(
+  workspaceId: string,
+  membership: { userId: string; role: MemberRole },
+  ledgerEntryId: string,
+  bytes: Uint8Array,
+) {
+  try {
+    await attachReceipt(
+      workspaceId,
+      { userId: membership.userId, role: membership.role },
+      ledgerEntryId,
+      bytes,
+    );
+  } catch (error) {
+    console.error('Could not store a payment receipt', error);
+    return false;
+  }
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'payment.receipt_attached',
+    targetId: ledgerEntryId,
+  });
+  return true;
 }

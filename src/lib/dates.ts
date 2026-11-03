@@ -1,8 +1,6 @@
-// Converts between UTC instants and Cairo wall-clock time, which is how users see every date.
-// Use `fromCairoLocalTime`/`toCairoLocalInput` for datetime inputs and `cairoYearMonth` for periods.
 import { MINUTES_PER_HOUR, MS_PER_MINUTE } from '@/lib/time';
 
-const CAIRO_TIME_ZONE = 'Africa/Cairo';
+export const CAIRO_TIME_ZONE = 'Africa/Cairo';
 
 const LOCAL_INPUT_LENGTH = 'YYYY-MM-DDTHH:mm'.length;
 
@@ -50,4 +48,9 @@ export function cairoYearMonth(date: Date) {
 
 export function utcMidnight(isoDate: string) {
   return new Date(`${isoDate}T00:00:00Z`);
+}
+
+export function cairoToday(now = new Date()) {
+  const [year, month, day] = toCairoLocalInput(now).slice(0, 10).split('-').map(Number);
+  return { year, month, day };
 }

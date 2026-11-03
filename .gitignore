@@ -47,3 +47,11 @@ next-env.d.ts
 
 # prisma
 /src/generated/
+# design source boards (reference only)
+/sakan-design/
+
+/AGENTS.md
+
+/docs/screenshots/
+/test-results/
+/playwright-report/

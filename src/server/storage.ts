@@ -1,5 +1,3 @@
-// Stores, reads and deletes private files in Vercel Blob.
-// Files are private; serve them only through routes that check access first.
 import 'server-only';
 import { del, get, put } from '@vercel/blob';
 

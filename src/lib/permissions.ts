@@ -1,5 +1,3 @@
-// The role-to-permission table for workspace members.
-// Ask `can(role, permission)`; add a permission here instead of comparing roles in code.
 import type { MemberRole } from '@/generated/prisma/client';
 
 export const MEMBER_ROLES = [

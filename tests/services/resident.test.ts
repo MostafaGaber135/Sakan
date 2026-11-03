@@ -4,6 +4,7 @@ import type { AddResidentInput } from '@/lib/validators/resident';
 import {
   createResidency,
   endResidency,
+  getUnitResidents,
   updateUnitRepresentative,
   isActiveResident,
   listUserUnits,
@@ -190,5 +191,27 @@ describe('listUserUnits', () => {
     const units = await listUserUnits(workspace.id, resident.id);
 
     expect(units.map((myUnit) => myUnit.id)).toEqual([unit.id]);
+  });
+});
+
+describe('getUnitResidents', () => {
+  it('splits current and past residents of a unit in the workspace', async () => {
+    const { workspace, unit, resident, admin } = await setup();
+    await createResidency(workspace.id, residentInput(unit.id, resident.id));
+    const past = await createResidency(workspace.id, residentInput(unit.id, admin.id));
+    await endResidency(workspace.id, past.id);
+
+    const residents = await getUnitResidents(workspace.id, unit.id);
+
+    expect(residents.current.map((residency) => residency.user.id)).toEqual([resident.id]);
+    expect(residents.past.map((residency) => residency.user.id)).toEqual([admin.id]);
+  });
+
+  it('returns nothing for a unit in another workspace', async () => {
+    const { unit, resident, workspace } = await setup();
+    await createResidency(workspace.id, residentInput(unit.id, resident.id));
+    const other = await createWorkspaceWithAdmin('other@test.com');
+
+    expect(await getUnitResidents(other.workspace.id, unit.id)).toEqual({ current: [], past: [] });
   });
 });

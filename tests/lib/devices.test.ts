@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeDevice } from '@/lib/devices';
+import { describeDevice, isMobileDevice } from '@/lib/devices';
 
 describe('describeDevice', () => {
   it.each([
@@ -27,5 +27,15 @@ describe('describeDevice', () => {
   it('handles a missing or unknown user agent', () => {
     expect(describeDevice(null)).toBe('Unknown device');
     expect(describeDevice('curl/8.0')).toBe('Unknown device');
+  });
+});
+
+describe('isMobileDevice', () => {
+  it('tells phones from computers', () => {
+    expect(
+      isMobileDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1'),
+    ).toBe(true);
+    expect(isMobileDevice('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0')).toBe(false);
+    expect(isMobileDevice(null)).toBe(false);
   });
 });

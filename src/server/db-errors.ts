@@ -1,5 +1,3 @@
-// Recognizes the Prisma errors that services turn into user-facing messages.
-// Unique-constraint errors back idempotency; serialization errors mean "try again".
 import 'server-only';
 import { Prisma } from '@/generated/prisma/client';
 

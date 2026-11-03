@@ -1,35 +1,49 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { CheckCircle2, Info } from 'lucide-react';
 import { getSession } from '@/server/auth/session';
+import { NEXT_PARAM, safeNextPath } from '@/lib/auth-ui';
+import { firstParam, withParams } from '@/lib/search-params';
+import { Alert } from '@/components/ui/alert';
+import { AuthHeading } from '@/components/auth/auth-frame';
 import { SignInForm } from './sign-in-form';
 
-type SignInPageProps = {
-  searchParams: Promise<{ reset?: string; deleted?: string }>;
-};
+export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
+  const search = await searchParams;
+  const next = safeNextPath(firstParam(search, NEXT_PARAM));
+  if (await getSession()) {
+    redirect(next);
+  }
 
-export default async function SignInPage({ searchParams }: SignInPageProps) {
-  const session = await getSession();
-  if (session) redirect('/');
-
-  const { reset, deleted } = await searchParams;
+  const passwordReset = firstParam(search, 'reset') === 'done';
+  const accountDeleted = firstParam(search, 'deleted') === '1';
 
   return (
-    <main className="mx-auto max-w-sm p-8">
-      <h1 className="mb-6 text-2xl font-bold">Sign in</h1>
-      {reset === 'done' && (
-        <p className="mb-4 text-sm text-green-700">Password changed. Sign in with the new one.</p>
+    <>
+      <AuthHeading title="Sign in to Sakan" description="Use the email your building invited." />
+      {passwordReset && (
+        <Alert
+          tone="success"
+          icon={CheckCircle2}
+          title="Password changed"
+          body="Sign in with your new password. Your other devices were signed out."
+        />
       )}
-      {deleted === '1' && <p className="mb-4 text-sm text-green-700">Your account was deleted.</p>}
-      <SignInForm />
-      <p className="mt-4 text-sm">
-        Don&apos;t have an account?{' '}
-        <Link href="/sign-up" className="underline">
-          Create one
+      {accountDeleted && (
+        <Alert
+          tone="info"
+          icon={Info}
+          title="Account deleted"
+          body="Your personal details are gone. Payments and expenses you recorded stay in the books as “Deleted user”."
+        />
+      )}
+      <SignInForm next={next} />
+      <p className="text-center text-sm text-text-3">
+        New to Sakan?{' '}
+        <Link href={withParams('/sign-up', {}, { [NEXT_PARAM]: next === '/' ? null : next })}>
+          Create an account
         </Link>
       </p>
-      <Link href="/forgot-password" className="block text-sm underline">
-        Forgot your password?
-      </Link>
-    </main>
+    </>
   );
 }

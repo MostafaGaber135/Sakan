@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { checkImage, detectImageType, imagePathname, MAX_IMAGE_BYTES } from '@/lib/files';
+import {
+  checkImage,
+  describeRejectedFile,
+  detectImageType,
+  formatFileSize,
+  imagePathname,
+  MAX_IMAGE_BYTES,
+} from '@/lib/files';
 
 function bytesOf(...values: number[]) {
   return new Uint8Array(values);
@@ -68,6 +75,29 @@ describe('checkImage', () => {
       ok: false,
       error: 'Only JPEG, PNG and WebP images are allowed.',
     });
+  });
+});
+
+describe('describeRejectedFile', () => {
+  it('names common non-image files', () => {
+    expect(describeRejectedFile(textBytes('%PDF-1.7'))).toBe('a PDF document');
+    expect(describeRejectedFile(bytesOf(0x50, 0x4b, 0x03, 0x04, 0x14))).toBe('a ZIP archive');
+    expect(describeRejectedFile(textBytes('GIF89a'))).toBe('a GIF image');
+    expect(describeRejectedFile(textBytes('\u0000\u0000\u0000\u0018ftypheic'))).toBe(
+      'a HEIC photo',
+    );
+  });
+
+  it('falls back to a plain description', () => {
+    expect(describeRejectedFile(textBytes('<svg></svg>'))).toBe('a file that is not an image');
+  });
+});
+
+describe('formatFileSize', () => {
+  it('shows kilobytes below one megabyte and megabytes above', () => {
+    expect(formatFileSize(412 * 1024)).toBe('412 KB');
+    expect(formatFileSize(10)).toBe('1 KB');
+    expect(formatFileSize(1.8 * 1024 * 1024)).toBe('1.8 MB');
   });
 });
 

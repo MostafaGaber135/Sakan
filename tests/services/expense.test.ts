@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/server/db';
-import { getExpenseSummary, getFundBalance, listExpenses, recordExpense } from '@/server/services/expense';
+import {
+  getExpenseSummary,
+  getFundBalance,
+  listExpenses,
+  recordExpense,
+} from '@/server/services/expense';
 import { getUnitBalance, recordPayment } from '@/server/services/ledger';
 import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 beforeEach(async () => {
   await resetDatabase();
 });
 
-async function createUnitIn(
-  workspaceId: string,
-  number: string,
-  areaSqm = 100,
-  occupants = 1,
-) {
+async function createUnitIn(workspaceId: string, number: string, areaSqm = 100, occupants = 1) {
   const building = await prisma.building.create({
     data: { workspaceId, name: `Block ${number}` },
   });
@@ -134,7 +134,11 @@ describe('listExpenses', () => {
     await recordExpense(mine.workspace.id, mine.admin.id, expenseInput({ spentOn: '2026-11-01' }));
     await recordExpense(mine.workspace.id, mine.admin.id, expenseInput({ spentOn: '2026-11-30' }));
     await recordExpense(mine.workspace.id, mine.admin.id, expenseInput({ spentOn: '2026-12-01' }));
-    await recordExpense(other.workspace.id, other.admin.id, expenseInput({ spentOn: '2026-11-15' }));
+    await recordExpense(
+      other.workspace.id,
+      other.admin.id,
+      expenseInput({ spentOn: '2026-11-15' }),
+    );
 
     const expenses = await listExpenses(mine.workspace.id, '2026-11');
 
@@ -148,9 +152,21 @@ describe('listExpenses', () => {
 describe('getExpenseSummary', () => {
   it('totals the month by category, largest first', async () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
-    await recordExpense(workspace.id, admin.id, expenseInput({ category: 'WATER', amountPiasters: 30000 }));
-    await recordExpense(workspace.id, admin.id, expenseInput({ category: 'WATER', amountPiasters: 20000 }));
-    await recordExpense(workspace.id, admin.id, expenseInput({ category: 'ELECTRICITY', amountPiasters: 80000 }));
+    await recordExpense(
+      workspace.id,
+      admin.id,
+      expenseInput({ category: 'WATER', amountPiasters: 30000 }),
+    );
+    await recordExpense(
+      workspace.id,
+      admin.id,
+      expenseInput({ category: 'WATER', amountPiasters: 20000 }),
+    );
+    await recordExpense(
+      workspace.id,
+      admin.id,
+      expenseInput({ category: 'ELECTRICITY', amountPiasters: 80000 }),
+    );
     await recordExpense(
       workspace.id,
       admin.id,

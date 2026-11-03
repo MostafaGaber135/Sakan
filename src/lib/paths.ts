@@ -1,11 +1,19 @@
-// Builds every app path the backend revalidates, redirects to or puts in a link.
-// Use these builders instead of writing URL strings by hand, so a route rename happens in one place.
+import { DIALOG_PARAM, RECORD_EXPENSE_DIALOG } from '@/lib/dialogs';
 export const HOME_PATH = '/';
 export const SIGN_IN_PATH = '/sign-in';
 export const PROFILE_PATH = '/profile';
 export const RESET_PASSWORD_PATH = '/reset-password';
 
-type WorkspaceSection = 'finance' | 'maintenance' | 'polls' | 'units';
+type WorkspaceSection =
+  | 'members'
+  | 'units'
+  | 'finance'
+  | 'expenses'
+  | 'maintenance'
+  | 'announcements'
+  | 'polls'
+  | 'audit'
+  | 'search';
 
 export function workspacePath(workspaceId: string, section?: WorkspaceSection) {
   const base = `/workspaces/${workspaceId}`;
@@ -30,4 +38,14 @@ export function invitationPath(token: string) {
 
 export function avatarPath(userId: string, version: number) {
   return `/api/users/${userId}/avatar?v=${version}`;
+}
+
+export function attachmentPath(workspaceId: string, attachmentId: string) {
+  return `${workspacePath(workspaceId)}/attachments/${attachmentId}`;
+}
+
+export const PROFILE_FROM_PARAM = 'from';
+
+export function recordExpensePath(workspaceId: string) {
+  return `${workspacePath(workspaceId, 'expenses')}?${DIALOG_PARAM}=${RECORD_EXPENSE_DIALOG}`;
 }

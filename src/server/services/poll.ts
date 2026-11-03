@@ -1,10 +1,8 @@
-// Creates polls, casts one vote per unit through its representative, closes polls and tallies results.
-// The unique (poll, unit) pair makes a repeated vote an update, never a second vote.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { isUniqueConstraintError } from '@/server/db-errors';
-import { isPollOpen, tallyPoll } from '@/lib/polls';
+import { isPollOpen, myVoteStatus, tallyPoll } from '@/lib/polls';
 import type { PollInput } from '@/lib/validators/poll';
 
 export class PollError extends DomainError {}
@@ -45,16 +43,20 @@ export async function listPolls(workspaceId: string) {
 }
 
 export async function getPollResults(workspaceId: string, pollId: string, now = new Date()) {
-  const [poll, eligibleUnits] = await Promise.all([
+  const [poll, units] = await Promise.all([
     prisma.poll.findFirst({
       where: { id: pollId, workspaceId },
       include: {
         createdBy: { select: { name: true } },
         options: { orderBy: { position: 'asc' }, select: { id: true, label: true } },
-        votes: { select: { optionId: true, unitId: true } },
+        votes: { select: { optionId: true, unitId: true, updatedAt: true } },
       },
     }),
-    prisma.unit.count({ where: { workspaceId } }),
+    prisma.unit.findMany({
+      where: { workspaceId },
+      orderBy: [{ building: { createdAt: 'asc' } }, { number: 'asc' }],
+      select: { id: true, number: true },
+    }),
   ]);
   if (!poll) {
     return null;
@@ -62,9 +64,41 @@ export async function getPollResults(workspaceId: string, pollId: string, now = 
 
   return {
     poll,
+    units,
     isOpen: isPollOpen(poll, now),
-    tally: tallyPoll(poll.options, poll.votes, eligibleUnits),
+    tally: tallyPoll(poll.options, poll.votes, units.length),
+    closedByName: poll.closedAt ? await findCloserName(workspaceId, poll.id) : null,
   };
+}
+
+async function findCloserName(workspaceId: string, pollId: string) {
+  const entry = await prisma.auditLog.findFirst({
+    where: { workspaceId, action: 'poll.closed', targetId: pollId },
+    orderBy: { createdAt: 'desc' },
+    select: { actor: { select: { name: true } } },
+  });
+  return entry?.actor?.name ?? null;
+}
+
+export async function listUnitRepresentatives(workspaceId: string, userId: string) {
+  const residencies = await prisma.unitResident.findMany({
+    where: { userId, endDate: null, isRepresentative: false, unit: { workspaceId } },
+    select: {
+      unit: {
+        select: {
+          number: true,
+          residents: {
+            where: { endDate: null, isRepresentative: true },
+            select: { user: { select: { name: true } } },
+          },
+        },
+      },
+    },
+  });
+  return residencies.map(({ unit }) => ({
+    unitNumber: unit.number,
+    representativeName: unit.residents[0]?.user.name ?? null,
+  }));
 }
 
 export async function listVotingUnits(workspaceId: string, userId: string) {
@@ -133,4 +167,45 @@ export async function closePoll(workspaceId: string, pollId: string, now = new D
   if (result.count === 0) {
     throw new PollError('Poll not found or already closed.');
   }
+}
+
+export async function countOpenPolls(workspaceId: string, now = new Date()) {
+  return prisma.poll.count({ where: { workspaceId, closedAt: null, closesAt: { gt: now } } });
+}
+
+export async function listPollSummaries(workspaceId: string, userId: string, now = new Date()) {
+  const [polls, eligibleUnits, votingUnits] = await Promise.all([
+    prisma.poll.findMany({
+      where: { workspaceId },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        createdBy: { select: { name: true } },
+        options: { orderBy: { position: 'asc' }, select: { id: true, label: true } },
+        votes: { select: { optionId: true, unitId: true } },
+      },
+    }),
+    prisma.unit.count({ where: { workspaceId } }),
+    listVotingUnits(workspaceId, userId),
+  ]);
+  const representedUnitIds = votingUnits.map((unit) => unit.id);
+
+  return polls.map(({ votes, ...poll }) => {
+    const isOpen = isPollOpen(poll, now);
+    const votedUnitIds = new Set(votes.map((vote) => vote.unitId));
+    return {
+      ...poll,
+      isOpen,
+      tally: tallyPoll(poll.options, votes, eligibleUnits),
+      myVote: myVoteStatus(isOpen, representedUnitIds, votedUnitIds),
+    };
+  });
+}
+
+export async function searchPolls(workspaceId: string, query: string, take: number) {
+  return prisma.poll.findMany({
+    where: { workspaceId, question: { contains: query, mode: 'insensitive' } },
+    orderBy: { createdAt: 'desc' },
+    take,
+    select: { id: true, question: true, closesAt: true, closedAt: true },
+  });
 }

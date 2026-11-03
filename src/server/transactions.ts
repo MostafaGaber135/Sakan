@@ -1,5 +1,3 @@
-// Runs a multi-step write in a Serializable transaction and maps a write conflict (P2034)
-// to the caller's friendly "try again" domain error. Use it wherever two requests could race.
 import 'server-only';
 import { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';

@@ -1,15 +1,38 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
+import { getThemePreference } from '@/server/theme';
+import { SYSTEM_THEME_SCRIPT } from '@/lib/theme';
+import { ThemeSync } from '@/components/shell/theme-sync';
+import { ToastProvider } from '@/components/ui/toast';
 import './globals.css';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
+const plexSans = localFont({
+  variable: '--font-plex-sans',
+  display: 'swap',
+  src: [
+    { path: './fonts/ibm-plex-sans-latin-400-normal.woff2', weight: '400' },
+    { path: './fonts/ibm-plex-sans-latin-500-normal.woff2', weight: '500' },
+    { path: './fonts/ibm-plex-sans-latin-600-normal.woff2', weight: '600' },
+  ],
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
+const plexArabic = localFont({
+  variable: '--font-plex-arabic',
+  display: 'swap',
+  src: [
+    { path: './fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2', weight: '400' },
+    { path: './fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2', weight: '500' },
+    { path: './fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2', weight: '600' },
+  ],
+});
+
+const plexMono = localFont({
+  variable: '--font-plex-mono',
+  display: 'swap',
+  src: [
+    { path: './fonts/ibm-plex-mono-latin-400-normal.woff2', weight: '400' },
+    { path: './fonts/ibm-plex-mono-latin-500-normal.woff2', weight: '500' },
+  ],
 });
 
 export const metadata: Metadata = {
@@ -17,10 +40,25 @@ export const metadata: Metadata = {
   description: 'Building & compound management platform',
 };
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
+  const theme = await getThemePreference();
+  const fontVariables = `${plexSans.variable} ${plexArabic.variable} ${plexMono.variable}`;
+
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html
+      lang="en"
+      dir="ltr"
+      data-theme={theme === 'system' ? undefined : theme}
+      className={`${fontVariables} h-full`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />
+      </head>
+      <body className="flex min-h-full flex-col">
+        <ThemeSync preference={theme} />
+        <ToastProvider>{children}</ToastProvider>
+      </body>
     </html>
   );
 }

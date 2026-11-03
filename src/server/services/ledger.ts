@@ -1,9 +1,7 @@
-// The append-only unit ledger: fee plan, monthly charges, payments, balances and statements.
-// Never update or delete ledger entries; charges are positive and payments are negative.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
-import { calculateMonthlyFee, isValidPeriod, type FeePlanInput } from '@/lib/money';
+import { calculateMonthlyFee, isValidPeriod, periodRange, type FeePlanInput } from '@/lib/money';
 
 export class LedgerError extends DomainError {}
 
@@ -120,8 +118,9 @@ export async function getUnitStatement(workspaceId: string, unitId: string) {
     where: { unitId, workspaceId },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     include: {
-      createdBy: { select: { name: true } },
-      attachments: { select: { id: true } },
+      createdBy: { select: { id: true, name: true, avatarPathname: true, updatedAt: true } },
+      attachments: { select: { id: true, pathname: true } },
+      expense: { select: { amountPiasters: true, splitMethod: true } },
     },
   });
 
@@ -146,4 +145,102 @@ async function assertUnitInWorkspace(workspaceId: string, unitId: string) {
   if (!unit) {
     throw new LedgerError('Unit not found.');
   }
+}
+
+type ResidentSummary = { userId: string; name: string; type: string; isRepresentative: boolean };
+
+function pickRepresentative(residents: ResidentSummary[]) {
+  return residents.find((resident) => resident.isRepresentative) ?? residents[0] ?? null;
+}
+
+export async function listUnitBalanceDetails(workspaceId: string) {
+  const [units, sums, lastPayments] = await Promise.all([
+    prisma.unit.findMany({
+      where: { workspaceId },
+      orderBy: [{ building: { createdAt: 'asc' } }, { number: 'asc' }],
+      select: {
+        id: true,
+        number: true,
+        floor: true,
+        areaSqm: true,
+        occupants: true,
+        building: { select: { id: true, name: true } },
+        residents: {
+          where: { endDate: null },
+          orderBy: { startDate: 'asc' },
+          select: {
+            userId: true,
+            type: true,
+            isRepresentative: true,
+            user: { select: { name: true } },
+          },
+        },
+      },
+    }),
+    prisma.ledgerEntry.groupBy({
+      by: ['unitId'],
+      where: { workspaceId },
+      _sum: { amountPiasters: true },
+    }),
+    prisma.ledgerEntry.groupBy({
+      by: ['unitId'],
+      where: { workspaceId, type: 'PAYMENT' },
+      _max: { createdAt: true },
+    }),
+  ]);
+
+  const balanceByUnit = new Map(sums.map((row) => [row.unitId, row._sum.amountPiasters ?? 0]));
+  const lastPaymentByUnit = new Map(lastPayments.map((row) => [row.unitId, row._max.createdAt]));
+
+  return units.map(({ residents, ...unit }) => {
+    const summaries = residents.map((resident) => ({
+      userId: resident.userId,
+      name: resident.user.name,
+      type: resident.type,
+      isRepresentative: resident.isRepresentative,
+    }));
+    return {
+      ...unit,
+      residents: summaries,
+      representative: pickRepresentative(summaries),
+      balance: balanceByUnit.get(unit.id) ?? 0,
+      lastPaymentAt: lastPaymentByUnit.get(unit.id) ?? null,
+    };
+  });
+}
+
+export async function getCollectedInPeriod(workspaceId: string, period: string) {
+  const { start, end } = periodRange(period);
+  const result = await prisma.ledgerEntry.aggregate({
+    where: { workspaceId, type: 'PAYMENT', createdAt: { gte: start, lt: end } },
+    _sum: { amountPiasters: true },
+    _count: true,
+  });
+  return { collectedPiasters: 0 - (result._sum.amountPiasters ?? 0), payments: result._count };
+}
+
+export async function listBalancesForUnits(workspaceId: string, unitIds: string[]) {
+  const sums = await prisma.ledgerEntry.groupBy({
+    by: ['unitId'],
+    where: { workspaceId, unitId: { in: unitIds } },
+    _sum: { amountPiasters: true },
+  });
+  return new Map(sums.map((row) => [row.unitId, row._sum.amountPiasters ?? 0]));
+}
+
+export async function listChargedUnitIds(workspaceId: string, period: string) {
+  const charges = await prisma.ledgerEntry.findMany({
+    where: { workspaceId, type: 'CHARGE', period },
+    select: { unitId: true },
+  });
+  return new Set(charges.map((charge) => charge.unitId));
+}
+
+export async function getOwedTotal(workspaceId: string) {
+  const sums = await prisma.ledgerEntry.groupBy({
+    by: ['unitId'],
+    where: { workspaceId },
+    _sum: { amountPiasters: true },
+  });
+  return sums.reduce((total, row) => total + Math.max(row._sum.amountPiasters ?? 0, 0), 0);
 }

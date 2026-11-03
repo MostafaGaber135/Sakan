@@ -1,28 +1,16 @@
-// Records workspace expenses, optionally splitting a bill into unit charges, and sums spending.
-// Shares come from `splitAmount`, so the charges always add up to the bill.
 import 'server-only';
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { periodRange, splitAmount } from '@/lib/money';
 import { utcMidnight } from '@/lib/dates';
+import { splitWeight } from '@/lib/expense-split';
 import type { ExpenseInput } from '@/lib/validators/ledger';
 
 export class ExpenseError extends DomainError {}
 
 type ServiceExpenseInput = Omit<ExpenseInput, 'amount'> & { amountPiasters: number };
 type SplitMethod = NonNullable<ExpenseInput['splitMethod']>;
-
-function getSplitWeight(method: SplitMethod, unit: { areaSqm: number; occupants: number }) {
-  switch (method) {
-    case 'EQUAL':
-      return 1;
-    case 'BY_AREA':
-      return unit.areaSqm;
-    case 'BY_OCCUPANTS':
-      return unit.occupants;
-  }
-}
 
 type SplitExpense = {
   id: string;
@@ -32,6 +20,9 @@ type SplitExpense = {
   description: string;
   splitMethod: SplitMethod;
 };
+
+const SPLIT_ORDER = [{ building: { createdAt: 'asc' as const } }, { number: 'asc' as const }];
+const SPLIT_FIELDS = { id: true, number: true, areaSqm: true, occupants: true } as const;
 
 async function listUnitsToSplit(transaction: Prisma.TransactionClient, workspaceId: string) {
   const units = await transaction.unit.findMany({
@@ -47,7 +38,7 @@ async function listUnitsToSplit(transaction: Prisma.TransactionClient, workspace
 
 async function chargeExpenseShares(transaction: Prisma.TransactionClient, expense: SplitExpense) {
   const units = await listUnitsToSplit(transaction, expense.workspaceId);
-  const weights = units.map((unit) => getSplitWeight(expense.splitMethod, unit));
+  const weights = units.map((unit) => splitWeight(expense.splitMethod, unit));
   if (weights.every((weight) => weight === 0)) {
     throw new ExpenseError('No unit has anything to split this bill by.');
   }
@@ -151,4 +142,12 @@ export async function getFundBalance(workspaceId: string) {
   const collectedPiasters = 0 - (payments._sum.amountPiasters ?? 0);
   const spentPiasters = expenses._sum.amountPiasters ?? 0;
   return { collectedPiasters, spentPiasters, balancePiasters: collectedPiasters - spentPiasters };
+}
+
+export async function listSplitUnits(workspaceId: string) {
+  return prisma.unit.findMany({
+    where: { workspaceId },
+    orderBy: SPLIT_ORDER,
+    select: SPLIT_FIELDS,
+  });
 }

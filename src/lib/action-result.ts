@@ -1,5 +1,3 @@
-// Turns form input and service failures into the shared `FormState` result of a Server Action.
-// Use `parseFormData` to validate input and `tryDomainOperation` around the service call.
 import { z } from 'zod';
 import { DomainError } from '@/lib/errors';
 import type { FormState } from '@/lib/form-state';

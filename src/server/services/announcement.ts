@@ -1,16 +1,26 @@
-// Creates, edits, deletes and pins workspace announcements.
-// Every query is scoped by `workspaceId`; at most `MAX_PINNED` announcements stay pinned.
 import 'server-only';
+import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { runSerializable } from '@/server/transactions';
-import type { AnnouncementInput } from '@/lib/validators/announcement';
+import type { AnnouncementInput, NewAnnouncementInput } from '@/lib/validators/announcement';
 
 export const MAX_PINNED = 3;
 
 export class AnnouncementError extends DomainError {}
 
 const NOT_FOUND = 'Announcement not found.';
+const PIN_LIMIT_ERROR = `You can pin up to ${MAX_PINNED} announcements.`;
+const CONCURRENT_PIN_ERROR = 'Someone else changed the pinned announcements. Please try again.';
+
+async function assertRoomToPin(transaction: Prisma.TransactionClient, workspaceId: string) {
+  const pinnedCount = await transaction.announcement.count({
+    where: { workspaceId, pinned: true },
+  });
+  if (pinnedCount >= MAX_PINNED) {
+    throw new AnnouncementError(PIN_LIMIT_ERROR);
+  }
+}
 
 export async function listAnnouncements(
   workspaceId: string,
@@ -26,11 +36,31 @@ export async function listAnnouncements(
 export async function createAnnouncement(
   workspaceId: string,
   createdById: string,
-  input: AnnouncementInput,
+  input: NewAnnouncementInput,
 ) {
-  return prisma.announcement.create({
-    data: { workspaceId, createdById, title: input.title, body: input.body },
+  const data = { workspaceId, createdById, title: input.title, body: input.body };
+  if (!input.pinned) {
+    return prisma.announcement.create({ data });
+  }
+  return runSerializable(
+    async (transaction) => {
+      await assertRoomToPin(transaction, workspaceId);
+      return transaction.announcement.create({ data: { ...data, pinned: true } });
+    },
+    () => new AnnouncementError(CONCURRENT_PIN_ERROR),
+  );
+}
+
+export async function countPinned(workspaceId: string) {
+  return prisma.announcement.count({ where: { workspaceId, pinned: true } });
+}
+
+export async function listAnnouncementRecipients(workspaceId: string, exceptUserId: string) {
+  const members = await prisma.member.findMany({
+    where: { workspaceId, userId: { not: exceptUserId } },
+    select: { user: { select: { name: true, email: true } } },
   });
+  return members.map((member) => member.user);
 }
 
 export async function updateAnnouncement(
@@ -78,7 +108,6 @@ async function unpinAnnouncement(workspaceId: string, announcementId: string) {
   }
 }
 
-// Serializable so two admins pinning at once cannot push the count past MAX_PINNED.
 async function pinAnnouncement(workspaceId: string, announcementId: string) {
   await runSerializable(
     async (transaction) => {
@@ -93,18 +122,27 @@ async function pinAnnouncement(workspaceId: string, announcementId: string) {
         return;
       }
 
-      const pinnedCount = await transaction.announcement.count({
-        where: { workspaceId, pinned: true },
-      });
-      if (pinnedCount >= MAX_PINNED) {
-        throw new AnnouncementError(`You can pin up to ${MAX_PINNED} announcements.`);
-      }
-
+      await assertRoomToPin(transaction, workspaceId);
       await transaction.announcement.update({
         where: { id: announcementId },
         data: { pinned: true },
       });
     },
-    () => new AnnouncementError('Someone else changed the pinned announcements. Please try again.'),
+    () => new AnnouncementError(CONCURRENT_PIN_ERROR),
   );
+}
+
+export async function searchAnnouncements(workspaceId: string, query: string, take: number) {
+  return prisma.announcement.findMany({
+    where: {
+      workspaceId,
+      OR: [
+        { title: { contains: query, mode: 'insensitive' } },
+        { body: { contains: query, mode: 'insensitive' } },
+      ],
+    },
+    orderBy: { createdAt: 'desc' },
+    take,
+    select: { id: true, title: true, createdAt: true },
+  });
 }

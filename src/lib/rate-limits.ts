@@ -1,5 +1,3 @@
-// Rate-limit rules, their bucket keys and the message shown when a limit is hit.
-// Build a check with `rateLimitCheck(name, subject)` and pass it to `checkRateLimits` on the server.
 import { pluralize } from '@/lib/text';
 import { SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@/lib/time';
 
@@ -24,7 +22,6 @@ export const RATE_LIMITS = {
 
 type RateLimitName = keyof typeof RATE_LIMITS;
 
-// Stored bucket keys start with these scopes; changing one resets every live bucket of that kind.
 const KEY_SCOPES: Record<RateLimitName, string> = {
   signInByIp: 'sign-in:ip',
   signInByEmail: 'sign-in:email',

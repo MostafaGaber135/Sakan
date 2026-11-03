@@ -1,5 +1,3 @@
-// Reads the current session once per request and redirects signed-out users.
-// Use `requireUser` in pages and actions that need a signed-in user.
 import 'server-only';
 import { cache } from 'react';
 import { headers } from 'next/headers';

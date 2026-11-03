@@ -1,5 +1,3 @@
-// The maintenance request status machine and who may move a request to which status.
-// Use `allowedNextStatuses` for both the UI choices and the server check, so they never drift apart.
 export const MAINTENANCE_STATUSES = [
   'OPEN',
   'IN_PROGRESS',
@@ -9,6 +7,9 @@ export const MAINTENANCE_STATUSES = [
 ] as const;
 
 export type MaintenanceStatus = (typeof MAINTENANCE_STATUSES)[number];
+
+export const NOTICE_PARAM = 'notice';
+export const PHOTO_FAILED_NOTICE = 'photo-failed';
 
 const TRANSITIONS: Record<MaintenanceStatus, readonly MaintenanceStatus[]> = {
   OPEN: ['IN_PROGRESS', 'CANCELLED'],

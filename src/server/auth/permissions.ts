@@ -1,5 +1,3 @@
-// Guards for pages and actions that need workspace membership or a permission.
-// `requireMember` returns 404 to non-members; `requirePermission` throws for missing permissions.
 import 'server-only';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';

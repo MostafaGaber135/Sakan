@@ -1,0 +1,171 @@
+'use client';
+
+import { useActionState, useRef } from 'react';
+import type { FormState } from '@/lib/form-state';
+import { createBuildingAction } from '@/server/actions/building';
+import { createUnitAction, updateUnitAction } from '@/server/actions/unit';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input, InputGroup, Select } from '@/components/ui/input';
+import { Modal } from '@/components/ui/modal';
+import { useToast } from '@/components/ui/toast';
+import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useUrlDialog } from '@/components/ui/use-url-dialog';
+import { ADD_BUILDING_DIALOG, ADD_UNIT_DIALOG, EDIT_UNIT_DIALOG } from '@/lib/dialogs';
+import { useFormValidation } from '@/components/ui/use-form-validation';
+import { createBuildingSchema } from '@/lib/validators/building';
+import { unitSchema } from '@/lib/validators/unit';
+
+const INITIAL_STATE: FormState = {};
+
+function DialogFooter({
+  onCancel,
+  pending,
+  submitLabel,
+}: {
+  onCancel: () => void;
+  pending: boolean;
+  submitLabel: string;
+}) {
+  return (
+    <div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-border bg-surface-2 px-6 py-3.5 sm:rounded-b-lg">
+      <Button variant="ghost" onClick={onCancel}>
+        Cancel
+      </Button>
+      <Button type="submit" variant="primary" loading={pending}>
+        {submitLabel}
+      </Button>
+    </div>
+  );
+}
+
+export function AddBuildingDialog({ workspaceId }: { workspaceId: string }) {
+  const { open, close } = useUrlDialog(ADD_BUILDING_DIALOG);
+  const formRef = useRef<HTMLFormElement>(null);
+  const showToast = useToast();
+  const [state, formAction, pending] = useActionState(
+    createBuildingAction.bind(null, workspaceId),
+    INITIAL_STATE,
+  );
+  const { formProps, errorFor } = useFormValidation(createBuildingSchema);
+
+  useActionSuccess(state, () => {
+    showToast({ tone: 'success', title: 'Building added' });
+    formRef.current?.reset();
+    close();
+  });
+
+  return (
+    <Modal
+      open={open}
+      onClose={close}
+      title="Add building"
+      description="A compound can have several buildings. Units belong to one building."
+    >
+      <form ref={formRef} action={formAction} {...formProps} className="flex flex-col gap-4">
+        <Field label="Name" error={errorFor('name', state.fieldErrors) ?? state.error}>
+          <Input name="name" placeholder="e.g. Building B" required />
+        </Field>
+        <DialogFooter onCancel={close} pending={pending} submitLabel="Add building" />
+      </form>
+    </Modal>
+  );
+}
+
+type UnitValues = {
+  buildingId: string;
+  number: string;
+  floor: number;
+  areaSqm: number;
+  occupants: number;
+};
+
+type UnitDialogProps = {
+  workspaceId: string;
+  buildings: { id: string; name: string }[];
+  unit?: UnitValues & { id: string };
+};
+
+export function UnitDialog({ workspaceId, buildings, unit }: UnitDialogProps) {
+  const editing = unit !== undefined;
+  const { open, close } = useUrlDialog(editing ? EDIT_UNIT_DIALOG : ADD_UNIT_DIALOG);
+  const formRef = useRef<HTMLFormElement>(null);
+  const showToast = useToast();
+  const action = editing
+    ? updateUnitAction.bind(null, workspaceId, unit.id)
+    : createUnitAction.bind(null, workspaceId);
+  const [state, formAction, pending] = useActionState(action, INITIAL_STATE);
+  const { formProps, errorFor } = useFormValidation(unitSchema);
+  const errors = state.fieldErrors;
+
+  useActionSuccess(state, () => {
+    showToast({ tone: 'success', title: editing ? `${unit.number} saved` : 'Unit added' });
+    if (!editing) {
+      formRef.current?.reset();
+    }
+    close();
+  });
+
+  return (
+    <Modal open={open} onClose={close} title={editing ? `Edit ${unit.number}` : 'Add unit'}>
+      <form ref={formRef} action={formAction} {...formProps} className="flex flex-col gap-4">
+        <Field label="Building" error={errorFor('buildingId', errors)}>
+          <Select name="buildingId" defaultValue={unit?.buildingId ?? buildings[0]?.id}>
+            {buildings.map((building) => (
+              <option key={building.id} value={building.id}>
+                {building.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Unit number" error={errorFor('number', errors)}>
+            <Input name="number" defaultValue={unit?.number} placeholder="e.g. A-301" required />
+          </Field>
+          <Field label="Floor" error={errorFor('floor', errors)}>
+            <Input
+              name="floor"
+              type="number"
+              inputMode="numeric"
+              defaultValue={unit?.floor ?? 1}
+              required
+            />
+          </Field>
+          <Field
+            label="Area (m²)"
+            helper="Used by per-m² fees and area splits."
+            error={errorFor('areaSqm', errors)}
+          >
+            <InputGroup
+              name="areaSqm"
+              type="number"
+              inputMode="numeric"
+              defaultValue={unit?.areaSqm}
+              suffix="m²"
+              required
+            />
+          </Field>
+          <Field
+            label="Occupants"
+            helper="Used by splits by occupants."
+            error={errorFor('occupants', errors)}
+          >
+            <Input
+              name="occupants"
+              type="number"
+              inputMode="numeric"
+              defaultValue={unit?.occupants ?? 0}
+              required
+            />
+          </Field>
+        </div>
+        {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+        <DialogFooter
+          onCancel={close}
+          pending={pending}
+          submitLabel={editing ? 'Save unit' : 'Add unit'}
+        />
+      </form>
+    </Modal>
+  );
+}

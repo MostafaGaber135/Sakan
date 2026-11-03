@@ -14,9 +14,12 @@ describe('can', () => {
     expect(can(role, 'members:remove')).toBe(false);
   });
 
-  it.each(['TREASURER', 'STAFF', 'RESIDENT'] as const)('does not let %s see the activity log', (role) => {
-    expect(can(role, 'audit:view')).toBe(false);
-  });
+  it.each(['TREASURER', 'STAFF', 'RESIDENT'] as const)(
+    'does not let %s see the activity log',
+    (role) => {
+      expect(can(role, 'audit:view')).toBe(false);
+    },
+  );
 
   it('lets an admin see the activity log', () => {
     expect(can('ADMIN', 'audit:view')).toBe(true);

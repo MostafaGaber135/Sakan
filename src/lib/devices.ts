@@ -1,5 +1,3 @@
-// Describes a session's device from its user agent, such as "Chrome on Windows".
-// Call `describeDevice` when listing a user's sessions; unknown agents read "Unknown device".
 const BROWSERS: [RegExp, string][] = [
   [/Edg\//, 'Edge'],
   [/OPR\/|Opera/, 'Opera'],
@@ -30,4 +28,10 @@ export function describeDevice(userAgent: string | null) {
     return `${browser} on ${system}`;
   }
   return browser ?? system ?? 'Unknown device';
+}
+
+const MOBILE_PATTERN = /Android|iPhone|iPad|iPod|Mobile/;
+
+export function isMobileDevice(userAgent: string | null) {
+  return userAgent ? MOBILE_PATTERN.test(userAgent) : false;
 }

@@ -1,5 +1,3 @@
-// Money in integer piasters: parsing, formatting, monthly fees, billing periods and exact splits.
-// Never use floats for money; `splitAmount` always returns shares that add up to the total.
 import { cairoYearMonth } from '@/lib/dates';
 
 const MONEY_PATTERN = /^(\d{1,7})(?:\.(\d{1,2}))?$/;
@@ -30,12 +28,20 @@ export function parseEgpToPiasters(input: string): number | null {
   return pounds * PIASTERS_PER_POUND + piasters;
 }
 
-export function formatPiasters(piasters: number) {
+export function formatAmount(piasters: number) {
   const sign = piasters < 0 ? '-' : '';
   const absolute = Math.abs(piasters);
   const pounds = Math.floor(absolute / PIASTERS_PER_POUND).toLocaleString('en-US');
   const rest = String(absolute % PIASTERS_PER_POUND).padStart(PIASTER_DIGITS, '0');
-  return `${sign}${pounds}.${rest} EGP`;
+  return `${sign}${pounds}.${rest}`;
+}
+
+export function formatPiasters(piasters: number) {
+  return `${formatAmount(piasters)} EGP`;
+}
+
+export function formatEGP(piasters: number) {
+  return `EGP ${formatAmount(piasters)}`;
 }
 
 export function toAmountInput(piasters: number) {

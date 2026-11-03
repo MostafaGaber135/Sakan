@@ -1,5 +1,3 @@
-// Validates the new poll form (one option per line, closing time in Cairo time) and the vote form.
-// The parsed `closesAt` is already a UTC `Date`.
 import { z } from 'zod';
 import { fromCairoLocalTime } from '@/lib/dates';
 

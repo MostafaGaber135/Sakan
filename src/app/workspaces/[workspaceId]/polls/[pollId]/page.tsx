@@ -1,147 +1,171 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Lock } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
+import { getPollResults, listUnitRepresentatives, listVotingUnits } from '@/server/services/poll';
+import { formatCairoDateTime, formatCairoDayMonthTime } from '@/lib/format';
 import { can } from '@/lib/permissions';
-import { getPollResults, listVotingUnits } from '@/server/services/poll';
-import { closePollAction, voteAction } from '@/server/actions/poll';
-import { FormShell } from '@/components/form-shell';
-import { ActionButton } from '@/components/units/action-button';
+import { workspacePath } from '@/lib/paths';
+import { closedEarly, closingTime } from '@/lib/polls';
+import { pluralize } from '@/lib/text';
+import { Alert } from '@/components/ui/alert';
+import { PageHeader } from '@/components/ui/page-header';
+import { Pill } from '@/components/ui/pill';
+import { MobileHeader } from '@/components/shell/mobile-header';
 import { LiveRefresh } from '@/components/live-refresh';
+import { BallotCard } from '@/components/polls/ballot-card';
+import { ClosePollButton } from '@/components/polls/close-poll-button';
+import { OutcomeCards, ResultsCard, UnitsVotedCard } from '@/components/polls/poll-results';
 
-type PollPageProps = {
-  params: Promise<{ workspaceId: string; pollId: string }>;
-};
+type Results = NonNullable<Awaited<ReturnType<typeof getPollResults>>>;
 
-function formatCairo(date: Date) {
-  return date.toLocaleString('en-GB', {
-    timeZone: 'Africa/Cairo',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+const CRUMB_WORDS = 3;
+
+function crumbLabel(question: string) {
+  const words = question.replace(/\?$/, '').split(/\s+/);
+  return words.length > CRUMB_WORDS ? `${words.slice(0, CRUMB_WORDS).join(' ')}…` : words.join(' ');
 }
 
-export default async function PollPage({ params }: PollPageProps) {
-  const { workspaceId, pollId } = await params;
-  const { workspace, membership } = await requireMember(workspaceId);
+function closedTitle({ poll, closedByName }: Results) {
+  const when = formatCairoDateTime(closingTime(poll));
+  if (!closedEarly(poll)) {
+    return `Voting closed on ${when}`;
+  }
+  return closedByName
+    ? `Voting closed early on ${when} by ${closedByName}`
+    : `Voting closed early on ${when}`;
+}
 
-  const [results, votingUnits] = await Promise.all([
+function closeSummary({ poll, tally }: Results) {
+  const missing = tally.eligibleUnits - tally.totalVotes;
+  return `${tally.totalVotes} of ${tally.eligibleUnits} units have voted. The ${pluralize(missing, 'unit')} that haven't can't vote after this, and the results become final. It was due to close on ${formatCairoDateTime(poll.closesAt)}.`;
+}
+
+export default async function PollPage({
+  params,
+}: PageProps<'/workspaces/[workspaceId]/polls/[pollId]'>) {
+  const { workspaceId, pollId } = await params;
+  const { membership } = await requireMember(workspaceId);
+
+  const [results, votingUnits, representatives] = await Promise.all([
     getPollResults(workspaceId, pollId),
     listVotingUnits(workspaceId, membership.userId),
+    listUnitRepresentatives(workspaceId, membership.userId),
   ]);
   if (!results) {
     notFound();
   }
 
-  const { poll, tally, isOpen } = results;
+  const { poll, tally, isOpen, units } = results;
   const canManage = can(membership.role, 'polls:manage');
-  const winner = tally.options.find((option) => option.id === tally.winnerId);
-  const voteByUnit = new Map(poll.votes.map((vote) => [vote.unitId, vote.optionId]));
+  const listPath = workspacePath(workspaceId, 'polls');
+  const optionLabels = new Map(poll.options.map((option) => [option.id, option.label]));
+  const voteByUnit = new Map(poll.votes.map((vote) => [vote.unitId, vote]));
+  const myUnitsByOption = new Map<string, string[]>();
+  for (const unit of votingUnits) {
+    const vote = voteByUnit.get(unit.id);
+    if (vote) {
+      myUnitsByOption.set(vote.optionId, [
+        ...(myUnitsByOption.get(vote.optionId) ?? []),
+        unit.number,
+      ]);
+    }
+  }
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-8">
+    <>
       {isOpen && <LiveRefresh />}
+      <MobileHeader title="Poll" backHref={listPath} />
+      <PageHeader
+        crumbs={[{ label: 'Polls', href: listPath }, { label: crumbLabel(poll.question) }]}
+        title={poll.question}
+        description={
+          <span className="mt-1 flex flex-wrap items-center gap-2">
+            <Pill tone={isOpen ? 'success' : 'neutral'} dot>
+              {isOpen ? 'Voting open' : 'Closed'}
+            </Pill>
+            <span className="text-sm text-text-3">
+              {isOpen
+                ? `Closes ${formatCairoDateTime(poll.closesAt)}`
+                : `Closed ${formatCairoDateTime(closingTime(poll))}`}{' '}
+              · by {poll.createdBy.name}
+            </span>
+          </span>
+        }
+        actions={
+          isOpen &&
+          canManage && (
+            <ClosePollButton
+              workspaceId={workspaceId}
+              pollId={poll.id}
+              summary={closeSummary(results)}
+            />
+          )
+        }
+      />
 
-      <div>
-        <Link
-          href={`/workspaces/${workspaceId}/polls`}
-          className="mb-6 inline-block text-sm underline"
-        >
-          {workspace.name} · Polls
-        </Link>
-        <h1 className="text-2xl font-bold">{poll.question}</h1>
-        <p className="text-sm text-gray-500">
-          {isOpen ? `Open until ${formatCairo(poll.closesAt)}` : 'Closed'} · by{' '}
-          {poll.createdBy.name}
-        </p>
-        {poll.description && (
-          <p className="mt-2 whitespace-pre-wrap text-sm">{poll.description}</p>
-        )}
-      </div>
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
+          {poll.description && (
+            <p className="max-w-180 text-lg whitespace-pre-wrap text-text-2">{poll.description}</p>
+          )}
 
-      <section className="space-y-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-semibold">Results {isOpen && '(live)'}</h2>
-          <p className="text-sm text-gray-500">
-            {tally.totalVotes} of {tally.eligibleUnits} units voted
-          </p>
+          {isOpen &&
+            votingUnits.map((unit) => {
+              const vote = voteByUnit.get(unit.id);
+              return (
+                <BallotCard
+                  key={unit.id}
+                  workspaceId={workspaceId}
+                  pollId={poll.id}
+                  unit={unit}
+                  options={poll.options}
+                  changeUntil={formatCairoDayMonthTime(poll.closesAt)}
+                  currentVote={
+                    vote
+                      ? {
+                          optionId: vote.optionId,
+                          optionLabel: optionLabels.get(vote.optionId) ?? '',
+                          recordedAt: formatCairoDateTime(vote.updatedAt),
+                        }
+                      : null
+                  }
+                />
+              );
+            })}
+
+          {isOpen &&
+            representatives.map((unit) => (
+              <Alert
+                key={unit.unitNumber}
+                tone="info"
+                title={
+                  unit.representativeName
+                    ? `${unit.representativeName} votes for ${unit.unitNumber}`
+                    : `${unit.unitNumber} has no representative yet`
+                }
+                body="Each unit has one vote, cast by its representative. You can follow the results here."
+              />
+            ))}
+
+          {!isOpen && (
+            <Alert
+              tone="neutral"
+              icon={Lock}
+              title={closedTitle(results)}
+              body="These are the final results."
+            />
+          )}
+
+          <ResultsCard tally={tally} isOpen={isOpen} myUnitsByOption={myUnitsByOption} />
         </div>
 
-        {tally.options.map((option) => {
-          const percent =
-            tally.totalVotes === 0 ? 0 : Math.round((option.votes * 100) / tally.totalVotes);
-          return (
-            <div key={option.id} className="space-y-1 text-sm">
-              <div className="flex justify-between">
-                <span>{option.label}</span>
-                <span>
-                  {option.votes} · {percent}%
-                </span>
-              </div>
-              <div className="h-2 rounded bg-gray-700">
-                <div className="h-2 rounded bg-white" style={{ width: `${percent}%` }} />
-              </div>
-            </div>
-          );
-        })}
-
-        <p className="text-sm">
-          {winner
-            ? `${isOpen ? 'Leading' : 'Result'}: ${winner.label}${
-                tally.hasMajority
-                  ? ' (a majority of all units)'
-                  : ' (most votes, but not a majority of all units)'
-              }`
-            : tally.totalVotes === 0
-              ? 'No votes yet.'
-              : 'Tie, no option is ahead.'}
-        </p>
-      </section>
-
-      {isOpen && votingUnits.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-semibold">Your vote</h2>
-          {votingUnits.map((unit) => (
-            <div key={unit.id} className="space-y-2 rounded-lg border p-4">
-              <p className="text-sm font-medium">
-                {unit.building.name} · Unit {unit.number}
-              </p>
-              <FormShell
-                action={voteAction.bind(null, workspaceId, poll.id)}
-                submitLabel={voteByUnit.has(unit.id) ? 'Change vote' : 'Vote'}
-                resetOnSuccess={false}
-              >
-                <input type="hidden" name="unitId" value={unit.id} />
-                {tally.options.map((option) => (
-                  <label key={option.id} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name="optionId"
-                      value={option.id}
-                      defaultChecked={voteByUnit.get(unit.id) === option.id}
-                    />
-                    {option.label}
-                  </label>
-                ))}
-              </FormShell>
-            </div>
-          ))}
-        </section>
-      )}
-
-      {isOpen && votingUnits.length === 0 && (
-        <p className="text-sm text-gray-500">
-          Only unit representatives can vote. Ask an admin if you should represent your unit.
-        </p>
-      )}
-
-      {isOpen && canManage && (
-        <ActionButton
-          action={closePollAction.bind(null, workspaceId, poll.id)}
-          label="Close poll now"
-          pendingLabel="Closing..."
-          className="text-sm text-red-600"
-        />
-      )}
-    </main>
+        <aside className="flex w-full flex-[1_1_320px] flex-col gap-4 lg:max-w-95">
+          <OutcomeCards tally={tally} />
+          <UnitsVotedCard
+            units={units.map((unit) => ({ number: unit.number, voted: voteByUnit.has(unit.id) }))}
+          />
+        </aside>
+      </div>
+    </>
   );
 }

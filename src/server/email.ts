@@ -1,5 +1,3 @@
-// Sends plain-text email through Resend, or logs it when no API key is set (local development).
-// Build the content with `@/lib/emails` and pass it to `sendEmail`.
 import 'server-only';
 import { Resend } from 'resend';
 
@@ -7,6 +5,7 @@ type EmailMessage = {
   to: string;
   subject: string;
   text: string;
+  html?: string;
 };
 
 const apiKey = process.env.RESEND_API_KEY;
@@ -24,6 +23,7 @@ export async function sendEmail(message: EmailMessage) {
     to: message.to,
     subject: message.subject,
     text: message.text,
+    ...(message.html && { html: message.html }),
   });
   if (error) {
     throw new Error(`Email to ${message.to} failed: ${error.message}`);

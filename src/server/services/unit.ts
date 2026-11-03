@@ -1,5 +1,3 @@
-// Lists, creates and edits units inside a workspace's buildings.
-// Unit numbers are unique per building.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
@@ -68,5 +66,30 @@ export async function getUnit(workspaceId: string, unitId: string) {
   return prisma.unit.findFirst({
     where: { id: unitId, workspaceId },
     include: { building: { select: { name: true } } },
+  });
+}
+
+export async function countUnits(workspaceId: string) {
+  return prisma.unit.count({ where: { workspaceId } });
+}
+
+export async function searchUnits(
+  workspaceId: string,
+  query: string,
+  take: number,
+  onlyUnitIds?: string[],
+) {
+  return prisma.unit.findMany({
+    where: {
+      workspaceId,
+      ...(onlyUnitIds ? { id: { in: onlyUnitIds } } : {}),
+      OR: [
+        { number: { contains: query, mode: 'insensitive' } },
+        { building: { name: { contains: query, mode: 'insensitive' } } },
+      ],
+    },
+    orderBy: [{ building: { createdAt: 'asc' } }, { number: 'asc' }],
+    take,
+    select: { id: true, number: true, floor: true, building: { select: { name: true } } },
   });
 }

@@ -1,5 +1,3 @@
-// The user's own profile: name, avatar, sessions and account deletion.
-// Deleting an account anonymizes the user and keeps every financial record.
 import 'server-only';
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
@@ -145,7 +143,6 @@ async function assertNotLastAdminAnywhere(transaction: Prisma.TransactionClient,
   }
 }
 
-// Ends access and memberships only; ledger, votes and comments keep pointing at the user row.
 async function detachUser(
   transaction: Prisma.TransactionClient,
   user: { id: string; email: string },
@@ -187,4 +184,33 @@ export async function deleteAccount(userId: string) {
   );
 
   await deleteStoredFile(avatarPathname);
+}
+
+const PASSWORD_PROVIDER = 'credential';
+
+export async function getPasswordChangedAt(userId: string) {
+  const account = await prisma.account.findFirst({
+    where: { userId, providerId: PASSWORD_PROVIDER },
+    select: { updatedAt: true },
+  });
+  return account?.updatedAt ?? null;
+}
+
+export async function listSoleAdminWorkspaces(userId: string) {
+  const adminships = await prisma.member.findMany({
+    where: { userId, role: 'ADMIN' },
+    select: {
+      workspace: {
+        select: {
+          id: true,
+          name: true,
+          _count: { select: { members: { where: { role: 'ADMIN' } } } },
+        },
+      },
+    },
+  });
+  return adminships
+    .map((adminship) => adminship.workspace)
+    .filter((workspace) => workspace._count.members <= 1)
+    .map(({ id, name }) => ({ id, name }));
 }
