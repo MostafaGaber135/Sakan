@@ -210,11 +210,11 @@ export default async function MaintenancePage({
             <LinkSelect
               label="Assigned staff"
               value={query.assignee}
-              className="hidden w-[200px] md:block"
+              className="hidden w-50 md:block"
               options={assigneeOptions(assignees, viewerId, defaultAssignee, link)}
             />
           )}
-          <form action={basePath} className="w-full md:ms-auto md:w-[240px]">
+          <form action={basePath} className="w-full md:ms-auto md:w-60">
             <KeptFilters search={search} />
             <SearchInput
               name="q"

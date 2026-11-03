@@ -34,7 +34,7 @@ const OUTCOME_LOOK: Record<PollOutcomeKind, { label: string; tone: PillTone }> =
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="hidden w-[180px] shrink-0 flex-col gap-0.5 md:flex">
+    <div className="hidden w-45 shrink-0 flex-col gap-0.5 md:flex">
       <span className="text-xs text-text-3">{label}</span>
       <span className="truncate text-sm font-medium">{children}</span>
     </div>
@@ -105,7 +105,7 @@ export function OpenPollRow({ row }: { row: PollRow }) {
           </span>
         </span>
       </div>
-      <div className="hidden w-[200px] shrink-0 flex-col gap-1.5 md:flex">
+      <div className="hidden w-50 shrink-0 flex-col gap-1.5 md:flex">
         <span className="flex justify-between text-xs">
           <span className="text-text-2">
             {totalVotes} of {eligibleUnits} units voted

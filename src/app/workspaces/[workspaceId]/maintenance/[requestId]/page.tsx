@@ -254,7 +254,7 @@ export default async function RequestPage({
           </section>
         </div>
 
-        <aside className="flex w-full flex-[1_1_320px] flex-col gap-4 lg:max-w-[380px]">
+        <aside className="flex w-full flex-[1_1_320px] flex-col gap-4 lg:max-w-95">
           <Card aria-labelledby="status-heading">
             <CardHeader title={<span id="status-heading">Status</span>} />
             <CardBody>

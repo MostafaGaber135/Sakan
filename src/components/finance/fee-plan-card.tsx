@@ -71,7 +71,7 @@ export function FeePlanCard({ workspaceId, plan, lastChanged, units }: FeePlanCa
             defaultValue={initialAmount}
             onAmountChange={setAmount}
             suffix={method === 'BY_AREA' ? 'per m²' : 'per unit'}
-            className="max-w-[280px]"
+            className="max-w-70"
           />
         </Field>
         {preview && (

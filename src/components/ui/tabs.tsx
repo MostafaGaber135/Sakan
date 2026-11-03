@@ -20,7 +20,7 @@ export function Tabs({ items, label }: { items: NavOption[]; label: string }) {
   return (
     <nav
       aria-label={label}
-      className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]"
+      className="flex [scrollbar-width:none] gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)]"
     >
       {items.map((item) => (
         <Link

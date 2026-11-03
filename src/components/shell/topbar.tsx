@@ -27,7 +27,7 @@ export function Topbar({ user, workspace, workspaces = [], start, end }: TopbarP
       {start}
       <div className="ms-auto flex items-center gap-4">
         {workspace && (
-          <form role="search" action={workspacePath(workspace.id, 'search')} className="w-[280px]">
+          <form role="search" action={workspacePath(workspace.id, 'search')} className="w-70">
             <SearchInput
               name="q"
               placeholder="Search units, people, requests"

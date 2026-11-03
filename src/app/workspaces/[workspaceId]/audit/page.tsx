@@ -1,86 +1,162 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ChevronDown, Download, History } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
+import { DELETED_USER_NAME, getAvatarUrl } from '@/server/services/profile';
+import { listAuditActors, listAuditLog, loadAuditTargets } from '@/server/services/audit';
+import {
+  ACTIVITY_CATEGORIES,
+  ANY_ACTOR,
+  categoryPrefixes,
+  collectTargets,
+  describeActivity,
+  groupByDay,
+  parseActivityQuery,
+  SYSTEM_ACTOR,
+  type ActivityCategory,
+} from '@/lib/activity';
+import { formatCairoDate } from '@/lib/format';
 import { can } from '@/lib/permissions';
-import { getAuditLabel } from '@/lib/audit';
-import { formatPiasters } from '@/lib/money';
-import { listAuditLog } from '@/server/services/audit';
+import { workspacePath } from '@/lib/paths';
+import { withParams } from '@/lib/search-params';
+import { pluralize, shortPlaceName } from '@/lib/text';
+import { ButtonLink } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { LinkSelect } from '@/components/ui/link-select';
+import { PageHeader } from '@/components/ui/page-header';
+import { TableFooter, TableWrap } from '@/components/ui/table';
+import { FilterChips } from '@/components/ui/tabs';
+import { MobileHeader } from '@/components/shell/mobile-header';
+import { ActivityEntryRow, type ActivityRow } from '@/components/activity/activity-entry';
 
-type AuditPageProps = {
-  params: Promise<{ workspaceId: string }>;
-  searchParams: Promise<{ before?: string }>;
-};
+const SYSTEM_NAME = 'Sakan (automatic)';
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Africa/Cairo',
-});
+type Entry = Awaited<ReturnType<typeof listAuditLog>>['entries'][number];
 
-function formatDetails(details: unknown) {
-  if (!details || typeof details !== 'object' || Array.isArray(details)) {
-    return [];
+function actorOf(entry: Entry): Pick<ActivityRow, 'actorName' | 'actorKind' | 'actorAvatarUrl'> {
+  if (!entry.actor) {
+    return { actorName: SYSTEM_NAME, actorKind: 'system', actorAvatarUrl: null };
   }
-  return Object.entries(details as Record<string, unknown>).map(([key, value]) => {
-    if (key.endsWith('Piasters') && typeof value === 'number') {
-      return `${key.replace(/Piasters$/, '')}: ${formatPiasters(value)}`;
-    }
-    return `${key}: ${String(value)}`;
-  });
+  const deleted = entry.actor.name === DELETED_USER_NAME;
+  return {
+    actorName: entry.actor.name,
+    actorKind: deleted ? 'deleted' : 'user',
+    actorAvatarUrl: deleted ? null : getAvatarUrl(entry.actor),
+  };
 }
 
-export default async function AuditPage({ params, searchParams }: AuditPageProps) {
+export default async function AuditPage({
+  params,
+  searchParams,
+}: PageProps<'/workspaces/[workspaceId]/audit'>) {
   const { workspaceId } = await params;
-  const { before } = await searchParams;
+  const search = await searchParams;
   const { workspace, membership } = await requireMember(workspaceId);
-
   if (!can(membership.role, 'audit:view')) {
     notFound();
   }
 
-  const { entries, nextBefore } = await listAuditLog(workspaceId, { before });
+  const query = parseActivityQuery(search);
+  const filters = { actor: query.actor, actionPrefixes: categoryPrefixes(query.category) };
+  const [{ entries, nextBefore }, actors] = await Promise.all([
+    listAuditLog(workspaceId, { ...filters, before: query.before }),
+    listAuditActors(workspaceId),
+  ]);
+  const lookups = await loadAuditTargets(workspaceId, collectTargets(entries));
+  const rows: ActivityRow[] = entries.map((entry) => ({
+    id: entry.id,
+    ...actorOf(entry),
+    ...describeActivity(entry, lookups),
+    createdAt: entry.createdAt,
+  }));
+
+  const basePath = workspacePath(workspaceId, 'audit');
+  const link = (changes: Record<string, string | null>) =>
+    withParams(basePath, search, { before: null, ...changes });
+  const exportHref = withParams(`${basePath}/activity.csv`, search, { before: null });
+  const groups = groupByDay(rows, new Date());
+  const oldest = rows.at(-1);
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-8">
-      <div>
-        <Link href={`/workspaces/${workspaceId}`} className="text-sm underline">
-          Back to {workspace.name}
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold">Activity log</h1>
-        <p className="text-sm text-gray-500">Who did what in this workspace, newest first.</p>
+    <>
+      <MobileHeader title="Activity" backHref={workspacePath(workspaceId)} />
+      <div className="hidden md:block">
+        <PageHeader
+          title="Activity log"
+          description={`Who did what in ${shortPlaceName(workspace.name)}. Only admins see this. Entries can't be edited or deleted.`}
+          actions={
+            <ButtonLink href={exportHref} icon={Download} prefetch={false}>
+              Export CSV
+            </ButtonLink>
+          }
+        />
       </div>
 
-      {entries.length === 0 ? (
-        <p className="text-gray-500">Nothing recorded yet.</p>
-      ) : (
-        <ul className="divide-y rounded border">
-          {entries.map((entry) => (
-            <li key={entry.id} className="space-y-1 p-3">
-              <div className="flex items-baseline justify-between gap-4">
-                <p className="font-medium">{getAuditLabel(entry.action)}</p>
-                <p className="shrink-0 text-xs text-gray-500">
-                  {dateFormat.format(entry.createdAt)}
-                </p>
-              </div>
-              <p className="text-sm text-gray-600">
-                {entry.actor ? entry.actor.name : 'Sakan (automatic)'}
-              </p>
-              {formatDetails(entry.details).length > 0 && (
-                <p className="text-xs text-gray-500">{formatDetails(entry.details).join(' · ')}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <LinkSelect
+          label="Person"
+          value={query.actor}
+          className="w-full sm:w-50"
+          options={[
+            { value: ANY_ACTOR, label: 'Everyone', href: link({ actor: null }) },
+            ...actors.map((actor) => ({
+              value: actor.id,
+              label: actor.name,
+              href: link({ actor: actor.id }),
+            })),
+            { value: SYSTEM_ACTOR, label: SYSTEM_NAME, href: link({ actor: SYSTEM_ACTOR }) },
+          ]}
+        />
+        <FilterChips
+          label="Kind of activity"
+          items={(Object.keys(ACTIVITY_CATEGORIES) as ActivityCategory[]).map((category) => ({
+            href: link({ category: category === 'ALL' ? null : category }),
+            label: ACTIVITY_CATEGORIES[category].label,
+            active: query.category === category,
+          }))}
+        />
+      </div>
 
-      {nextBefore && (
-        <Link
-          href={`/workspaces/${workspaceId}/audit?before=${nextBefore}`}
-          className="inline-block text-sm underline"
-        >
-          Older entries
-        </Link>
+      {rows.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={History}
+            title="Nothing recorded here"
+            body="Try another person or kind of activity."
+          />
+        </Card>
+      ) : (
+        <TableWrap>
+          {groups.map((group, index) => (
+            <section key={group.key} aria-label={group.label}>
+              <header className="flex items-center justify-between border-b border-border bg-surface-2 px-5 py-2.5 text-xs">
+                <span className="font-semibold text-text-2">{group.label}</span>
+                {index === 0 && <span className="text-text-3">Cairo time</span>}
+              </header>
+              <ul>
+                {group.entries.map((row) => (
+                  <ActivityEntryRow key={row.id} row={row} />
+                ))}
+              </ul>
+            </section>
+          ))}
+          <TableFooter>
+            <span>
+              Showing {pluralize(rows.length, 'entry', 'entries')}
+              {oldest && ` from ${formatCairoDate(oldest.createdAt)}`}
+            </span>
+            {nextBefore && (
+              <ButtonLink
+                href={withParams(basePath, search, { before: nextBefore })}
+                size="sm"
+                icon={ChevronDown}
+              >
+                Older entries
+              </ButtonLink>
+            )}
+          </TableFooter>
+        </TableWrap>
       )}
-    </main>
+    </>
   );
 }

@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '@/server/db';
-import { AUDIT_PAGE_SIZE, listAuditLog, recordAudit } from '@/server/services/audit';
+import {
+  AUDIT_PAGE_SIZE,
+  listAuditActors,
+  listAuditForExport,
+  listAuditLog,
+  recordAudit,
+} from '@/server/services/audit';
 import { getAuditLabel } from '@/lib/audit';
 import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
@@ -113,5 +119,34 @@ describe('getAuditLabel', () => {
   it('reads the action in plain words and falls back to the raw name', () => {
     expect(getAuditLabel('payment.recorded')).toBe('Recorded a payment');
     expect(getAuditLabel('something.new')).toBe('something.new');
+  });
+});
+
+describe('audit filters', () => {
+  it('filters by person, automatic entries and kind of action', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    await recordAudit({ workspaceId: workspace.id, actorId: admin.id, action: 'payment.recorded' });
+    await recordAudit({ workspaceId: workspace.id, actorId: admin.id, action: 'poll.closed' });
+    await recordAudit({
+      workspaceId: workspace.id,
+      actorId: null,
+      action: 'fees.charges_generated',
+    });
+
+    const byAdmin = await listAuditLog(workspace.id, { actor: admin.id });
+    const automatic = await listAuditLog(workspace.id, { actor: 'system' });
+    const polls = await listAuditLog(workspace.id, { actionPrefixes: ['poll.'] });
+    const exported = await listAuditForExport(workspace.id, {
+      actionPrefixes: ['payment.', 'fees.'],
+    });
+
+    expect(byAdmin.entries).toHaveLength(2);
+    expect(automatic.entries.map((entry) => entry.action)).toEqual(['fees.charges_generated']);
+    expect(polls.entries.map((entry) => entry.action)).toEqual(['poll.closed']);
+    expect(exported.map((entry) => entry.action).sort()).toEqual([
+      'fees.charges_generated',
+      'payment.recorded',
+    ]);
+    expect(await listAuditActors(workspace.id)).toEqual([{ id: admin.id, name: admin.name }]);
   });
 });

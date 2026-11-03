@@ -161,7 +161,7 @@ export default async function AnnouncementsPage({
         </div>
 
         {canManage && (
-          <div className="w-full flex-[1_1_340px] md:max-w-[400px]">
+          <div className="w-full flex-[1_1_340px] md:max-w-100">
             <NewAnnouncementCard
               workspaceId={workspaceId}
               placeName={placeName}

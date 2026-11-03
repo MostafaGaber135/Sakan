@@ -35,7 +35,7 @@ function ToastItem({ toast, dismiss }: { toast: ToastMessage; dismiss: (id: numb
   return (
     <div
       role={toast.tone === 'danger' ? 'alert' : 'status'}
-      className="flex w-[380px] max-w-full items-start gap-3 rounded-md border border-border bg-surface px-3.5 py-3 shadow-2"
+      className="flex w-95 max-w-full items-start gap-3 rounded-md border border-border bg-surface px-3.5 py-3 shadow-2"
     >
       <Icon
         size={18}

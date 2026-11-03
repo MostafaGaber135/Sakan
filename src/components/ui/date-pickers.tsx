@@ -316,14 +316,14 @@ export function MonthPicker({ value, current, name, onSelect, ...look }: MonthPi
         look={look}
         open={open}
         onClick={() => setOpen(!open)}
-        className="w-auto min-w-[200px]"
+        className="w-auto min-w-50"
       >
         <span className="flex-1">{formatPeriod(selected)}</span>
         <span className="font-mono text-[12.5px] text-text-3">{selected}</span>
       </TriggerButton>
       {name && <input type="hidden" name={name} value={selected} />}
       {open && (
-        <div role="dialog" aria-label="Choose a month" className={cx(POPOVER_CLASSES, 'w-[240px]')}>
+        <div role="dialog" aria-label="Choose a month" className={cx(POPOVER_CLASSES, 'w-60')}>
           <MonthNav
             label={year}
             onPrevious={() => setYear(year - 1)}

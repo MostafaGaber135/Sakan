@@ -21,7 +21,7 @@ export function ProfileMenu({ user }: { user: ShellUser }) {
   return (
     <Menu
       align="end"
-      className="w-[280px]"
+      className="w-70"
       trigger={(triggerProps) => (
         <button type="button" aria-label="Account menu" {...triggerProps} className="rounded-full">
           <Avatar name={user.name} src={user.avatarUrl} />

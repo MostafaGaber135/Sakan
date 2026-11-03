@@ -133,7 +133,7 @@ export default async function MembersPage({
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <form action={basePath} className="w-full sm:w-[280px]">
+            <form action={basePath} className="w-full sm:w-70">
               {query.role !== 'ALL' && <input type="hidden" name="role" value={query.role} />}
               <SearchInput
                 name="q"

@@ -141,7 +141,7 @@ export default async function StatementPage({
         <LinkSelect
           label="Date range"
           value={query.range}
-          className="w-[200px]"
+          className="w-50"
           options={STATEMENT_RANGES.map((range) => ({
             value: range,
             label: RANGE_LABELS[range],
