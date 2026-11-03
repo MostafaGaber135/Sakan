@@ -23,7 +23,6 @@ type SplitExpense = {
   splitMethod: SplitMethod;
 };
 
-// Splits always walk units in this order, so the largest-remainder tie-break is repeatable.
 const SPLIT_ORDER = [{ building: { createdAt: 'asc' as const } }, { number: 'asc' as const }];
 const SPLIT_FIELDS = { id: true, number: true, areaSqm: true, occupants: true } as const;
 
@@ -147,7 +146,6 @@ export async function getFundBalance(workspaceId: string) {
   return { collectedPiasters, spentPiasters, balancePiasters: collectedPiasters - spentPiasters };
 }
 
-// Today's units in split order, to explain or preview how a bill is divided.
 export async function listSplitUnits(workspaceId: string) {
   return prisma.unit.findMany({
     where: { workspaceId },

@@ -16,7 +16,6 @@ function entry(
   };
 }
 
-// Oldest first, with the running balance the service adds.
 function withBalances(entries: ReturnType<typeof entry>[]) {
   let balance = 0;
   return entries.map((item) => {

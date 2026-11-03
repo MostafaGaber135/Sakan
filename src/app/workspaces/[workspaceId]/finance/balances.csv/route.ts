@@ -12,7 +12,6 @@ type RouteContext = { params: Promise<{ workspaceId: string }> };
 
 const HEADER = ['Unit', 'Building', 'Representative', 'Last payment', 'Status', 'Balance (EGP)'];
 
-/** "-2,062.50" → "-2062.50": a plain number spreadsheets can sum. */
 function plainAmount(piasters: number) {
   return formatAmount(piasters).replace(/,/g, '');
 }

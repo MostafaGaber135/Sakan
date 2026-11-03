@@ -151,12 +151,10 @@ async function assertUnitInWorkspace(workspaceId: string, unitId: string) {
 
 type ResidentSummary = { userId: string; name: string; type: string; isRepresentative: boolean };
 
-// The resident who speaks for the unit: its representative, else whoever moved in first.
 function pickRepresentative(residents: ResidentSummary[]) {
   return residents.find((resident) => resident.isRepresentative) ?? residents[0] ?? null;
 }
 
-// Every unit with its balance, current residents and last payment, in three queries.
 export async function listUnitBalanceDetails(workspaceId: string) {
   const [units, sums, lastPayments] = await Promise.all([
     prisma.unit.findMany({
@@ -213,7 +211,6 @@ export async function listUnitBalanceDetails(workspaceId: string) {
   });
 }
 
-// Payments are stored negative; the total collected is returned as a positive amount.
 export async function getCollectedInPeriod(workspaceId: string, period: string) {
   const { start, end } = periodRange(period);
   const result = await prisma.ledgerEntry.aggregate({

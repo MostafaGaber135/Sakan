@@ -19,7 +19,6 @@ type FieldProps = {
   children: ReactElement<ControlProps>;
 };
 
-// Wires the label, helper and error to the control; the error replaces the helper.
 export function Field({ label, helper, error, optional, aside, className, children }: FieldProps) {
   const generatedId = useId();
   const id = children.props.id ?? generatedId;

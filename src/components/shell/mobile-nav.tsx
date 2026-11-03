@@ -23,7 +23,6 @@ type MobileNavProps = {
 const TAB_CLASSES =
   'flex min-h-11 flex-col items-center justify-center gap-[3px] text-2xs font-medium no-underline';
 
-// Five bottom slots; "More" opens every other destination as a sheet.
 export function MobileNav({ tabs, moreGroups, allItems, user }: MobileNavProps) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);

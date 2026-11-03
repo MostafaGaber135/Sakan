@@ -18,7 +18,6 @@ export function useMembersFeedback() {
   return useContext(FeedbackContext);
 }
 
-// Row actions report failures here so the page can show them at the top, next to the list.
 export function MembersFeedbackProvider({ children }: { children: ReactNode }) {
   const [failure, setFailure] = useState<Failure | null>(null);
   return (

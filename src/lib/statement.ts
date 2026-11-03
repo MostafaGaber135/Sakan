@@ -1,5 +1,3 @@
-// Shapes a unit's ledger into the statement view: a date range, a charges/payments filter,
-// the opening balance before the range and the totals inside it. Entries arrive oldest first.
 import { periodOf, periodRange, shiftPeriod } from '@/lib/money';
 import { firstParam, oneOf, type SearchParams } from '@/lib/search-params';
 
@@ -38,7 +36,6 @@ export function parseStatementQuery(params: SearchParams) {
   };
 }
 
-/** The first day of the oldest month in the range; "last 3 months" in October starts on 1 Aug. */
 export function rangeStart(range: StatementRange, now: Date) {
   const months = RANGE_MONTHS[range];
   if (months === null) {
@@ -47,7 +44,6 @@ export function rangeStart(range: StatementRange, now: Date) {
   return periodRange(shiftPeriod(periodOf(now), -(months - 1))).start;
 }
 
-/** The next wider range, for "Older entries"; null once everything is shown. */
 export function widerRange(range: StatementRange): StatementRange | null {
   const index = STATEMENT_RANGES.indexOf(range);
   return STATEMENT_RANGES[index + 1] ?? null;

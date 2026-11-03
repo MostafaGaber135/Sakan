@@ -19,8 +19,6 @@ type ConfirmDialogProps = {
   formAction: (formData: FormData) => void;
 };
 
-// Names the object and the consequence; Cancel is the default focus, and the destructive
-// button stays disabled until the typed confirmation matches.
 export function ConfirmDialog({
   open,
   onClose,

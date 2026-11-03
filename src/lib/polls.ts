@@ -40,8 +40,6 @@ export function tallyPoll(
 
 export type MyVoteStatus = 'needed' | 'voted' | null;
 
-// For a representative: "needed" while any of their units has not voted in an open poll,
-// "voted" once all of them have. Everyone else has no status.
 export function myVoteStatus(
   isOpen: boolean,
   representedUnitIds: string[],

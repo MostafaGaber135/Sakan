@@ -167,7 +167,6 @@ export function UnitsTable({
   );
 }
 
-// Below md the table becomes a list of rows that open the unit.
 export function UnitsList({
   rows,
   showBalances,

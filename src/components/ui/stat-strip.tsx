@@ -15,7 +15,6 @@ const COLUMNS: Record<number, string> = {
   4: 'sm:grid-cols-2 lg:grid-cols-4',
 };
 
-// Stats sit in one bordered strip, not a row of separate cards.
 export function StatStrip({ items, loading = false }: { items: StatItem[]; loading?: boolean }) {
   return (
     <dl

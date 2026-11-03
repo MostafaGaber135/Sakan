@@ -27,7 +27,6 @@ const ROLE_HELP: Record<MemberRole, string> = {
 
 const INITIAL_STATE: FormState = {};
 
-// Open while the URL has ?dialog=invite, so any link can open it and Back closes it.
 export function InviteMemberDialog({ workspaceId }: { workspaceId: string }) {
   const { open, close } = useUrlDialog(INVITE_DIALOG);
   const [role, setRole] = useState<MemberRole>('RESIDENT');

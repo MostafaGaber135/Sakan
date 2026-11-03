@@ -8,7 +8,6 @@ type MobileHeaderProps = {
   action?: ReactNode;
 };
 
-// The 56px bar each mobile screen starts with: optional back arrow, title, one action.
 export function MobileHeader({ title, backHref, action }: MobileHeaderProps) {
   return (
     <header className="sticky top-0 z-20 -mx-4 -mt-4 mb-0 flex min-h-14 items-center gap-1 border-b border-border bg-surface ps-2 pe-3 md:hidden">

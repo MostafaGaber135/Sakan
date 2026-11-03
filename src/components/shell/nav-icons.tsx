@@ -29,5 +29,4 @@ export const NAV_ICONS: Record<NavKey, LucideIcon> = {
   account: User,
 };
 
-// Icons that point a direction and must mirror in right-to-left layouts.
 export const DIRECTIONAL_NAV_KEYS: ReadonlySet<NavKey> = new Set(['announcements']);

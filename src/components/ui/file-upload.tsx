@@ -29,7 +29,6 @@ async function readHeader(file: File) {
   return new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer());
 }
 
-// Checks the real file type in the browser before upload; the server checks it again.
 export function FileUpload({
   name,
   id,

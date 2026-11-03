@@ -112,7 +112,6 @@ export function StatementTable({
   );
 }
 
-// Below md: one row per entry with the signed amount and the running balance.
 export function StatementList({ rows }: { rows: StatementRow[] }) {
   return (
     <ul className="-mx-4 border-y border-border bg-surface md:hidden">

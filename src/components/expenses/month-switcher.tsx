@@ -9,7 +9,6 @@ import { useHrefWith } from '@/components/ui/use-href-with';
 
 const PERIOD_PARAM = 'period';
 
-// Previous and next month around a month picker; the period lives in the URL.
 export function MonthSwitcher({ period, current }: { period: string; current: string }) {
   const router = useRouter();
   const hrefWith = useHrefWith();

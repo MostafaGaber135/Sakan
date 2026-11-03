@@ -8,7 +8,6 @@ type CategoryCardProps = {
   rows: { category: ExpenseCategory; totalPiasters: number }[];
 };
 
-// Largest first; categories with nothing spent stay listed, without a bar, so the list never jumps.
 export function CategoryCard({ rows }: CategoryCardProps) {
   const largest = rows[0]?.totalPiasters ?? 0;
 

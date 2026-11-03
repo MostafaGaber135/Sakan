@@ -1,5 +1,3 @@
-// The words shown for stored enum values, in one place so every screen says the same thing.
-// Look values up by their database key, e.g. `EXPENSE_CATEGORY_LABELS.ELECTRICITY`.
 import type {
   ExpenseCategory,
   MaintenancePriority,

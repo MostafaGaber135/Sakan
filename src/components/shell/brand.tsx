@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { HOME_PATH } from '@/lib/paths';
 import { shortPlaceName } from '@/lib/text';
 
-// The Sakan mark: an arch on the accent square.
 export function BrandMark() {
   return (
     <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-sm bg-accent">
@@ -25,7 +24,6 @@ export function Brand() {
 
 const MAX_MARK_LETTERS = 3;
 
-/** "Nile Tower, Zamalek" → "NT"; "Block 14, Madinaty" → "B14". */
 export function workspaceInitials(name: string) {
   return shortPlaceName(name)
     .split(/\s+/)

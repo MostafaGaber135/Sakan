@@ -7,7 +7,6 @@ import { Topbar } from './topbar';
 
 type WorkspaceShell = Awaited<ReturnType<typeof loadWorkspaceShell>>;
 
-// Desktop: 56px top bar, 240px sidebar, content padded 40px. Mobile: bottom nav with five slots.
 export function AppShell({ shell, children }: { shell: WorkspaceShell; children: ReactNode }) {
   const groups = sidebarGroups(shell.nav);
   const items = groups.flatMap((group) => group.items);

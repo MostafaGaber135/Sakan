@@ -1,5 +1,3 @@
-// Gathers what each role's dashboard shows: money for admins and treasurers, the unit and
-// pending votes for residents, assigned work for staff. The dashboard page picks one loader.
 import 'server-only';
 import { listAnnouncements } from '@/server/services/announcement';
 import { getExpenseSummary, getFundBalance } from '@/server/services/expense';

@@ -8,8 +8,6 @@ type EmptyStateProps = {
   action?: ReactNode;
 };
 
-// Says what will appear and offers the one action that makes it appear; pass no action
-// for roles that can't act.
 export function EmptyState({ icon: Icon, title, body, action }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center gap-1.5 px-6 py-12 text-center">

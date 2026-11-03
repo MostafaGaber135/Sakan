@@ -17,7 +17,6 @@ type InvitationActionsProps = {
 
 const COPIED_RESET_MS = 2000;
 
-// Live invitations can be copied, resent or revoked; expired ones can be sent again or deleted.
 export function InvitationActions({
   workspaceId,
   invitationId,

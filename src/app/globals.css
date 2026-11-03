@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 
-/* Dark styles key off data-theme on <html>, which the root layout sets from the theme cookie. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 :root {

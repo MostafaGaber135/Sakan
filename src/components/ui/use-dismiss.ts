@@ -2,7 +2,6 @@
 
 import { useEffect, type RefObject } from 'react';
 
-// Closes a floating panel on Escape or on a pointer press outside `rootRef`.
 export function useDismiss(
   open: boolean,
   close: () => void,

@@ -174,7 +174,6 @@ type DatePickerProps = TriggerLook & {
   placeholder?: string;
 };
 
-/** Posts "YYYY-MM-DD". Pass `today` from `cairoToday()` on the server. */
 export function DatePicker({
   name,
   today,
@@ -225,7 +224,6 @@ const DEFAULT_STEP_MINUTES = 30;
 const ISO_DATE_LENGTH = 'YYYY-MM-DD'.length;
 const ISO_DATE_TIME_LENGTH = 'YYYY-MM-DDTHH:mm'.length;
 
-/** Posts Cairo wall-clock time as "YYYY-MM-DDTHH:mm". */
 export function DateTimePicker({
   name,
   today,
@@ -300,7 +298,6 @@ type MonthPickerProps = TriggerLook & {
   onSelect?: (period: string) => void;
 };
 
-/** Picks a billing period "YYYY-MM"; the current month is outlined, the chosen one filled. */
 export function MonthPicker({ value, current, name, onSelect, ...look }: MonthPickerProps) {
   const { open, setOpen, close, rootRef } = usePopover();
   const [selected, setSelected] = useState(value);

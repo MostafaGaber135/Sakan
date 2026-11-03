@@ -1,5 +1,3 @@
-// Reads list filters from a page's URL search params and builds links that change one of them.
-// Filters live in the URL so a refresh, a shared link or the back button keeps them.
 export type SearchParams = Record<string, string | string[] | undefined>;
 
 export type SortDirection = 'asc' | 'desc';
@@ -17,7 +15,6 @@ export function oneOf<Value extends string>(
   return allowed.find((option) => option === value) ?? fallback;
 }
 
-/** The current URL with some params set (or removed when the value is null or empty). */
 export function withParams(
   pathname: string,
   current: SearchParams,
@@ -41,7 +38,6 @@ export function withParams(
   return query ? `${pathname}?${query}` : pathname;
 }
 
-/** Clicking the sorted column flips it; clicking another column sorts it ascending. */
 export function nextSort<Column extends string>(
   column: Column,
   current: { sort: Column; direction: SortDirection },

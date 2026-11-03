@@ -1,5 +1,3 @@
-// Sorting and totalling the units table, driven by the page's URL.
-// Pure functions over rows the units page has already loaded.
 import { firstParam, oneOf, type SearchParams, type SortDirection } from '@/lib/search-params';
 
 const UNIT_SORTS = ['unit', 'area', 'balance'] as const;
@@ -46,7 +44,6 @@ export function sortUnits<Unit extends SortableUnit>(
   });
 }
 
-/** Totals for the table footer; only positive balances count as owed. */
 export function unitTotals(units: SortableUnit[]) {
   return units.reduce(
     (totals, unit) => ({

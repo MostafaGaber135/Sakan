@@ -18,7 +18,6 @@ type RoleSelectProps = {
 
 const INITIAL_STATE: FormState = {};
 
-// Saves as soon as a new role is picked; a refused change snaps back and is reported above the list.
 export function RoleSelect({ workspaceId, memberId, memberName, role }: RoleSelectProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const selectRef = useRef<HTMLSelectElement>(null);

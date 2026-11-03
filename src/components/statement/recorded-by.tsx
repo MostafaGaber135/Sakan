@@ -7,7 +7,6 @@ type RecordedByProps = {
   deletedName: string;
 };
 
-// Cron entries have no author and show the Sakan mark; anonymised accounts show "Deleted user".
 export function RecordedBy({ user, deletedName }: RecordedByProps) {
   if (!user) {
     return (

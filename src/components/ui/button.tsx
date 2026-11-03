@@ -24,7 +24,6 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-surface text-danger-text hover:bg-danger-subtle',
 };
 
-// Mobile (below sm) keeps every touch target at 44px, as the boards require.
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   xs: 'h-7 gap-1.5 px-2 text-sm',
   sm: 'h-9 gap-1.5 px-2.5 text-base sm:h-8 sm:text-sm',
@@ -49,7 +48,6 @@ export function buttonClasses({
 }: ButtonLook) {
   return cx(
     'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm border border-transparent font-medium whitespace-nowrap no-underline transition-[background-color,border-color,color,box-shadow] duration-100',
-    // A loading button is disabled too, but keeps its full colour like the boards show.
     '[&:disabled:not([aria-busy])]:cursor-not-allowed [&:disabled:not([aria-busy])]:opacity-45 disabled:shadow-none aria-busy:cursor-progress',
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],

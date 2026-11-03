@@ -1,4 +1,3 @@
-// Validates the add-resident form, including the optional move-in date.
 // Parse it with `parseFormData(addResidentSchema, formData)` in the action.
 import { z } from 'zod';
 
@@ -13,7 +12,6 @@ export const addResidentSchema = z.object({
     .transform((value) => value || undefined),
 });
 
-// The move-in date is optional: without it the residency starts today.
 export type AddResidentInput = Omit<z.infer<typeof addResidentSchema>, 'movedIn'> & {
   movedIn?: string;
 };

@@ -64,7 +64,6 @@ const OTHER_SIGNATURES: { name: string; signature: readonly number[]; offset?: n
   { name: 'a HEIC photo', signature: [0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63], offset: 4 },
 ];
 
-// Names what a rejected file really is, so the error can say "We detected a ZIP archive".
 export function describeRejectedFile(bytes: Uint8Array) {
   const match = OTHER_SIGNATURES.find(({ signature, offset }) =>
     hasSignature(bytes, signature, offset),

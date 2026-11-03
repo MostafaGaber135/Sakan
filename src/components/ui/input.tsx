@@ -80,7 +80,6 @@ type InputGroupProps = ComponentProps<'input'> &
     suffix?: ReactNode;
   };
 
-// An input with fixed text before or after it, such as "EGP" or "m²".
 export function InputGroup({ prefix, suffix, invalid, className, ...props }: InputGroupProps) {
   return (
     <span

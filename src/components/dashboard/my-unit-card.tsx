@@ -12,7 +12,6 @@ type MyUnitCardProps = {
   statementHref: string;
 };
 
-// Colour never carries the meaning alone: "owed", "credit" or "Paid up" always sits beside it.
 function balanceNote(balance: number, currentMonth: string) {
   if (balance > 0) {
     return { text: `owed · includes ${currentMonth}`, className: 'text-danger-text' };

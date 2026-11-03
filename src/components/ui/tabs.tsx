@@ -16,7 +16,6 @@ function Count({ value }: { value?: number }) {
   return <span className="text-xs font-medium text-text-3 tabular-nums">{value}</span>;
 }
 
-// Tabs switch between views of one object.
 export function Tabs({ items, label }: { items: NavOption[]; label: string }) {
   return (
     <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b border-border">
@@ -45,7 +44,6 @@ const SEGMENT_CLASSES =
 
 const ACTIVE_SEGMENT_CLASSES = 'bg-surface text-text shadow-1';
 
-// Segmented controls switch a mode of one list.
 export function SegmentedControl({ items, label }: { items: NavOption[]; label: string }) {
   return (
     <nav
@@ -81,7 +79,6 @@ type SegmentedChoicesProps<Value extends string> = {
   block?: boolean;
 };
 
-// The same look as a form field: a radio group that posts its value.
 export function SegmentedChoices<Value extends string>({
   name,
   label,
@@ -122,7 +119,6 @@ export function SegmentedChoices<Value extends string>({
   );
 }
 
-// Chips filter a list and show counts.
 export function FilterChips({ items, label }: { items: NavOption[]; label: string }) {
   return (
     <nav aria-label={label} className="flex flex-wrap gap-2">

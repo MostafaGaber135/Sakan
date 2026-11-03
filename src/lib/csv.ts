@@ -1,5 +1,3 @@
-// Builds CSV files that open safely in spreadsheet apps: quotes where needed, and no cell
-// that a spreadsheet would run as a formula. Use `toCsv(header, rows)` in export routes.
 const FORMULA_START = /^[=+\-@\t\r]/;
 const NEEDS_QUOTES = /[",\r\n]/;
 

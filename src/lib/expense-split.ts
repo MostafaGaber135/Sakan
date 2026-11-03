@@ -1,6 +1,3 @@
-// How a shared bill is divided between units: the weight of each unit per split method, the
-// shares themselves, and a check that explains a stored share. The server and the live preview
-// both call these, so the preview always matches the ledger.
 import type { SplitMethod } from '@/generated/prisma/client';
 import { splitAmount } from '@/lib/money';
 
@@ -17,7 +14,6 @@ export function splitWeight(method: SplitMethod, unit: SplittableUnit) {
   }
 }
 
-/** Each unit's share in piasters, in the units' order; null when nothing can carry the bill. */
 export function splitShares(amountPiasters: number, method: SplitMethod, units: SplittableUnit[]) {
   const weights = units.map((unit) => splitWeight(method, unit));
   if (units.length === 0 || amountPiasters <= 0 || weights.every((weight) => weight === 0)) {
@@ -26,10 +22,6 @@ export function splitShares(amountPiasters: number, method: SplitMethod, units: 
   return splitAmount(amountPiasters, weights);
 }
 
-/**
- * Why a unit was charged what it was: its weight out of the total, but only when splitting the
- * bill again with today's units gives the same share, so a changed unit never shows a wrong basis.
- */
 export function explainShare(
   bill: { amountPiasters: number; splitMethod: SplitMethod },
   units: SplittableUnit[],

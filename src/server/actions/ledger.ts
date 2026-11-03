@@ -132,7 +132,6 @@ export async function recordPaymentAction(
 
 type ReceiptRead = { ok: true; bytes: Uint8Array | null } | { ok: false; state: FormState };
 
-// The receipt is checked before the payment is written, so a bad file never leaves a half-done payment.
 async function readReceipt(formData: FormData, userId: string): Promise<ReceiptRead> {
   const bytes = await readUploadedBytes(formData, RECEIPT_FIELD);
   if (!bytes || bytes.byteLength === 0) {

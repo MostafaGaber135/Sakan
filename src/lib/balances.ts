@@ -1,5 +1,3 @@
-// Names a unit balance: above zero the unit owes, below zero it has credit, zero is paid up.
-// Every screen and export uses these words, so the meaning never depends on colour alone.
 import { firstParam, oneOf, type SearchParams } from '@/lib/search-params';
 
 export type BalanceStatus = 'owes' | 'paid' | 'credit';
@@ -51,7 +49,6 @@ export function countByStatus(rows: BalanceRow[]) {
   return counts;
 }
 
-/** Owed and credit totals, both positive, and the net still owed. */
 export function balanceTotals(rows: BalanceRow[]) {
   const owed = rows.reduce((sum, row) => sum + Math.max(0, row.balance), 0);
   const credit = rows.reduce((sum, row) => sum + Math.max(0, -row.balance), 0);

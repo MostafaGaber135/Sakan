@@ -43,7 +43,6 @@ export function CardFooter({ className, ...props }: ComponentProps<'footer'>) {
   );
 }
 
-// A row inside a card list: 56px tall, divided by a border.
 export function ListRow({ className, ...props }: ComponentProps<'li'>) {
   return (
     <li

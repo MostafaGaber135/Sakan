@@ -14,7 +14,6 @@ export function usePageFeedback() {
   return useContext(FeedbackContext);
 }
 
-// Lets a form deep in the page report a result that the page shows at the top, as the boards do.
 export function PageFeedbackProvider({ children }: { children: ReactNode }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   return (

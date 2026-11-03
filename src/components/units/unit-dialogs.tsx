@@ -85,7 +85,6 @@ type UnitDialogProps = {
   unit?: UnitValues & { id: string };
 };
 
-// One form for adding and editing a unit; editing keeps every current value.
 export function UnitDialog({ workspaceId, buildings, unit }: UnitDialogProps) {
   const editing = unit !== undefined;
   const { open, close } = useUrlDialog(editing ? EDIT_UNIT_DIALOG : ADD_UNIT_DIALOG);

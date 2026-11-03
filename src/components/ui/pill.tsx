@@ -46,7 +46,6 @@ export function Pill({
   );
 }
 
-// The small "REPRESENTATIVE" style tag next to a resident.
 export function Badge({ icon: Icon, children }: { icon?: LucideIcon; children: ReactNode }) {
   return (
     <span className="inline-flex h-5 items-center gap-1 rounded-[4px] bg-accent-subtle px-1.5 text-2xs font-semibold tracking-[0.02em] text-accent-text uppercase">

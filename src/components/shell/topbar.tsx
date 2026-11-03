@@ -14,7 +14,6 @@ type TopbarProps = {
   end?: ReactNode;
 };
 
-// Desktop top bar: brand, workspace switcher, search and the account menu.
 export function Topbar({ user, workspace, workspaces = [], start, end }: TopbarProps) {
   return (
     <header className="sticky top-0 z-20 hidden h-14 items-center gap-3 border-b border-border bg-surface ps-4 pe-5 md:flex">

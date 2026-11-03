@@ -1,5 +1,3 @@
-// Loads one unit's statement page: the access check, the ledger, the residents and what
-// is needed to explain each charge. Admins, treasurers and the unit's current residents only.
 import 'server-only';
 import { notFound } from 'next/navigation';
 import type { MemberRole } from '@/generated/prisma/client';

@@ -214,7 +214,6 @@ export async function createMaintenanceComment(
   });
 }
 
-// Requests still waiting for work: open (assigned or not) and in progress.
 const ACTIVE_STATUSES: MaintenanceStatus[] = ['OPEN', 'IN_PROGRESS'];
 
 export async function countActiveRequests(

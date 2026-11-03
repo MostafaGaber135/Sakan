@@ -10,7 +10,6 @@ type LinkSelectProps = {
   className?: string;
 };
 
-// A select whose options are links: picking one navigates, so the choice lives in the URL.
 export function LinkSelect({ label, value, options, className }: LinkSelectProps) {
   const router = useRouter();
   return (

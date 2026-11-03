@@ -33,7 +33,6 @@ type AvatarProps = {
   className?: string;
 };
 
-// Photo when uploaded, otherwise initials; cron actions and deleted accounts get their own look.
 export function Avatar({ name, src, size = 'md', kind = 'user', className }: AvatarProps) {
   const base = cx(
     'inline-grid shrink-0 place-items-center overflow-hidden rounded-full leading-none font-semibold tracking-[0.02em]',

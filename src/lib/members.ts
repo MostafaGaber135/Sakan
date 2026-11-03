@@ -1,5 +1,3 @@
-// Searching, filtering, sorting and paging the member list, driven by the page's URL.
-// Pure functions: the members page loads everyone once and shapes the list with these.
 import type { MemberRole } from '@/generated/prisma/client';
 import { MEMBER_ROLES } from '@/lib/permissions';
 import { firstParam, oneOf, type SearchParams, type SortDirection } from '@/lib/search-params';
@@ -64,7 +62,6 @@ function compareMembers(a: ListedMember, b: ListedMember, sort: MemberSort) {
   return a.name.localeCompare(b.name);
 }
 
-/** Filters and sorts, then keeps the first page unless "show all" is on. */
 export function shapeMemberList<Member extends ListedMember>(
   members: Member[],
   query: MemberListQuery,

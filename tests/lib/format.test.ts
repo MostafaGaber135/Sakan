@@ -13,7 +13,6 @@ import {
 import { formatAmount, formatEGP, formatPiasters } from '@/lib/money';
 import { parseThemePreference } from '@/lib/theme';
 
-// 17:30 UTC on 31 Oct 2026 is 7:30 PM in Cairo (UTC+2 in winter).
 const EVENING = new Date('2026-10-31T17:30:00Z');
 
 describe('money formatting', () => {

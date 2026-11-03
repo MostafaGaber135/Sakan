@@ -1,5 +1,3 @@
-// Which navigation items each role sees, in which groups, and where each item points.
-// Items a role can't use are left out, never disabled; the pages enforce the same rules.
 import type { MemberRole } from '@/generated/prisma/client';
 import { PROFILE_PATH, unitStatementPath, workspacePath } from '@/lib/paths';
 
@@ -57,7 +55,6 @@ const SIDEBAR_PLAN: Record<MemberRole, GroupPlan[]> = {
   ],
 };
 
-// The five bottom-bar slots on mobile; the fifth is always "More".
 const MOBILE_PLAN: Record<MemberRole, NavKey[]> = {
   ADMIN: ['dashboard', 'units', 'finance', 'maintenance'],
   TREASURER: ['dashboard', 'units', 'finance', 'maintenance'],
@@ -143,7 +140,6 @@ export function mobileTabs(context: NavContext): NavItem[] {
   return toItems(MOBILE_PLAN[context.role], context);
 }
 
-// Everything in the sidebar that is not already a bottom-bar slot, for the "More" sheet.
 export function moreGroups(context: NavContext): NavGroup[] {
   const inTabs = new Set(MOBILE_PLAN[context.role]);
   return sidebarGroups(context)
@@ -151,7 +147,6 @@ export function moreGroups(context: NavContext): NavGroup[] {
     .filter((group) => group.items.length > 0);
 }
 
-/** The item a path belongs to: the longest matching href wins, the dashboard only matches exactly. */
 export function activeNavKey(pathname: string, items: NavItem[]): NavKey | null {
   const matches = items.filter((item) =>
     item.key === 'dashboard' ? pathname === item.href : pathname.startsWith(item.href),

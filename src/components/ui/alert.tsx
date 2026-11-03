@@ -36,7 +36,6 @@ type AlertProps = {
   className?: string;
 };
 
-// Inline message that sits next to its cause; errors get role=alert so they are announced.
 export function Alert({ tone, title, body, action, icon, className }: AlertProps) {
   const { icon: DefaultIcon, box, iconColor } = TONES[tone];
   const Icon = icon ?? DefaultIcon;

@@ -72,7 +72,6 @@ export function Switch({ label, description, className, ...props }: ChoiceProps)
   );
 }
 
-// A radio drawn as a selectable card, with room for a consequence line.
 export function RadioCard({ label, description, className, ...props }: ChoiceProps) {
   return (
     <label

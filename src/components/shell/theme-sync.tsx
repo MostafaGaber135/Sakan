@@ -5,7 +5,6 @@ import type { ThemePreference } from '@/lib/theme';
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-// Keeps <html data-theme> in step with the saved preference, and with the OS while it is "system".
 export function ThemeSync({ preference }: { preference: ThemePreference }) {
   useEffect(() => {
     const media = window.matchMedia(DARK_QUERY);

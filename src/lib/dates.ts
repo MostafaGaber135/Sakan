@@ -52,7 +52,6 @@ export function utcMidnight(isoDate: string) {
   return new Date(`${isoDate}T00:00:00Z`);
 }
 
-/** The calendar day in Cairo at `now`, e.g. for "today" in the date pickers. */
 export function cairoToday(now = new Date()) {
   const [year, month, day] = toCairoLocalInput(now).slice(0, 10).split('-').map(Number);
   return { year, month, day };

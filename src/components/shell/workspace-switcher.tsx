@@ -11,7 +11,6 @@ type WorkspaceSwitcherProps = {
   workspaces: WorkspaceOption[];
 };
 
-// Always shows the building and the user's role in it.
 export function WorkspaceSwitcher({ current, workspaces }: WorkspaceSwitcherProps) {
   return (
     <Menu

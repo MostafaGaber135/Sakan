@@ -1,5 +1,3 @@
-// Loads everything the app shell shows around a page: the user, their workspaces, the
-// navigation for their role and the counts beside it. Workspace layouts call it once per request.
 import 'server-only';
 import { cache } from 'react';
 import type { MemberRole } from '@/generated/prisma/client';

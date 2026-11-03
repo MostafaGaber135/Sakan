@@ -11,7 +11,6 @@ type MoneyProps = {
   className?: string;
 };
 
-// Balances are stored as owed-positive: above zero is owed, below zero is credit.
 function resolveTone(piasters: number, tone: MoneyTone) {
   if (tone !== 'auto') {
     return tone;
@@ -28,7 +27,6 @@ const TONE_CLASSES = {
   credit: 'text-success-text',
 } as const;
 
-// "EGP 3,187.60" with a quieter currency; colour always pairs with a word nearby.
 export function Money({
   piasters,
   tone = 'neutral',

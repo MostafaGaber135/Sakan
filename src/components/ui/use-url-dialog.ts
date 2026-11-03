@@ -5,8 +5,6 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 export const DIALOG_PARAM = 'dialog';
 
-// A dialog that is open while ?dialog=<name> is in the URL: any link can open it,
-// Back closes it, and a refresh keeps it open.
 export function useUrlDialog(name: string, param = DIALOG_PARAM) {
   const router = useRouter();
   const pathname = usePathname();

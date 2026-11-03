@@ -27,7 +27,6 @@ const ROLE_CHIPS = ['ALL', 'ADMIN', 'TREASURER', 'STAFF', 'RESIDENT'] as const;
 
 type Residency = Awaited<ReturnType<typeof listActiveResidents>>[number];
 
-// "A-301 · owner" for every unit a member currently lives in.
 function unitLabelsByUser(residencies: Residency[]) {
   const labels = new Map<string, string[]>();
   for (const residency of residencies) {

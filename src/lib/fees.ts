@@ -1,5 +1,3 @@
-// Previews of monthly fees before anyone saves or charges: what a fee plan adds up to across
-// the units, and which units a period would still charge. Same maths as the ledger service.
 import { calculateMonthlyFee, type FeePlanInput } from '@/lib/money';
 
 type FeeUnit = { id: string; number: string; areaSqm: number };
@@ -19,7 +17,6 @@ export function feePlanPreview(plan: FeePlanInput, units: FeeUnit[]) {
   };
 }
 
-/** Units not yet charged for the period and what charging them would add up to. */
 export function chargePreview(
   plan: FeePlanInput | null,
   units: FeeUnit[],

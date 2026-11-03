@@ -53,7 +53,6 @@ function newInvitationToken() {
   return randomBytes(INVITATION_TOKEN_BYTES).toString('base64url');
 }
 
-// Invitations nobody has accepted yet, expired ones included so an admin can renew or delete them.
 export async function listOpenInvitations(workspaceId: string) {
   return prisma.invitation.findMany({
     where: { workspaceId, acceptedAt: null },
@@ -71,7 +70,6 @@ export async function deleteInvitation(workspaceId: string, invitationId: string
   }
 }
 
-// A fresh token and lifetime: the old link stops working and the new one lasts the full TTL.
 export async function renewInvitation(workspaceId: string, invitationId: string) {
   const result = await prisma.invitation.updateMany({
     where: { id: invitationId, workspaceId, acceptedAt: null },

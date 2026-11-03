@@ -136,7 +136,6 @@ export function MembersTable({
   );
 }
 
-// Below the md breakpoint the table becomes a list: name, unit, and the role as a pill.
 export function MembersList({ rows }: { rows: MemberRow[] }) {
   return (
     <ul className="-mx-4 border-y border-border bg-surface md:hidden">

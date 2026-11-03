@@ -27,7 +27,6 @@ function StepIcon({ state }: { state: TimelineState }) {
   return state === 'cancelled' ? <X {...props} /> : null;
 }
 
-// Shows what happened, where things stand now and the remaining path.
 export function Timeline({ steps }: { steps: TimelineStep[] }) {
   return (
     <ol className="flex flex-col">

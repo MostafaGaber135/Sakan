@@ -108,7 +108,6 @@ const SORT_LOOK = {
   none: { icon: ChevronsUpDown, ariaSort: 'none' },
 } as const;
 
-// A header link that sorts by its column; only the active column shows a direction.
 export function SortHeader({ label, href, direction, align }: SortHeaderProps) {
   const { icon: Icon, ariaSort } = SORT_LOOK[direction ?? 'none'];
 

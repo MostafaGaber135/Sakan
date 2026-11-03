@@ -14,8 +14,6 @@ type ModalProps = {
   showClose?: boolean;
 };
 
-// Native <dialog>: the browser traps focus, closes on Escape and dims the page.
-// Below the sm breakpoint it docks to the bottom as a sheet.
 export function Modal({
   open,
   onClose,

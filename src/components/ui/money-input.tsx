@@ -9,7 +9,6 @@ type MoneyInputProps = Omit<ComponentProps<typeof InputGroup>, 'onChange' | 'val
   onAmountChange?: (amount: string) => void;
 };
 
-// Users may type "1,250.50"; the form posts "1250.50", the plain shape the server parses.
 export function MoneyInput({ name, defaultValue = '', onAmountChange, ...props }: MoneyInputProps) {
   const [display, setDisplay] = useState(defaultValue);
   const plain = display.replace(/,/g, '').trim();

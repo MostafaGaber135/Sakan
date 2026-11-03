@@ -18,7 +18,6 @@ const FILL_CLASSES = {
   warning: 'bg-warning',
 } as const;
 
-// A horizontal share bar; the leading row is drawn in the accent colour.
 export function Bar({ value, total, lead = false, tone, large = false, label }: BarProps) {
   const percent = total > 0 ? Math.min(PERCENT, (value / total) * PERCENT) : 0;
   const fill = FILL_CLASSES[tone ?? (lead ? 'accent' : 'neutral')];
@@ -49,7 +48,6 @@ type ShareRowProps = {
   lead?: boolean;
 };
 
-// "Salaries  47%  14,500.00" with its bar underneath, as on the dashboard and polls.
 export function ShareRow({ label, value, total, amount, share, lead = false }: ShareRowProps) {
   return (
     <div className="flex flex-col gap-2">

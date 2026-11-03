@@ -139,7 +139,6 @@ export async function countOpenPolls(workspaceId: string, now = new Date()) {
   return prisma.poll.count({ where: { workspaceId, closedAt: null, closesAt: { gt: now } } });
 }
 
-// Every poll with its tally and whether the user still has to vote, for lists and the dashboard.
 export async function listPollSummaries(workspaceId: string, userId: string, now = new Date()) {
   const [polls, eligibleUnits, votingUnits] = await Promise.all([
     prisma.poll.findMany({

@@ -14,7 +14,6 @@ type ExpenseCategoriesCardProps = {
   allHref: string;
 };
 
-// Largest first; the leading category is drawn in the accent colour.
 export function ExpenseCategoriesCard({
   title,
   categories,

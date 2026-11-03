@@ -32,7 +32,6 @@ function unitOptionLabel(unit: PayableUnit) {
     : `${unit.number} · paid up`;
 }
 
-// Starts at the unit's full balance; paying more leaves credit for the next charge.
 function suggestedAmount(unit: PayableUnit | undefined) {
   return unit && unit.balance > 0 ? toAmountInput(unit.balance) : '';
 }

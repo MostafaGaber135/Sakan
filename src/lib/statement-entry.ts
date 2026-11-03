@@ -1,5 +1,3 @@
-// The title and the small explanation line of one statement row: what was charged and why.
-// Explanations come from today's fee plan and units, and only appear when they still add up.
 import type { SplitMethod } from '@/generated/prisma/client';
 import { explainShare, type SplittableUnit } from '@/lib/expense-split';
 import { calculateMonthlyFee, formatAmount, formatEGP, type FeePlanInput } from '@/lib/money';

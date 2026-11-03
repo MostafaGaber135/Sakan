@@ -3,8 +3,6 @@
 import { useCallback } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 
-// Builds links to the current page with some search params changed. Client components use it
-// instead of receiving href functions, which cannot cross from the server.
 export function useHrefWith() {
   const pathname = usePathname();
   const searchParams = useSearchParams();

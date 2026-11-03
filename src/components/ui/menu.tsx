@@ -18,7 +18,6 @@ type MenuProps = {
   children: ReactNode;
 };
 
-// A dropdown that closes on Escape, on an outside click and after an item is chosen.
 export function Menu({ trigger, align = 'start', className, children }: MenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);

@@ -13,7 +13,6 @@ const STATUS_TEXT_CLASSES: Record<BalanceStatus, string> = {
   credit: 'text-success-text',
 };
 
-// Owed balances are above zero, credit below; the word always travels with the colour.
 export function BalancePill({ balance }: { balance: number }) {
   const { tone, label } = STATUS_PILLS[balanceStatus(balance)];
   return (

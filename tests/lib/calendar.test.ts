@@ -14,7 +14,6 @@ import { cairoToday } from '@/lib/dates';
 
 describe('monthGrid', () => {
   it('starts on the Saturday on or before the 1st and shows six weeks', () => {
-    // 1 Nov 2026 is a Sunday, so the grid opens on Saturday 31 Oct.
     const grid = monthGrid(2026, 11);
 
     expect(grid).toHaveLength(42);
@@ -24,7 +23,6 @@ describe('monthGrid', () => {
   });
 
   it('starts on the 1st itself when the month begins on a Saturday', () => {
-    // 1 Aug 2026 is a Saturday.
     expect(monthGrid(2026, 8)[0]).toEqual({ year: 2026, month: 8, day: 1, inMonth: true });
   });
 });

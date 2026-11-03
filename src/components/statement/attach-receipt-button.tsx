@@ -12,7 +12,6 @@ import { useActionSuccess } from '@/components/ui/use-action-success';
 
 const INITIAL_STATE: FormState = {};
 
-// For payments recorded without a receipt: attach the photo later.
 export function AttachReceiptButton({
   workspaceId,
   ledgerEntryId,
