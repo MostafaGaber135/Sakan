@@ -1,3 +1,5 @@
+// Validates the new building form.
+// Parse it with `parseFormData(createBuildingSchema, formData)` in the action.
 import { z } from 'zod';
 
 export const createBuildingSchema = z.object({

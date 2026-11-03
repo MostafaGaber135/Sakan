@@ -1,3 +1,5 @@
+// Validates the create and edit unit forms.
+// Parse it with `parseFormData(unitSchema, formData)` in the action.
 import { z } from 'zod';
 
 export const unitSchema = z.object({

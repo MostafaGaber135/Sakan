@@ -1,3 +1,5 @@
+// The monthly cron job that charges every workspace with a fee plan.
+// Safe to run twice: the unique (unit, type, period) entry skips units already charged.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { periodOf } from '@/lib/money';

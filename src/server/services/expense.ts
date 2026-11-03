@@ -1,3 +1,5 @@
+// Records workspace expenses, optionally splitting a bill into unit charges, and sums spending.
+// Shares come from `splitAmount`, so the charges always add up to the bill.
 import 'server-only';
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';

@@ -1,3 +1,5 @@
+// Validates the add-resident form.
+// Parse it with `parseFormData(addResidentSchema, formData)` in the action.
 import { z } from 'zod';
 
 export const addResidentSchema = z.object({

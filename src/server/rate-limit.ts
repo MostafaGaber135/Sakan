@@ -1,3 +1,5 @@
+// A fixed-window rate limiter stored in Postgres, so limits hold across serverless instances.
+// Pass `rateLimitCheck(...)` entries to `checkRateLimits`; the cron job prunes old buckets.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { rateLimitMessage, type RateLimitRule } from '@/lib/rate-limits';

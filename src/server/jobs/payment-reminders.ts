@@ -1,3 +1,5 @@
+// The monthly cron job that emails residents of units that still owe money.
+// Safe to run twice: a unit is reminded at most once per period.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { isUniqueConstraintError } from '@/server/db-errors';

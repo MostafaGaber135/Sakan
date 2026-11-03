@@ -1,3 +1,5 @@
+// Creates, edits, deletes and pins workspace announcements.
+// Every query is scoped by `workspaceId`; at most `MAX_PINNED` announcements stay pinned.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';

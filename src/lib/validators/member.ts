@@ -1,3 +1,5 @@
+// Validates the change-role and remove-member forms.
+// Both forms come from hidden inputs, so a failure is reported as one generic error.
 import { z } from 'zod';
 import { MEMBER_ROLES } from '@/lib/permissions';
 

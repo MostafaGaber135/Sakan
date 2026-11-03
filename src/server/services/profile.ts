@@ -1,3 +1,5 @@
+// The user's own profile: name, avatar, sessions and account deletion.
+// Deleting an account anonymizes the user and keeps every financial record.
 import 'server-only';
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';

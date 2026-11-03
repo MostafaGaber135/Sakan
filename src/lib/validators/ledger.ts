@@ -1,3 +1,5 @@
+// Validates the fee plan, payment and expense forms and turns typed amounts into piasters.
+// The parsed `amount` is already an integer number of piasters.
 import { z } from 'zod';
 import { parseEgpToPiasters } from '@/lib/money';
 

@@ -1,3 +1,5 @@
+// Lists and creates buildings inside a workspace.
+// Building names are unique per workspace.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
