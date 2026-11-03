@@ -38,3 +38,7 @@ export function invitationPath(token: string) {
 export function avatarPath(userId: string, version: number) {
   return `/api/users/${userId}/avatar?v=${version}`;
 }
+
+export function attachmentPath(workspaceId: string, attachmentId: string) {
+  return `${workspacePath(workspaceId)}/attachments/${attachmentId}`;
+}

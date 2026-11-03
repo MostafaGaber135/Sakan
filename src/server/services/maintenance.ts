@@ -4,6 +4,7 @@ import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { can } from '@/lib/permissions';
 import { allowedNextStatuses, isFinalStatus, type MaintenanceStatus } from '@/lib/maintenance';
+import { assignmentNote, defaultStatusNote } from '@/lib/maintenance-detail';
 import type { MaintenanceRequestInput } from '@/lib/validators/maintenance';
 import { isActiveResident } from '@/server/services/resident';
 
@@ -110,18 +111,31 @@ export async function getMaintenanceRequest(
   actor: MaintenanceActor,
   requestId: string,
 ) {
+  const personWithRole = {
+    select: { ...PERSON_SELECT, memberships: { where: { workspaceId }, select: { role: true } } },
+  } as const;
+
   return prisma.maintenanceRequest.findFirst({
     where: { id: requestId, workspaceId, ...visibleToActor(actor) },
     include: {
-      unit: { select: { number: true, building: { select: { name: true } } } },
-      createdBy: { select: { name: true } },
-      assignedTo: { select: { name: true } },
+      unit: { select: { number: true, floor: true, building: { select: { name: true } } } },
+      createdBy: { select: PERSON_SELECT },
+      assignedTo: personWithRole,
       comments: {
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        include: { author: { select: { name: true } } },
+        include: { author: personWithRole },
       },
-      attachments: { orderBy: { createdAt: 'asc' }, select: { id: true } },
+      attachments: {
+        orderBy: { createdAt: 'asc' },
+        select: { id: true, createdAt: true, uploadedBy: { select: { name: true } } },
+      },
     },
+  });
+}
+
+export async function countAssignedRequests(workspaceId: string, userId: string) {
+  return prisma.maintenanceRequest.count({
+    where: { workspaceId, assignedToId: userId, status: { in: ACTIVE_STATUSES } },
   });
 }
 
@@ -156,7 +170,7 @@ export async function assignMaintenanceRequest(
       data: {
         requestId,
         authorId: actor.userId,
-        body: `Assigned to ${assignee.user.name}`,
+        body: assignmentNote(assignee.user.name),
       },
     });
   });
@@ -199,7 +213,7 @@ export async function updateMaintenanceStatus(
       data: {
         requestId,
         authorId: actor.userId,
-        body: note || `Status changed to ${to}`,
+        body: note || defaultStatusNote(to),
         statusTo: to,
       },
     });

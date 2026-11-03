@@ -2,9 +2,14 @@ import type { ReactNode } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, type LucideIcon } from 'lucide-react';
 import { cx } from '@/lib/class-names';
 
-export type AlertTone = 'danger' | 'success' | 'warning' | 'info';
+export type AlertTone = 'danger' | 'success' | 'warning' | 'info' | 'neutral';
 
 const TONES: Record<AlertTone, { icon: LucideIcon; box: string; iconColor: string }> = {
+  neutral: {
+    icon: Info,
+    box: 'bg-surface border-border',
+    iconColor: 'text-text-3',
+  },
   danger: {
     icon: AlertCircle,
     box: 'bg-danger-subtle border-[color-mix(in_srgb,var(--danger)_28%,transparent)]',

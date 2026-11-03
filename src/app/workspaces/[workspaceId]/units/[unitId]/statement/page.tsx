@@ -4,7 +4,7 @@ import { loadUnitStatement } from '@/server/statement';
 import { DELETED_USER_NAME, getAvatarUrl } from '@/server/services/profile';
 import { formatCairoDate } from '@/lib/format';
 import { calculateMonthlyFee, formatEGP } from '@/lib/money';
-import { workspacePath } from '@/lib/paths';
+import { attachmentPath, workspacePath } from '@/lib/paths';
 import { MONTHLY_CHARGES_SCHEDULE, nextMonthlyRun } from '@/lib/schedule';
 import { withParams } from '@/lib/search-params';
 import { describeStatementEntry } from '@/lib/statement-entry';
@@ -31,10 +31,6 @@ import {
   StatementTable,
   type StatementRow,
 } from '@/components/statement/statement-table';
-
-function attachmentPath(workspaceId: string, attachmentId: string) {
-  return `${workspacePath(workspaceId)}/attachments/${attachmentId}`;
-}
 
 export default async function StatementPage({
   params,
