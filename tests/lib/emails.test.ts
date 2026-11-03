@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  announcementEmail,
   changeEmailConfirmationEmail,
   invitationEmail,
   passwordResetEmail,
@@ -66,5 +67,22 @@ describe('changeEmailConfirmationEmail', () => {
 
     expect(email.text).toContain('change the email of your Sakan account to new@test.com Bcc');
     expect(email.text).toContain('https://sakan.app/verify');
+  });
+});
+
+describe('announcementEmail', () => {
+  it('keeps the message as written and keeps header text on one line', () => {
+    const email = announcementEmail({
+      name: 'Laila',
+      workspaceName: 'Nile Tower',
+      authorName: 'Mostafa Gaber',
+      title: 'Water cut\non Tuesday',
+      body: 'Fill your tanks.\nThe pump will be off.',
+      link: 'https://sakan.app/announcements',
+    });
+
+    expect(email.subject).toBe('Nile Tower: Water cut on Tuesday');
+    expect(email.text).toContain('Fill your tanks.\nThe pump will be off.');
+    expect(email.text).toContain('Mostafa Gaber posted an announcement in Nile Tower:');
   });
 });

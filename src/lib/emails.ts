@@ -97,3 +97,26 @@ export function changeEmailConfirmationEmail(input: {
     ].join('\n'),
   };
 }
+
+export function announcementEmail(input: {
+  name: string;
+  workspaceName: string;
+  authorName: string;
+  title: string;
+  body: string;
+  link: string;
+}): EmailContent {
+  const workspace = toSingleLine(input.workspaceName);
+  return {
+    subject: `${workspace}: ${toSingleLine(input.title)}`,
+    text: [
+      `Hi ${toSingleLine(input.name)},`,
+      '',
+      `${toSingleLine(input.authorName)} posted an announcement in ${workspace}:`,
+      '',
+      input.body,
+      '',
+      `See all announcements: ${input.link}`,
+    ].join('\n'),
+  };
+}

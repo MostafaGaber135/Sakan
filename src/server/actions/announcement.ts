@@ -1,9 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
-import { announcementSchema } from '@/lib/validators/announcement';
+import { announcementSchema, newAnnouncementSchema } from '@/lib/validators/announcement';
+import { emailAnnouncement } from '@/server/announcement-emails';
 import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
@@ -19,15 +21,21 @@ export async function createAnnouncementAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const { membership } = await requirePermission(workspaceId, 'announcements:manage');
+  const { user, workspace } = await requirePermission(workspaceId, 'announcements:manage');
 
-  const input = parseFormData(announcementSchema, formData);
+  const input = parseFormData(newAnnouncementSchema, formData);
   if (!input.ok) {
     return input.state;
   }
 
-  await createAnnouncement(workspaceId, membership.userId, input.value);
+  const result = await tryDomainOperation(() =>
+    createAnnouncement(workspaceId, user.id, input.value),
+  );
+  if (!result.ok) {
+    return result.state;
+  }
 
+  after(() => emailAnnouncement(workspace, user, input.value));
   revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Announcement posted.' };
 }
