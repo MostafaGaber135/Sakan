@@ -23,6 +23,12 @@ export const requestPasswordResetSchema = z.object({
   email: z.email('Enter a valid email.'),
 });
 
-export const resetPasswordSchema = z.object({
-  password: newPasswordField,
-});
+export const resetPasswordSchema = z
+  .object({
+    password: newPasswordField,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match.",
+    path: ['confirmPassword'],
+  });

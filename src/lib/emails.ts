@@ -1,17 +1,12 @@
 import { PASSWORD_RESET_TTL_HOURS } from '@/lib/auth-policy';
 import { INVITATION_TTL_DAYS } from '@/lib/invitations';
 import { pluralize, toSingleLine } from '@/lib/text';
+import { ROLE_WITH_ARTICLE } from '@/lib/labels';
+import type { MemberRole } from '@/generated/prisma/client';
 
 type EmailContent = {
   subject: string;
   text: string;
-};
-
-const ROLE_LABELS: Record<string, string> = {
-  ADMIN: 'an admin',
-  TREASURER: 'the treasurer',
-  STAFF: 'a staff member',
-  RESIDENT: 'a resident',
 };
 
 export function invitationEmail(input: {
@@ -21,7 +16,7 @@ export function invitationEmail(input: {
   link: string;
 }): EmailContent {
   const workspace = toSingleLine(input.workspaceName);
-  const role = ROLE_LABELS[input.role] ?? 'a member';
+  const role = ROLE_WITH_ARTICLE[input.role as MemberRole] ?? 'a member';
   return {
     subject: `You are invited to ${workspace} on Sakan`,
     text: [

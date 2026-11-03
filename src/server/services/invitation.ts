@@ -82,7 +82,10 @@ export async function renewInvitation(workspaceId: string, invitationId: string)
 export async function getInvitationByToken(token: string) {
   return prisma.invitation.findUnique({
     where: { token },
-    include: { workspace: { select: { name: true } } },
+    include: {
+      workspace: { select: { name: true, address: true } },
+      invitedBy: { select: { id: true, name: true, avatarPathname: true, updatedAt: true } },
+    },
   });
 }
 

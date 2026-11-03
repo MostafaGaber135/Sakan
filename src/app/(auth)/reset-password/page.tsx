@@ -1,38 +1,40 @@
-import Link from 'next/link';
-import { resetPasswordAction } from '@/server/actions/password';
-import { FormShell } from '@/components/form-shell';
+import { Clock } from 'lucide-react';
+import { PASSWORD_RESET_TTL_HOURS } from '@/lib/auth-policy';
+import { firstParam } from '@/lib/search-params';
+import { pluralize } from '@/lib/text';
+import { ButtonLink } from '@/components/ui/button';
+import { AuthHeading } from '@/components/auth/auth-frame';
+import { ResetPasswordForm } from '@/components/auth/reset-password-form';
 
-type ResetPasswordPageProps = {
-  searchParams: Promise<{ token?: string; error?: string }>;
-};
+export default async function ResetPasswordPage({ searchParams }: PageProps<'/reset-password'>) {
+  const search = await searchParams;
+  const token = firstParam(search, 'token');
 
-export default async function ResetPasswordPage({ searchParams }: ResetPasswordPageProps) {
-  const { token, error } = await searchParams;
-
-  if (!token || error) {
+  if (!token || firstParam(search, 'error')) {
     return (
-      <main className="mx-auto max-w-sm space-y-4 p-8">
-        <h1 className="text-2xl font-bold">Link not valid</h1>
-        <p className="text-sm text-gray-500">This reset link is invalid or has expired.</p>
-        <Link href="/forgot-password" className="text-sm underline">
-          Ask for a new link
-        </Link>
-      </main>
+      <>
+        <AuthHeading
+          icon={Clock}
+          iconTone="warning"
+          title="This link has expired"
+          description={`Reset links work for ${pluralize(PASSWORD_RESET_TTL_HOURS, 'hour')} and only once. Ask for a new one and use the latest email.`}
+        />
+        <div className="flex flex-col gap-2">
+          <ButtonLink href="/forgot-password" variant="primary" size="lg" block>
+            Send a new link
+          </ButtonLink>
+          <ButtonLink href="/sign-in" variant="ghost" block>
+            Back to sign in
+          </ButtonLink>
+        </div>
+      </>
     );
   }
 
   return (
-    <main className="mx-auto max-w-sm space-y-6 p-8">
-      <h1 className="text-2xl font-bold">Choose a new password</h1>
-      <FormShell action={resetPasswordAction.bind(null, token)} submitLabel="Save password">
-        <input
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          placeholder="At least 8 characters"
-          className="block w-full rounded border p-2"
-        />
-      </FormShell>
-    </main>
+    <>
+      <AuthHeading title="Choose a new password" />
+      <ResetPasswordForm token={token} />
+    </>
   );
 }
