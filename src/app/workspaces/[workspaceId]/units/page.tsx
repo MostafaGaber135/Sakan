@@ -1,189 +1,253 @@
-import Link from 'next/link';
+import { Building2, Plus } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
-import { can } from '@/lib/permissions';
 import { listBuildings } from '@/server/services/building';
-import { listUnits } from '@/server/services/unit';
-import { listActiveResidents } from '@/server/services/resident';
+import { listUnitBalanceDetails } from '@/server/services/ledger';
 import { listMembers } from '@/server/services/member';
-import { createBuildingAction } from '@/server/actions/building';
-import { createUnitAction, updateUnitAction } from '@/server/actions/unit';
+import { getUnitResidents } from '@/server/services/resident';
+import { getAvatarUrl } from '@/server/services/profile';
+import { can } from '@/lib/permissions';
+import { cairoToday } from '@/lib/dates';
+import { unitStatementPath, workspacePath } from '@/lib/paths';
+import { nextSort, withParams } from '@/lib/search-params';
+import { parseUnitListQuery, sortUnits, unitTotals } from '@/lib/units';
+import { pluralize } from '@/lib/text';
+import { ButtonLink } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { SegmentedControl, Tabs } from '@/components/ui/tabs';
+import { DIALOG_PARAM } from '@/components/ui/use-url-dialog';
+import { MobileHeader } from '@/components/shell/mobile-header';
+import { INVITE_DIALOG } from '@/components/members/invite-member-dialog';
 import {
-  addResidentAction,
-  endResidencyAction,
-  setRepresentativeAction,
-} from '@/server/actions/resident';
-import { BuildingForm } from '@/components/units/building-form';
-import { UnitForm } from '@/components/units/unit-form';
-import { ResidentForm } from '@/components/units/resident-form';
-import { ActionButton } from '@/components/units/action-button';
+  ADD_BUILDING_DIALOG,
+  ADD_UNIT_DIALOG,
+  AddBuildingDialog,
+  EDIT_UNIT_DIALOG,
+  UnitDialog,
+} from '@/components/units/unit-dialogs';
+import { UnitPanel, type UnitPanelData } from '@/components/units/unit-panel';
+import { UnitsList, UnitsTable } from '@/components/units/units-table';
 
-type UnitsPageProps = {
-  params: Promise<{ workspaceId: string }>;
-};
+type UnitDetails = Awaited<ReturnType<typeof listUnitBalanceDetails>>[number];
 
-export default async function UnitsPage({ params }: UnitsPageProps) {
+async function loadPanel(
+  workspaceId: string,
+  unit: UnitDetails | undefined,
+  showBalance: boolean,
+): Promise<UnitPanelData | null> {
+  if (!unit) {
+    return null;
+  }
+  const residents = await getUnitResidents(workspaceId, unit.id);
+  const toResidency = (residency: (typeof residents.current)[number]) => ({
+    ...residency,
+    user: {
+      id: residency.user.id,
+      name: residency.user.name,
+      avatarUrl: getAvatarUrl(residency.user),
+    },
+  });
+  return {
+    id: unit.id,
+    number: unit.number,
+    buildingName: unit.building.name,
+    floor: unit.floor,
+    areaSqm: unit.areaSqm,
+    occupants: unit.occupants,
+    balance: showBalance ? unit.balance : null,
+    current: residents.current.map(toResidency),
+    past: residents.past.map(toResidency),
+  };
+}
+
+export default async function UnitsPage({
+  params,
+  searchParams,
+}: PageProps<'/workspaces/[workspaceId]/units'>) {
   const { workspaceId } = await params;
-  const { workspace, membership } = await requireMember(workspaceId);
-
+  const search = await searchParams;
+  const { membership } = await requireMember(workspaceId);
   const canManageBuildings = can(membership.role, 'buildings:manage');
   const canManageUnits = can(membership.role, 'units:manage');
   const canManageResidents = can(membership.role, 'residents:manage');
+  const showBalances = can(membership.role, 'payments:record');
+  const query = parseUnitListQuery(search);
 
-  const [buildings, units, residents, members] = await Promise.all([
+  const [buildings, units, members] = await Promise.all([
     listBuildings(workspaceId),
-    listUnits(workspaceId),
-    canManageResidents ? listActiveResidents(workspaceId) : Promise.resolve([]),
+    listUnitBalanceDetails(workspaceId),
     canManageResidents ? listMembers(workspaceId) : Promise.resolve([]),
   ]);
 
-  const buildingOptions = buildings.map(({ id, name }) => ({ id, name }));
-  const memberOptions = members.map((member) => ({
-    userId: member.userId,
-    name: member.user.name,
-  }));
+  const basePath = workspacePath(workspaceId, 'units');
+  const link = (changes: Record<string, string | null>) => withParams(basePath, search, changes);
+  const inBuilding = query.buildingId
+    ? units.filter((unit) => unit.building.id === query.buildingId)
+    : units;
+  const rows = sortUnits(inBuilding, query.sort, query.direction);
+  const selected = units.find((unit) => unit.id === query.selectedUnitId);
+  const panel = await loadPanel(workspaceId, selected, showBalances);
+  const allTotals = unitTotals(units);
+  const residentIds = new Set(panel?.current.map((residency) => residency.user.id));
+
+  const buildingTabs = [
+    {
+      href: link({ building: null }),
+      label: 'All buildings',
+      count: units.length,
+      active: !query.buildingId,
+    },
+    ...buildings.map((building) => ({
+      href: link({ building: building.id }),
+      label: building.name,
+      count: units.filter((unit) => unit.building.id === building.id).length,
+      active: query.buildingId === building.id,
+    })),
+  ];
+  const unitHref = (unitId: string) => link({ unit: unitId });
 
   return (
-    <main className="mx-auto max-w-2xl space-y-8 p-8">
-      <div>
-        <Link href={`/workspaces/${workspaceId}`} className="mb-6 inline-block text-sm underline">
-          {workspace.name}
-        </Link>
-        <h1 className="text-2xl font-bold">Units</h1>
-      </div>
-
-      {canManageBuildings && (
-        <section className="space-y-2">
-          <h2 className="font-semibold">Add a building</h2>
-          <BuildingForm action={createBuildingAction.bind(null, workspaceId)} />
-        </section>
-      )}
-
-      {canManageUnits && (
-        <section className="space-y-2 rounded-lg border p-4">
-          <h2 className="font-semibold">Add a unit</h2>
-          {buildingOptions.length === 0 ? (
-            <p className="text-sm text-gray-500">Add a building first.</p>
-          ) : (
-            <UnitForm
-              action={createUnitAction.bind(null, workspaceId)}
-              buildings={buildingOptions}
+    <>
+      <MobileHeader
+        title={selected ? selected.number : 'Units'}
+        backHref={selected ? link({ unit: null }) : workspacePath(workspaceId)}
+        action={
+          canManageUnits &&
+          !selected && (
+            <ButtonLink
+              href={link({ [DIALOG_PARAM]: ADD_UNIT_DIALOG })}
+              variant="ghost"
+              iconOnly
+              icon={Plus}
+              aria-label="Add unit"
             />
-          )}
-        </section>
+          )
+        }
+      />
+      <div className="hidden md:block">
+        <PageHeader
+          title="Units"
+          description={`${pluralize(buildings.length, 'building')} · ${pluralize(allTotals.count, 'unit')} · ${allTotals.areaSqm.toLocaleString('en-US')} m² · ${pluralize(allTotals.occupants, 'occupant')}`}
+          actions={
+            <>
+              {canManageBuildings && (
+                <ButtonLink
+                  href={link({ [DIALOG_PARAM]: ADD_BUILDING_DIALOG })}
+                  icon={Building2}
+                  scroll={false}
+                >
+                  Add building
+                </ButtonLink>
+              )}
+              {canManageUnits && buildings.length > 0 && (
+                <ButtonLink
+                  href={link({ [DIALOG_PARAM]: ADD_UNIT_DIALOG })}
+                  variant="primary"
+                  icon={Plus}
+                  scroll={false}
+                >
+                  Add unit
+                </ButtonLink>
+              )}
+            </>
+          }
+        />
+      </div>
+      {canManageBuildings && <AddBuildingDialog workspaceId={workspaceId} />}
+      {canManageUnits && buildings.length > 0 && (
+        <UnitDialog
+          workspaceId={workspaceId}
+          buildings={buildings.map(({ id, name }) => ({ id, name }))}
+        />
+      )}
+      {canManageUnits && selected && (
+        <UnitDialog
+          workspaceId={workspaceId}
+          buildings={buildings.map(({ id, name }) => ({ id, name }))}
+          unit={{
+            id: selected.id,
+            buildingId: selected.building.id,
+            number: selected.number,
+            floor: selected.floor,
+            areaSqm: selected.areaSqm,
+            occupants: selected.occupants,
+          }}
+        />
       )}
 
-      {buildings.map((building) => {
-        const buildingUnits = units.filter((unit) => unit.buildingId === building.id);
-
-        return (
-          <section key={building.id} className="space-y-2">
-            <h2 className="text-lg font-semibold">{building.name}</h2>
-
-            {buildingUnits.length === 0 ? (
-              <p className="text-sm text-gray-500">No units yet.</p>
-            ) : (
-              <ul className="space-y-2">
-                {buildingUnits.map((unit) => {
-                  const unitResidents = residents.filter(
-                    (residency) => residency.unitId === unit.id,
-                  );
-
-                  return (
-                    <li key={unit.id} className="space-y-3 rounded-lg border p-4">
-                      <div>
-                        <p className="font-medium">Unit {unit.number}</p>
-                        <p className="text-sm text-gray-500">
-                          Floor {unit.floor} · {unit.areaSqm} m² · {unit.occupants} occupants
-                        </p>
-                      </div>
-
-                      {canManageResidents && (
-                        <div className="space-y-2 border-t pt-3">
-                          <p className="text-sm font-medium">Residents</p>
-
-                          {unitResidents.length === 0 ? (
-                            <p className="text-sm text-gray-500">No residents yet.</p>
-                          ) : (
-                            <ul className="space-y-1">
-                              {unitResidents.map((residency) => (
-                                <li
-                                  key={residency.id}
-                                  className="flex flex-wrap items-center gap-3 text-sm"
-                                >
-                                  <span>{residency.user.name}</span>
-                                  <span className="text-xs text-gray-500">
-                                    {residency.type === 'OWNER' ? 'Owner' : 'Tenant'}
-                                  </span>
-                                  {residency.isRepresentative ? (
-                                    <span className="text-xs font-semibold">Representative</span>
-                                  ) : (
-                                    <ActionButton
-                                      action={setRepresentativeAction.bind(
-                                        null,
-                                        workspaceId,
-                                        residency.id,
-                                      )}
-                                      label="Make representative"
-                                      pendingLabel="Saving..."
-                                      className="text-xs"
-                                    />
-                                  )}
-                                  <ActionButton
-                                    action={endResidencyAction.bind(
-                                      null,
-                                      workspaceId,
-                                      residency.id,
-                                    )}
-                                    label="Moved out"
-                                    pendingLabel="Saving..."
-                                    className="text-xs text-red-600"
-                                  />
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-
-                          <details>
-                            <summary className="cursor-pointer text-sm underline">
-                              Add resident
-                            </summary>
-                            <div className="mt-3">
-                              <ResidentForm
-                                action={addResidentAction.bind(null, workspaceId)}
-                                unitId={unit.id}
-                                members={memberOptions}
-                              />
-                            </div>
-                          </details>
-                        </div>
-                      )}
-
-                      {canManageUnits && (
-                        <details>
-                          <summary className="cursor-pointer text-sm underline">Edit unit</summary>
-                          <div className="mt-3">
-                            <UnitForm
-                              action={updateUnitAction.bind(null, workspaceId, unit.id)}
-                              buildings={buildingOptions}
-                              defaultValues={{
-                                buildingId: unit.buildingId,
-                                number: unit.number,
-                                floor: unit.floor,
-                                areaSqm: unit.areaSqm,
-                                occupants: unit.occupants,
-                              }}
-                            />
-                          </div>
-                        </details>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+      {units.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={Building2}
+            title={buildings.length === 0 ? 'Add your first building' : 'Add your first unit'}
+            body="A compound can have several buildings. Units belong to one building."
+            action={
+              canManageUnits && (
+                <ButtonLink
+                  href={link({
+                    [DIALOG_PARAM]: buildings.length === 0 ? ADD_BUILDING_DIALOG : ADD_UNIT_DIALOG,
+                  })}
+                  variant="primary"
+                  size="sm"
+                  icon={Plus}
+                >
+                  {buildings.length === 0 ? 'Add building' : 'Add unit'}
+                </ButtonLink>
+              )
+            }
+          />
+        </Card>
+      ) : (
+        <>
+          <div className={selected ? 'hidden md:block' : undefined}>
+            <div className="hidden md:block">
+              <Tabs label="Buildings" items={buildingTabs} />
+            </div>
+            <div className="md:hidden">
+              <SegmentedControl label="Buildings" items={buildingTabs} />
+            </div>
+          </div>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className={selected ? 'hidden md:block' : undefined}>
+              <div className="hidden md:block">
+                <UnitsTable
+                  rows={rows}
+                  selectedUnitId={query.selectedUnitId}
+                  showBalances={showBalances}
+                  unitHref={unitHref}
+                  sort={{ column: query.sort, direction: query.direction }}
+                  sortHref={(column) => {
+                    const next = nextSort(column, { sort: query.sort, direction: query.direction });
+                    return link({ sort: next.sort, dir: next.direction });
+                  }}
+                  totals={unitTotals(rows)}
+                />
+              </div>
+              <UnitsList rows={rows} showBalances={showBalances} unitHref={unitHref} />
+            </div>
+            {panel && (
+              <UnitPanel
+                workspaceId={workspaceId}
+                unit={panel}
+                canManage={canManageResidents}
+                candidates={members
+                  .filter((member) => !residentIds.has(member.userId))
+                  .map((member) => ({ userId: member.userId, name: member.user.name }))}
+                closeHref={link({ unit: null })}
+                editHref={link({ [DIALOG_PARAM]: EDIT_UNIT_DIALOG })}
+                statementHref={showBalances ? unitStatementPath(workspaceId, panel.id) : null}
+                inviteHref={withParams(
+                  workspacePath(workspaceId, 'members'),
+                  {},
+                  { [DIALOG_PARAM]: INVITE_DIALOG },
+                )}
+                today={cairoToday()}
+              />
             )}
-          </section>
-        );
-      })}
-    </main>
+          </div>
+        </>
+      )}
+    </>
   );
 }

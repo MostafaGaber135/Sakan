@@ -1,7 +1,6 @@
 'use client';
 
-import { useActionState, useCallback, useEffect, useRef, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useActionState, useRef, useState } from 'react';
 import type { MemberRole } from '@/generated/prisma/client';
 import type { FormState } from '@/lib/form-state';
 import { INVITATION_TTL_DAYS } from '@/lib/invitations';
@@ -14,8 +13,10 @@ import { Field } from '@/components/ui/field';
 import { Input, Select } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
+import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useUrlDialog } from '@/components/ui/use-url-dialog';
 
-export const INVITE_PARAM = 'invite';
+export const INVITE_DIALOG = 'invite';
 
 const ROLE_HELP: Record<MemberRole, string> = {
   ADMIN: 'Admins manage everything, including members and the activity log.',
@@ -26,37 +27,22 @@ const ROLE_HELP: Record<MemberRole, string> = {
 
 const INITIAL_STATE: FormState = {};
 
-// Open while the URL has ?invite=1, so any link can open it and Back closes it.
+// Open while the URL has ?dialog=invite, so any link can open it and Back closes it.
 export function InviteMemberDialog({ workspaceId }: { workspaceId: string }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const open = searchParams.get(INVITE_PARAM) === '1';
+  const { open, close } = useUrlDialog(INVITE_DIALOG);
   const [role, setRole] = useState<MemberRole>('RESIDENT');
   const showToast = useToast();
+  const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState(
     createInvitationAction.bind(null, workspaceId),
     INITIAL_STATE,
   );
 
-  const formRef = useRef<HTMLFormElement>(null);
-
-  const close = useCallback(() => {
-    const params = new URLSearchParams(searchParams);
-    params.delete(INVITE_PARAM);
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }, [pathname, router, searchParams]);
-
-  useEffect(() => {
-    if (state.success) {
-      showToast({ tone: 'success', title: 'Invitation sent', body: state.message });
-      formRef.current?.reset();
-      close();
-    }
-    // Runs once per finished submission; `close` changes with the URL it removes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  useActionSuccess(state, (result) => {
+    showToast({ tone: 'success', title: 'Invitation sent', body: result.message });
+    formRef.current?.reset();
+    close();
+  });
 
   return (
     <Modal

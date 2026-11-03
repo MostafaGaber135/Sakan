@@ -17,8 +17,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { FilterChips, Tabs } from '@/components/ui/tabs';
 import { TableFooter } from '@/components/ui/table';
 import { MobileHeader } from '@/components/shell/mobile-header';
+import { DIALOG_PARAM } from '@/components/ui/use-url-dialog';
 import { InvitationsTable } from '@/components/members/invitations-table';
-import { INVITE_PARAM, InviteMemberDialog } from '@/components/members/invite-member-dialog';
+import { INVITE_DIALOG, InviteMemberDialog } from '@/components/members/invite-member-dialog';
 import { MembersAlert, MembersFeedbackProvider } from '@/components/members/members-feedback';
 import { MembersList, MembersTable, type MemberRow } from '@/components/members/members-table';
 
@@ -73,7 +74,7 @@ export default async function MembersPage({
   const basePath = workspacePath(workspaceId, 'members');
   const now = new Date();
   const link = (changes: Record<string, string | null>) => withParams(basePath, search, changes);
-  const inviteHref = link({ [INVITE_PARAM]: '1' });
+  const inviteHref = link({ [DIALOG_PARAM]: INVITE_DIALOG });
 
   return (
     <MembersFeedbackProvider>

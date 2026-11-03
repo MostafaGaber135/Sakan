@@ -5,6 +5,7 @@ import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { runSerializable } from '@/server/transactions';
 import type { AddResidentInput } from '@/lib/validators/resident';
+import { utcMidnight } from '@/lib/dates';
 
 export class ResidentError extends DomainError {}
 
@@ -62,6 +63,7 @@ export async function createResidency(workspaceId: string, input: AddResidentInp
         userId: input.userId,
         type: input.type,
         isRepresentative: input.isRepresentative,
+        startDate: input.movedIn ? utcMidnight(input.movedIn) : undefined,
       },
     });
   }, concurrentChangeError);
@@ -134,4 +136,24 @@ export async function listUserUnitsByWorkspace(userId: string) {
     byWorkspace.set(unit.workspaceId, units);
   }
   return byWorkspace;
+}
+
+// One unit with its current and past residents, for the unit panel.
+export async function getUnitResidents(workspaceId: string, unitId: string) {
+  const residencies = await prisma.unitResident.findMany({
+    where: { unitId, unit: { workspaceId } },
+    orderBy: { startDate: 'asc' },
+    select: {
+      id: true,
+      type: true,
+      isRepresentative: true,
+      startDate: true,
+      endDate: true,
+      user: { select: { id: true, name: true, avatarPathname: true, updatedAt: true } },
+    },
+  });
+  return {
+    current: residencies.filter((residency) => residency.endDate === null),
+    past: residencies.filter((residency) => residency.endDate !== null),
+  };
 }

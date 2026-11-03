@@ -41,7 +41,7 @@ function quickLinksFor(workspaceId: string, role: MemberRole): QuickLink[] {
     },
     {
       label: 'Invite a member',
-      href: `${workspacePath(workspaceId, 'members')}?invite=1`,
+      href: `${workspacePath(workspaceId, 'members')}?dialog=invite`,
       icon: UserPlus,
       allowed: can(role, 'members:invite'),
     },
