@@ -1,11 +1,12 @@
+// Who lives in which unit, and which resident represents the unit.
+// Adding residents and changing the representative run Serializable, so a unit never has two representatives.
 import 'server-only';
 import { prisma } from '@/server/db';
-import { isSerializationError } from '@/server/db-errors';
+import { DomainError } from '@/lib/errors';
+import { runSerializable } from '@/server/transactions';
 import type { AddResidentInput } from '@/lib/validators/resident';
 
-export class ResidentError extends Error {}
-
-const CONCURRENT_CHANGE = 'Someone else changed this unit at the same time. Please try again.';
+export class ResidentError extends DomainError {}
 
 export async function listActiveResidents(workspaceId: string) {
   return prisma.unitResident.findMany({
@@ -15,90 +16,74 @@ export async function listActiveResidents(workspaceId: string) {
   });
 }
 
-export async function addResident(workspaceId: string, input: AddResidentInput) {
-  try {
-    return await prisma.$transaction(
-      async (tx) => {
-        const unit = await tx.unit.findFirst({
-          where: { id: input.unitId, workspaceId },
-          select: { id: true },
-        });
-        if (!unit) {
-          throw new ResidentError('Unit not found.');
-        }
-
-        const member = await tx.member.findUnique({
-          where: { workspaceId_userId: { workspaceId, userId: input.userId } },
-          select: { id: true },
-        });
-        if (!member) {
-          throw new ResidentError('This user is not a member of the workspace.');
-        }
-
-        const activeResidency = await tx.unitResident.findFirst({
-          where: { unitId: input.unitId, userId: input.userId, endDate: null },
-          select: { id: true },
-        });
-        if (activeResidency) {
-          throw new ResidentError('This member already lives in this unit.');
-        }
-
-        if (input.isRepresentative) {
-          await tx.unitResident.updateMany({
-            where: { unitId: input.unitId, endDate: null, isRepresentative: true },
-            data: { isRepresentative: false },
-          });
-        }
-
-        return tx.unitResident.create({
-          data: {
-            unitId: input.unitId,
-            userId: input.userId,
-            type: input.type,
-            isRepresentative: input.isRepresentative,
-          },
-        });
-      },
-      { isolationLevel: 'Serializable' },
-    );
-  } catch (error) {
-    if (isSerializationError(error)) {
-      throw new ResidentError(CONCURRENT_CHANGE);
-    }
-    throw error;
-  }
+function concurrentChangeError() {
+  return new ResidentError('Someone else changed this unit at the same time. Please try again.');
 }
 
-export async function setRepresentative(workspaceId: string, residencyId: string) {
-  try {
-    await prisma.$transaction(
-      async (tx) => {
-        const residency = await tx.unitResident.findFirst({
-          where: { id: residencyId, endDate: null, unit: { workspaceId } },
-          select: { id: true, unitId: true },
-        });
-        if (!residency) {
-          throw new ResidentError('Resident not found.');
-        }
-
-        await tx.unitResident.updateMany({
-          where: { unitId: residency.unitId, endDate: null, isRepresentative: true },
-          data: { isRepresentative: false },
-        });
-
-        await tx.unitResident.update({
-          where: { id: residency.id },
-          data: { isRepresentative: true },
-        });
-      },
-      { isolationLevel: 'Serializable' },
-    );
-  } catch (error) {
-    if (isSerializationError(error)) {
-      throw new ResidentError(CONCURRENT_CHANGE);
+export async function createResidency(workspaceId: string, input: AddResidentInput) {
+  return runSerializable(async (transaction) => {
+    const unit = await transaction.unit.findFirst({
+      where: { id: input.unitId, workspaceId },
+      select: { id: true },
+    });
+    if (!unit) {
+      throw new ResidentError('Unit not found.');
     }
-    throw error;
-  }
+
+    const member = await transaction.member.findUnique({
+      where: { workspaceId_userId: { workspaceId, userId: input.userId } },
+      select: { id: true },
+    });
+    if (!member) {
+      throw new ResidentError('This user is not a member of the workspace.');
+    }
+
+    const activeResidency = await transaction.unitResident.findFirst({
+      where: { unitId: input.unitId, userId: input.userId, endDate: null },
+      select: { id: true },
+    });
+    if (activeResidency) {
+      throw new ResidentError('This member already lives in this unit.');
+    }
+
+    if (input.isRepresentative) {
+      await transaction.unitResident.updateMany({
+        where: { unitId: input.unitId, endDate: null, isRepresentative: true },
+        data: { isRepresentative: false },
+      });
+    }
+
+    return transaction.unitResident.create({
+      data: {
+        unitId: input.unitId,
+        userId: input.userId,
+        type: input.type,
+        isRepresentative: input.isRepresentative,
+      },
+    });
+  }, concurrentChangeError);
+}
+
+export async function updateUnitRepresentative(workspaceId: string, residencyId: string) {
+  await runSerializable(async (transaction) => {
+    const residency = await transaction.unitResident.findFirst({
+      where: { id: residencyId, endDate: null, unit: { workspaceId } },
+      select: { id: true, unitId: true },
+    });
+    if (!residency) {
+      throw new ResidentError('Resident not found.');
+    }
+
+    await transaction.unitResident.updateMany({
+      where: { unitId: residency.unitId, endDate: null, isRepresentative: true },
+      data: { isRepresentative: false },
+    });
+
+    await transaction.unitResident.update({
+      where: { id: residency.id },
+      data: { isRepresentative: true },
+    });
+  }, concurrentChangeError);
 }
 
 export async function endResidency(workspaceId: string, residencyId: string) {
@@ -120,7 +105,7 @@ export async function isActiveResident(unitId: string, userId: string) {
   return residency !== null;
 }
 
-export async function listMyUnits(workspaceId: string, userId: string) {
+export async function listUserUnits(workspaceId: string, userId: string) {
   const residencies = await prisma.unitResident.findMany({
     where: { userId, endDate: null, unit: { workspaceId } },
     orderBy: { startDate: 'asc' },

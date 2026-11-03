@@ -3,7 +3,7 @@ import { requireMember } from '@/server/auth/permissions';
 import { can } from '@/lib/permissions';
 import { formatPiasters, periodOf } from '@/lib/money';
 import { listPendingInvitations } from '@/server/services/invitation';
-import { listMyUnits } from '@/server/services/resident';
+import { listUserUnits } from '@/server/services/resident';
 import { getExpenseSummary, getFundBalance } from '@/server/services/expense';
 import { getUnitBalance, listUnitBalances } from '@/server/services/ledger';
 import { listAnnouncements } from '@/server/services/announcement';
@@ -23,7 +23,7 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
 
   const [invitations, myUnits, fund, monthSummary, balances, pinned] = await Promise.all([
     canInvite ? listPendingInvitations(workspaceId) : Promise.resolve([]),
-    listMyUnits(workspaceId, membership.userId),
+    listUserUnits(workspaceId, membership.userId),
     getFundBalance(workspaceId),
     getExpenseSummary(workspaceId, period),
     canSeeFinance ? listUnitBalances(workspaceId) : Promise.resolve([]),
@@ -89,7 +89,7 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
           {pinned.map((announcement) => (
             <div key={announcement.id} className="rounded-lg border-2 p-4">
               <p className="font-semibold">📌 {announcement.title}</p>
-              <p className="whitespace-pre-wrap text-sm">{announcement.body}</p>
+              <p className="text-sm whitespace-pre-wrap">{announcement.body}</p>
             </div>
           ))}
         </section>

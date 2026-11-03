@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { requireMember } from '@/server/auth/permissions';
 import { can } from '@/lib/permissions';
 import { allowedNextStatuses, isFinalStatus } from '@/lib/maintenance';
-import { getRequest } from '@/server/services/maintenance';
+import { getMaintenanceRequest } from '@/server/services/maintenance';
 import { listMembers } from '@/server/services/member';
 import {
   assignAction,
@@ -23,7 +23,7 @@ export default async function RequestPage({ params }: RequestPageProps) {
   const { workspace, membership } = await requireMember(workspaceId);
   const actor = { userId: membership.userId, role: membership.role };
 
-  const request = await getRequest(workspaceId, actor, requestId);
+  const request = await getMaintenanceRequest(workspaceId, actor, requestId);
   if (!request) {
     notFound();
   }
@@ -65,7 +65,7 @@ export default async function RequestPage({ params }: RequestPageProps) {
         </p>
       </div>
 
-      <p className="whitespace-pre-wrap rounded-lg border p-4 text-sm">{request.description}</p>
+      <p className="rounded-lg border p-4 text-sm whitespace-pre-wrap">{request.description}</p>
 
       <section className="space-y-2">
         <h2 className="font-semibold">Photos</h2>
@@ -177,7 +177,10 @@ export default async function RequestPage({ params }: RequestPageProps) {
         {isFinal ? (
           <p className="text-sm text-gray-500">This request is closed.</p>
         ) : (
-          <FormShell action={commentAction.bind(null, workspaceId, request.id)} submitLabel="Comment">
+          <FormShell
+            action={commentAction.bind(null, workspaceId, request.id)}
+            submitLabel="Comment"
+          >
             <textarea
               name="body"
               rows={2}

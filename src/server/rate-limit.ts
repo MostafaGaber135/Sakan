@@ -1,15 +1,18 @@
+// A fixed-window rate limiter stored in Postgres, so limits hold across serverless instances.
+// Pass `rateLimitCheck(...)` entries to `checkRateLimits`; the cron job prunes old buckets.
 import 'server-only';
-import { headers } from 'next/headers';
 import { prisma } from '@/server/db';
 import { rateLimitMessage, type RateLimitRule } from '@/lib/rate-limits';
+import { MS_PER_DAY, MS_PER_SECOND } from '@/lib/time';
 
-const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const PRUNE_AFTER_MS = MS_PER_DAY;
 
 type BucketRow = { count: number; windowStart: Date };
 
 export async function consumeRateLimit(key: string, rule: RateLimitRule, now = new Date()) {
+  const windowMs = rule.windowSeconds * MS_PER_SECOND;
   const current = now.toISOString();
-  const expired = new Date(now.getTime() - rule.windowSeconds * 1000).toISOString();
+  const expired = new Date(now.getTime() - windowMs).toISOString();
 
   const [bucket] = await prisma.$queryRaw<BucketRow[]>`
     INSERT INTO "RateLimitBucket" ("key", "count", "windowStart")
@@ -27,10 +30,11 @@ export async function consumeRateLimit(key: string, rule: RateLimitRule, now = n
   `;
 
   const allowed = bucket.count <= rule.limit;
-  const windowEnds = new Date(bucket.windowStart).getTime() + rule.windowSeconds * 1000;
+  const windowEnds = new Date(bucket.windowStart).getTime() + windowMs;
+  const retryAfterSeconds = Math.ceil((windowEnds - now.getTime()) / MS_PER_SECOND);
   return {
     allowed,
-    retryAfterSeconds: allowed ? 0 : Math.max(1, Math.ceil((windowEnds - now.getTime()) / 1000)),
+    retryAfterSeconds: allowed ? 0 : Math.max(1, retryAfterSeconds),
   };
 }
 
@@ -46,13 +50,7 @@ export async function checkRateLimits(checks: { key: string; rule: RateLimitRule
 
 export async function pruneRateLimits(now = new Date()) {
   const { count } = await prisma.rateLimitBucket.deleteMany({
-    where: { windowStart: { lt: new Date(now.getTime() - ONE_DAY_MS) } },
+    where: { windowStart: { lt: new Date(now.getTime() - PRUNE_AFTER_MS) } },
   });
   return count;
-}
-
-export async function clientIp() {
-  const requestHeaders = await headers();
-  const forwarded = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return forwarded || requestHeaders.get('x-real-ip') || 'unknown';
 }

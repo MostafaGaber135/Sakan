@@ -4,7 +4,7 @@ import { listWorkspacesForUser } from '@/server/services/workspace';
 import { signOutAction } from '@/server/actions/auth';
 import { CreateWorkspaceForm } from '@/components/workspaces/create-workspace-form';
 import { Avatar } from '@/components/profile/avatar';
-import { avatarUrl, getProfile } from '@/server/services/profile';
+import { getAvatarUrl, getProfile } from '@/server/services/profile';
 
 export default async function HomePage() {
   const user = await requireUser();
@@ -16,7 +16,7 @@ export default async function HomePage() {
   return (
     <main className="mx-auto max-w-2xl p-8">
       <div className="mb-6 flex items-center gap-3">
-        <Avatar name={profile.name} src={avatarUrl(profile)} size={40} />
+        <Avatar name={profile.name} src={getAvatarUrl(profile)} size={40} />
         <div>
           <p className="text-sm text-gray-500">Signed in as {profile.email}</p>
           <div className="flex gap-3 text-sm">

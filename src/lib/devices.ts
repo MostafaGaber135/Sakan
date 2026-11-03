@@ -1,3 +1,5 @@
+// Describes a session's device from its user agent, such as "Chrome on Windows".
+// Call `describeDevice` when listing a user's sessions; unknown agents read "Unknown device".
 const BROWSERS: [RegExp, string][] = [
   [/Edg\//, 'Edge'],
   [/OPR\/|Opera/, 'Opera'],

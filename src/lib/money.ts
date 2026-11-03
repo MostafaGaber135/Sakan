@@ -1,5 +1,11 @@
+// Money in integer piasters: parsing, formatting, monthly fees, billing periods and exact splits.
+// Never use floats for money; `splitAmount` always returns shares that add up to the total.
+import { cairoYearMonth } from '@/lib/dates';
+
 const MONEY_PATTERN = /^(\d{1,7})(?:\.(\d{1,2}))?$/;
 const PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+const PIASTERS_PER_POUND = 100;
+const PIASTER_DIGITS = 2;
 
 export type FeePlanInput = {
   method: 'FIXED' | 'BY_AREA';
@@ -20,21 +26,21 @@ export function parseEgpToPiasters(input: string): number | null {
   }
 
   const pounds = Number(match[1]);
-  const piasters = Number((match[2] ?? '').padEnd(2, '0'));
-  return pounds * 100 + piasters;
+  const piasters = Number((match[2] ?? '').padEnd(PIASTER_DIGITS, '0'));
+  return pounds * PIASTERS_PER_POUND + piasters;
 }
 
 export function formatPiasters(piasters: number) {
   const sign = piasters < 0 ? '-' : '';
   const absolute = Math.abs(piasters);
-  const pounds = Math.floor(absolute / 100).toLocaleString('en-US');
-  const rest = String(absolute % 100).padStart(2, '0');
+  const pounds = Math.floor(absolute / PIASTERS_PER_POUND).toLocaleString('en-US');
+  const rest = String(absolute % PIASTERS_PER_POUND).padStart(PIASTER_DIGITS, '0');
   return `${sign}${pounds}.${rest} EGP`;
 }
 
 export function toAmountInput(piasters: number) {
-  const pounds = Math.floor(piasters / 100);
-  const rest = String(piasters % 100).padStart(2, '0');
+  const pounds = Math.floor(piasters / PIASTERS_PER_POUND);
+  const rest = String(piasters % PIASTERS_PER_POUND).padStart(PIASTER_DIGITS, '0');
   return `${pounds}.${rest}`;
 }
 
@@ -43,14 +49,7 @@ export function isValidPeriod(period: string) {
 }
 
 export function periodOf(date: Date) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Africa/Cairo',
-    year: 'numeric',
-    month: '2-digit',
-  }).formatToParts(date);
-
-  const year = parts.find((part) => part.type === 'year')?.value;
-  const month = parts.find((part) => part.type === 'month')?.value;
+  const { year, month } = cairoYearMonth(date);
   return `${year}-${month}`;
 }
 

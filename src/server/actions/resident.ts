@@ -1,74 +1,62 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { addResidentSchema } from '@/lib/validators/resident';
+import { workspacePath } from '@/lib/paths';
+import type { FormState } from '@/lib/form-state';
+import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import {
-  addResident,
+  createResidency,
   endResidency,
-  ResidentError,
-  setRepresentative,
+  updateUnitRepresentative,
 } from '@/server/services/resident';
-
-export type ResidentFormState = {
-  error?: string;
-  fieldErrors?: Record<string, string[] | undefined>;
-  success?: boolean;
-};
 
 export async function addResidentAction(
   workspaceId: string,
-  _prevState: ResidentFormState,
+  _prevState: FormState,
   formData: FormData,
-): Promise<ResidentFormState> {
+): Promise<FormState> {
   const { membership } = await requirePermission(workspaceId, 'residents:manage');
 
-  const parsed = addResidentSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(addResidentSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
+  const resident = input.value;
 
-  try {
-    await addResident(workspaceId, parsed.data);
-  } catch (error) {
-    if (error instanceof ResidentError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() => createResidency(workspaceId, resident));
+  if (!result.ok) {
+    return result.state;
   }
 
   await recordAudit({
     workspaceId,
     actorId: membership.userId,
     action: 'resident.added',
-    targetId: parsed.data.unitId,
+    targetId: resident.unitId,
     details: {
-      unitId: parsed.data.unitId,
-      userId: parsed.data.userId,
-      type: parsed.data.type,
-      isRepresentative: parsed.data.isRepresentative,
+      unitId: resident.unitId,
+      userId: resident.userId,
+      type: resident.type,
+      isRepresentative: resident.isRepresentative,
     },
   });
 
-  revalidatePath(`/workspaces/${workspaceId}/units`);
+  revalidatePath(workspacePath(workspaceId, 'units'));
   return { success: true };
 }
 
 export async function setRepresentativeAction(
   workspaceId: string,
   residencyId: string,
-): Promise<ResidentFormState> {
+): Promise<FormState> {
   const { membership } = await requirePermission(workspaceId, 'residents:manage');
 
-  try {
-    await setRepresentative(workspaceId, residencyId);
-  } catch (error) {
-    if (error instanceof ResidentError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() => updateUnitRepresentative(workspaceId, residencyId));
+  if (!result.ok) {
+    return result.state;
   }
 
   await recordAudit({
@@ -78,23 +66,19 @@ export async function setRepresentativeAction(
     targetId: residencyId,
   });
 
-  revalidatePath(`/workspaces/${workspaceId}/units`);
+  revalidatePath(workspacePath(workspaceId, 'units'));
   return { success: true };
 }
 
 export async function endResidencyAction(
   workspaceId: string,
   residencyId: string,
-): Promise<ResidentFormState> {
+): Promise<FormState> {
   const { membership } = await requirePermission(workspaceId, 'residents:manage');
 
-  try {
-    await endResidency(workspaceId, residencyId);
-  } catch (error) {
-    if (error instanceof ResidentError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() => endResidency(workspaceId, residencyId));
+  if (!result.ok) {
+    return result.state;
   }
 
   await recordAudit({
@@ -104,6 +88,6 @@ export async function endResidencyAction(
     targetId: residencyId,
   });
 
-  revalidatePath(`/workspaces/${workspaceId}/units`);
+  revalidatePath(workspacePath(workspaceId, 'units'));
   return { success: true };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectImageType } from '@/lib/files';
+import { checkImage, detectImageType, imagePathname, MAX_IMAGE_BYTES } from '@/lib/files';
 
 function bytesOf(...values: number[]) {
   return new Uint8Array(values);
@@ -15,9 +15,9 @@ describe('detectImageType', () => {
   });
 
   it('detects a PNG', () => {
-    expect(
-      detectImageType(bytesOf(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00)),
-    ).toBe('image/png');
+    expect(detectImageType(bytesOf(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00))).toBe(
+      'image/png',
+    );
   });
 
   it('detects a WebP', () => {
@@ -32,5 +32,53 @@ describe('detectImageType', () => {
     ['a file shorter than the signature', bytesOf(0xff, 0xd8)],
   ])('rejects %s', (_name, bytes) => {
     expect(detectImageType(bytes)).toBeNull();
+  });
+});
+
+describe('checkImage', () => {
+  const png = bytesOf(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00);
+
+  it('returns the detected type of a valid image', () => {
+    expect(checkImage(png)).toEqual({ ok: true, contentType: 'image/png' });
+  });
+
+  it('asks for an image when the file is empty', () => {
+    expect(checkImage(bytesOf())).toEqual({ ok: false, error: 'Choose an image to upload.' });
+  });
+
+  it('rejects an image over the size limit', () => {
+    const tooBig = new Uint8Array(MAX_IMAGE_BYTES + 1);
+    tooBig.set(png);
+
+    expect(checkImage(tooBig)).toEqual({
+      ok: false,
+      error: 'The image must be 4 MB or smaller.',
+    });
+  });
+
+  it('accepts an image exactly at the size limit', () => {
+    const atLimit = new Uint8Array(MAX_IMAGE_BYTES);
+    atLimit.set(png);
+
+    expect(checkImage(atLimit)).toEqual({ ok: true, contentType: 'image/png' });
+  });
+
+  it('rejects a file that is not a supported image', () => {
+    expect(checkImage(textBytes('<svg></svg>'))).toEqual({
+      ok: false,
+      error: 'Only JPEG, PNG and WebP images are allowed.',
+    });
+  });
+});
+
+describe('imagePathname', () => {
+  it('puts a random name with the right extension inside the folder', () => {
+    expect(imagePathname('avatars/user-1', 'image/webp')).toMatch(
+      /^avatars\/user-1\/[0-9a-f-]{36}\.webp$/,
+    );
+  });
+
+  it('never repeats a name', () => {
+    expect(imagePathname('folder', 'image/png')).not.toBe(imagePathname('folder', 'image/png'));
   });
 });

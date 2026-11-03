@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/server/db';
 import { runMonthlyCharges } from '@/server/jobs/monthly-charges';
-import { setFeePlan } from '@/server/services/ledger';
+import { updateFeePlan } from '@/server/services/ledger';
 import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
 beforeEach(async () => {
@@ -25,7 +25,7 @@ async function workspaceWithUnit(email: string, withPlan: boolean) {
     },
   });
   if (withPlan) {
-    await setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
+    await updateFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
   }
   return workspace;
 }

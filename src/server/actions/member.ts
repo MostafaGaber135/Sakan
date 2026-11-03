@@ -4,82 +4,75 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
-import { MemberError, removeMember, updateMemberRole } from '@/server/services/member';
+import { removeMember, updateMemberRole } from '@/server/services/member';
 import { removeMemberSchema, updateMemberRoleSchema } from '@/lib/validators/member';
+import { HOME_PATH, workspacePath } from '@/lib/paths';
+import type { FormState } from '@/lib/form-state';
+import { tryDomainOperation } from '@/lib/action-result';
 
-export type MemberActionState = {
-  error?: string;
-  success?: boolean;
-};
+const INVALID_REQUEST: FormState = { error: 'Invalid request.' };
 
 export async function updateMemberRoleAction(
   workspaceId: string,
-  _prevState: MemberActionState,
+  _prevState: FormState,
   formData: FormData,
-): Promise<MemberActionState> {
+): Promise<FormState> {
   const { user } = await requirePermission(workspaceId, 'members:update-role');
 
   const parsed = updateMemberRoleSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
-    return { error: 'Invalid request.' };
+    return INVALID_REQUEST;
   }
+  const { memberId, role } = parsed.data;
 
-  try {
-    await updateMemberRole(workspaceId, parsed.data.memberId, parsed.data.role);
-  } catch (error) {
-    if (error instanceof MemberError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() => updateMemberRole(workspaceId, memberId, role));
+  if (!result.ok) {
+    return result.state;
   }
 
   await recordAudit({
     workspaceId,
     actorId: user.id,
     action: 'member.role_changed',
-    targetId: parsed.data.memberId,
-    details: { role: parsed.data.role },
+    targetId: memberId,
+    details: { role },
   });
 
-  revalidatePath(`/workspaces/${workspaceId}`, 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true };
 }
 
 export async function removeMemberAction(
   workspaceId: string,
-  _prevState: MemberActionState,
+  _prevState: FormState,
   formData: FormData,
-): Promise<MemberActionState> {
+): Promise<FormState> {
   const { user } = await requirePermission(workspaceId, 'members:remove');
 
   const parsed = removeMemberSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
-    return { error: 'Invalid request.' };
+    return INVALID_REQUEST;
   }
+  const { memberId } = parsed.data;
 
-  let removedUserId: string;
-  try {
-    const removed = await removeMember(workspaceId, parsed.data.memberId);
-    removedUserId = removed.userId;
-  } catch (error) {
-    if (error instanceof MemberError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() => removeMember(workspaceId, memberId));
+  if (!result.ok) {
+    return result.state;
   }
+  const removedUserId = result.value.userId;
 
   await recordAudit({
     workspaceId,
     actorId: user.id,
     action: 'member.removed',
-    targetId: parsed.data.memberId,
+    targetId: memberId,
     details: { userId: removedUserId },
   });
 
   if (removedUserId === user.id) {
-    redirect('/');
+    redirect(HOME_PATH);
   }
 
-  revalidatePath(`/workspaces/${workspaceId}`, 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true };
 }

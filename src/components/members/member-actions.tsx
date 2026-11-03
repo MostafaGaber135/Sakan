@@ -2,13 +2,10 @@
 
 import { useActionState } from 'react';
 import type { MemberRole } from '@/generated/prisma/client';
-import {
-  removeMemberAction,
-  updateMemberRoleAction,
-  type MemberActionState,
-} from '@/server/actions/member';
+import type { FormState } from '@/lib/form-state';
+import { removeMemberAction, updateMemberRoleAction } from '@/server/actions/member';
 
-const initialState: MemberActionState = {};
+const initialState: FormState = {};
 
 type MemberActionsProps = {
   workspaceId: string;
@@ -39,7 +36,11 @@ export function MemberActions({ workspaceId, memberId, role }: MemberActionsProp
             <option value="TREASURER">Treasurer</option>
             <option value="ADMIN">Admin</option>
           </select>
-          <button type="submit" disabled={rolePending} className="text-sm underline disabled:opacity-50">
+          <button
+            type="submit"
+            disabled={rolePending}
+            className="text-sm underline disabled:opacity-50"
+          >
             Save
           </button>
         </form>

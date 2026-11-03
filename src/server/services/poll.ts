@@ -1,10 +1,13 @@
+// Creates polls, casts one vote per unit through its representative, closes polls and tallies results.
+// The unique (poll, unit) pair makes a repeated vote an update, never a second vote.
 import 'server-only';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 import { isUniqueConstraintError } from '@/server/db-errors';
 import { isPollOpen, tallyPoll } from '@/lib/polls';
 import type { PollInput } from '@/lib/validators/poll';
 
-export class PollError extends Error {}
+export class PollError extends DomainError {}
 
 const NOT_FOUND = 'Poll not found.';
 

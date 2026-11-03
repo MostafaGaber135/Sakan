@@ -1,3 +1,5 @@
+// Validates the invite-a-member form.
+// Parse it with `parseFormData(createInvitationSchema, formData)` in the action.
 import { z } from 'zod';
 import { MEMBER_ROLES } from '@/lib/permissions';
 

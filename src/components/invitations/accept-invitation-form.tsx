@@ -1,9 +1,10 @@
 'use client';
 
 import { useActionState } from 'react';
-import { acceptInvitationAction, type InvitationFormState } from '@/server/actions/invitation';
+import type { FormState } from '@/lib/form-state';
+import { acceptInvitationAction } from '@/server/actions/invitation';
 
-const initialState: InvitationFormState = {};
+const initialState: FormState = {};
 
 export function AcceptInvitationForm({ token }: { token: string }) {
   const [state, formAction, pending] = useActionState(

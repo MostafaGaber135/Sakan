@@ -6,7 +6,11 @@ import {
   attachToRequest,
   getViewableAttachment,
 } from '@/server/services/attachment';
-import { changeStatus, createRequest, type MaintenanceActor } from '@/server/services/maintenance';
+import {
+  updateMaintenanceStatus,
+  createMaintenanceRequest,
+  type MaintenanceActor,
+} from '@/server/services/maintenance';
 import { recordPayment } from '@/server/services/ledger';
 import { MAX_IMAGE_BYTES } from '@/lib/files';
 import { addMember, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
@@ -35,7 +39,13 @@ async function setup() {
     data: { workspaceId: workspace.id, name: 'Block A' },
   });
   const unit = await prisma.unit.create({
-    data: { workspaceId: workspace.id, buildingId: building.id, number: '101', floor: 1, areaSqm: 120 },
+    data: {
+      workspaceId: workspace.id,
+      buildingId: building.id,
+      number: '101',
+      floor: 1,
+      areaSqm: 120,
+    },
   });
   const { user: resident } = await addMember(workspace.id, 'resident@test.com');
   const { user: neighbor } = await addMember(workspace.id, 'neighbor@test.com');
@@ -49,7 +59,7 @@ async function setup() {
     neighbor: { userId: neighbor.id, role: 'RESIDENT' },
   } satisfies Record<string, MaintenanceActor>;
 
-  const request = await createRequest(workspace.id, actors.resident, {
+  const request = await createMaintenanceRequest(workspace.id, actors.resident, {
     title: 'Water leak',
     description: 'Dripping from the ceiling.',
     priority: 'NORMAL',
@@ -66,8 +76,14 @@ describe('attachToRequest', () => {
     const attachment = await attachToRequest(workspace.id, actors.resident, request.id, pngBytes());
 
     expect(attachment.contentType).toBe('image/png');
-    expect(attachment.pathname).toMatch(new RegExp(`^workspaces/${workspace.id}/[0-9a-f-]+\\.png$`));
-    expect(storeFile).toHaveBeenCalledWith(attachment.pathname, expect.any(Uint8Array), 'image/png');
+    expect(attachment.pathname).toMatch(
+      new RegExp(`^workspaces/${workspace.id}/[0-9a-f-]+\\.png$`),
+    );
+    expect(storeFile).toHaveBeenCalledWith(
+      attachment.pathname,
+      expect.any(Uint8Array),
+      'image/png',
+    );
   });
 
   it('refuses a file that is not an image and never uploads it', async () => {
@@ -98,7 +114,7 @@ describe('attachToRequest', () => {
 
   it('refuses photos on a cancelled request', async () => {
     const { workspace, request, actors } = await setup();
-    await changeStatus(workspace.id, actors.resident, request.id, 'CANCELLED', '');
+    await updateMaintenanceStatus(workspace.id, actors.resident, request.id, 'CANCELLED', '');
 
     await expect(
       attachToRequest(workspace.id, actors.resident, request.id, pngBytes()),

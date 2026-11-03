@@ -1,10 +1,10 @@
 'use client';
 
 import { startTransition, useActionState, useEffect, useRef, type FormEvent } from 'react';
-import type { BuildingFormState } from '@/server/actions/building';
+import type { FormState } from '@/lib/form-state';
 
 type BuildingFormProps = {
-  action: (prevState: BuildingFormState, formData: FormData) => Promise<BuildingFormState>;
+  action: (prevState: FormState, formData: FormData) => Promise<FormState>;
 };
 
 export function BuildingForm({ action }: BuildingFormProps) {

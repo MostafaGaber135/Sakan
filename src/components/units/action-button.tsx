@@ -1,10 +1,10 @@
 'use client';
 
 import { useActionState } from 'react';
-import type { ResidentFormState } from '@/server/actions/resident';
+import type { FormState } from '@/lib/form-state';
 
 type ActionButtonProps = {
-  action: (prevState: ResidentFormState) => Promise<ResidentFormState>;
+  action: (prevState: FormState) => Promise<FormState>;
   label: string;
   pendingLabel: string;
   className?: string;
@@ -15,7 +15,11 @@ export function ActionButton({ action, label, pendingLabel, className }: ActionB
 
   return (
     <form action={formAction} className="inline-flex items-center gap-2">
-      <button type="submit" disabled={isPending} className={`underline disabled:opacity-50 ${className ?? ''}`}>
+      <button
+        type="submit"
+        disabled={isPending}
+        className={`underline disabled:opacity-50 ${className ?? ''}`}
+      >
         {isPending ? pendingLabel : label}
       </button>
       {state.error && <span className="text-xs text-red-600">{state.error}</span>}

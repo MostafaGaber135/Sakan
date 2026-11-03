@@ -2,12 +2,14 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { z } from 'zod';
 import { requireMember } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
-import { RATE_LIMITS } from '@/lib/rate-limits';
+import { rateLimitCheck } from '@/lib/rate-limits';
+import { maintenanceRequestPath, workspacePath } from '@/lib/paths';
 import { checkRateLimits } from '@/server/rate-limit';
 import type { FormState } from '@/lib/form-state';
+import { parseFormData, tryDomainOperation } from '@/lib/action-result';
+import { readUploadedBytes } from '@/lib/uploads';
 import {
   assignSchema,
   commentSchema,
@@ -15,21 +17,19 @@ import {
   statusChangeSchema,
 } from '@/lib/validators/maintenance';
 import {
-  addComment,
-  assignRequest,
-  changeStatus,
-  createRequest,
-  MaintenanceError,
+  createMaintenanceComment,
+  assignMaintenanceRequest,
+  updateMaintenanceStatus,
+  createMaintenanceRequest,
   type MaintenanceActor,
 } from '@/server/services/maintenance';
-import { AttachmentError, attachReceipt, attachToRequest } from '@/server/services/attachment';
-async function getActor(workspaceId: string): Promise<MaintenanceActor> {
+import { attachReceipt, attachToRequest } from '@/server/services/attachment';
+
+const PHOTO_FIELD = 'photo';
+
+async function getMaintenanceActor(workspaceId: string): Promise<MaintenanceActor> {
   const { membership } = await requireMember(workspaceId);
   return { userId: membership.userId, role: membership.role };
-}
-
-function maintenancePath(workspaceId: string) {
-  return `/workspaces/${workspaceId}/maintenance`;
 }
 
 export async function createRequestAction(
@@ -37,26 +37,22 @@ export async function createRequestAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await getActor(workspaceId);
+  const actor = await getMaintenanceActor(workspaceId);
 
-  const parsed = maintenanceRequestSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(maintenanceRequestSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
-  let requestId: string;
-  try {
-    const request = await createRequest(workspaceId, actor, parsed.data);
-    requestId = request.id;
-  } catch (error) {
-    if (error instanceof MaintenanceError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() =>
+    createMaintenanceRequest(workspaceId, actor, input.value),
+  );
+  if (!result.ok) {
+    return result.state;
   }
 
-  revalidatePath(maintenancePath(workspaceId), 'layout');
-  redirect(`${maintenancePath(workspaceId)}/${requestId}`);
+  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
+  redirect(maintenanceRequestPath(workspaceId, result.value.id));
 }
 
 export async function assignAction(
@@ -65,20 +61,19 @@ export async function assignAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await getActor(workspaceId);
+  const actor = await getMaintenanceActor(workspaceId);
 
-  const parsed = assignSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(assignSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
+  const { assigneeId } = input.value;
 
-  try {
-    await assignRequest(workspaceId, actor, requestId, parsed.data.assigneeId);
-  } catch (error) {
-    if (error instanceof MaintenanceError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() =>
+    assignMaintenanceRequest(workspaceId, actor, requestId, assigneeId),
+  );
+  if (!result.ok) {
+    return result.state;
   }
 
   await recordAudit({
@@ -86,10 +81,10 @@ export async function assignAction(
     actorId: actor.userId,
     action: 'maintenance.assigned',
     targetId: requestId,
-    details: { assigneeId: parsed.data.assigneeId },
+    details: { assigneeId },
   });
 
-  revalidatePath(maintenancePath(workspaceId), 'layout');
+  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
   return { success: true, message: 'Assigned.' };
 }
 
@@ -99,20 +94,19 @@ export async function changeStatusAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await getActor(workspaceId);
+  const actor = await getMaintenanceActor(workspaceId);
 
-  const parsed = statusChangeSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(statusChangeSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
+  const { status, note } = input.value;
 
-  try {
-    await changeStatus(workspaceId, actor, requestId, parsed.data.status, parsed.data.note);
-  } catch (error) {
-    if (error instanceof MaintenanceError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() =>
+    updateMaintenanceStatus(workspaceId, actor, requestId, status, note),
+  );
+  if (!result.ok) {
+    return result.state;
   }
 
   await recordAudit({
@@ -120,10 +114,10 @@ export async function changeStatusAction(
     actorId: actor.userId,
     action: 'maintenance.status_changed',
     targetId: requestId,
-    details: { status: parsed.data.status },
+    details: { status },
   });
 
-  revalidatePath(maintenancePath(workspaceId), 'layout');
+  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
   return { success: true, message: 'Status updated.' };
 }
 
@@ -133,36 +127,26 @@ export async function commentAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await getActor(workspaceId);
+  const actor = await getMaintenanceActor(workspaceId);
 
-  const parsed = commentSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(commentSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
-  try {
-    await addComment(workspaceId, actor, requestId, parsed.data.body);
-  } catch (error) {
-    if (error instanceof MaintenanceError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() =>
+    createMaintenanceComment(workspaceId, actor, requestId, input.value.body),
+  );
+  if (!result.ok) {
+    return result.state;
   }
 
-  revalidatePath(maintenancePath(workspaceId), 'layout');
+  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
   return { success: true };
 }
 
-async function uploadLimit(userId: string) {
-  return checkRateLimits([{ key: `upload:user:${userId}`, rule: RATE_LIMITS.upload }]);
-}
-
-async function readImage(formData: FormData) {
-  const file = formData.get('photo');
-  if (!(file instanceof File)) {
-    return null;
-  }
-  return new Uint8Array(await file.arrayBuffer());
+async function checkUploadRateLimit(userId: string) {
+  return checkRateLimits([rateLimitCheck('upload', userId)]);
 }
 
 export async function uploadRequestPhotoAction(
@@ -171,28 +155,26 @@ export async function uploadRequestPhotoAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await getActor(workspaceId);
+  const actor = await getMaintenanceActor(workspaceId);
 
-  const limited = await uploadLimit(actor.userId);
+  const limited = await checkUploadRateLimit(actor.userId);
   if (limited) {
     return { error: limited };
   }
 
-  const bytes = await readImage(formData);
+  const bytes = await readUploadedBytes(formData, PHOTO_FIELD);
   if (!bytes) {
     return { error: 'Choose an image to upload.' };
   }
 
-  try {
-    await attachToRequest(workspaceId, actor, requestId, bytes);
-  } catch (error) {
-    if (error instanceof AttachmentError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() =>
+    attachToRequest(workspaceId, actor, requestId, bytes),
+  );
+  if (!result.ok) {
+    return result.state;
   }
 
-  revalidatePath(maintenancePath(workspaceId), 'layout');
+  revalidatePath(workspacePath(workspaceId, 'maintenance'), 'layout');
   return { success: true, message: 'Photo added.' };
 }
 
@@ -202,25 +184,23 @@ export async function uploadReceiptAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await getActor(workspaceId);
+  const actor = await getMaintenanceActor(workspaceId);
 
-  const limited = await uploadLimit(actor.userId);
+  const limited = await checkUploadRateLimit(actor.userId);
   if (limited) {
     return { error: limited };
   }
 
-  const bytes = await readImage(formData);
+  const bytes = await readUploadedBytes(formData, PHOTO_FIELD);
   if (!bytes) {
     return { error: 'Choose an image to upload.' };
   }
 
-  try {
-    await attachReceipt(workspaceId, actor, ledgerEntryId, bytes);
-  } catch (error) {
-    if (error instanceof AttachmentError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() =>
+    attachReceipt(workspaceId, actor, ledgerEntryId, bytes),
+  );
+  if (!result.ok) {
+    return result.state;
   }
 
   await recordAudit({
@@ -230,6 +210,6 @@ export async function uploadReceiptAction(
     targetId: ledgerEntryId,
   });
 
-  revalidatePath(`/workspaces/${workspaceId}`, 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Receipt added.' };
 }

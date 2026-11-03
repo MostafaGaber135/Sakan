@@ -1,64 +1,52 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { requirePermission } from '@/server/auth/permissions';
 import { unitSchema } from '@/lib/validators/unit';
-import { createUnit, updateUnit, UnitError } from '@/server/services/unit';
-
-export type UnitFormState = {
-  error?: string;
-  fieldErrors?: Record<string, string[] | undefined>;
-  success?: boolean;
-};
+import { workspacePath } from '@/lib/paths';
+import { createUnit, updateUnit } from '@/server/services/unit';
+import type { FormState } from '@/lib/form-state';
+import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 
 export async function createUnitAction(
   workspaceId: string,
-  _prevState: UnitFormState,
+  _prevState: FormState,
   formData: FormData,
-): Promise<UnitFormState> {
+): Promise<FormState> {
   await requirePermission(workspaceId, 'units:manage');
 
-  const parsed = unitSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(unitSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
-  try {
-    await createUnit(workspaceId, parsed.data);
-  } catch (error) {
-    if (error instanceof UnitError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() => createUnit(workspaceId, input.value));
+  if (!result.ok) {
+    return result.state;
   }
 
-  revalidatePath(`/workspaces/${workspaceId}/units`);
+  revalidatePath(workspacePath(workspaceId, 'units'));
   return { success: true };
 }
 
 export async function updateUnitAction(
   workspaceId: string,
   unitId: string,
-  _prevState: UnitFormState,
+  _prevState: FormState,
   formData: FormData,
-): Promise<UnitFormState> {
+): Promise<FormState> {
   await requirePermission(workspaceId, 'units:manage');
 
-  const parsed = unitSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(unitSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
 
-  try {
-    await updateUnit(workspaceId, unitId, parsed.data);
-  } catch (error) {
-    if (error instanceof UnitError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() => updateUnit(workspaceId, unitId, input.value));
+  if (!result.ok) {
+    return result.state;
   }
 
-  revalidatePath(`/workspaces/${workspaceId}/units`);
+  revalidatePath(workspacePath(workspaceId, 'units'));
   return { success: true };
 }

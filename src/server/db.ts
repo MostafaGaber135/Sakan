@@ -1,3 +1,5 @@
+// The single Prisma client, using the pg adapter, shared across the server.
+// Import `prisma` from here; never create another client.
 import 'server-only';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@/generated/prisma/client';

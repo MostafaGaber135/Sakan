@@ -1,6 +1,10 @@
+// Creates workspaces and looks up a user's workspaces and memberships.
+// A new workspace starts with its creator as admin and one default building.
 import 'server-only';
 import { prisma } from '@/server/db';
 import type { CreateWorkspaceInput } from '@/lib/validators/workspace';
+
+const DEFAULT_BUILDING_NAME = 'Main building';
 
 export async function createWorkspace(userId: string, input: CreateWorkspaceInput) {
   return prisma.workspace.create({
@@ -11,7 +15,7 @@ export async function createWorkspace(userId: string, input: CreateWorkspaceInpu
         create: { userId, role: 'ADMIN' },
       },
       buildings: {
-        create: { name: 'Main building' },
+        create: { name: DEFAULT_BUILDING_NAME },
       },
     },
   });

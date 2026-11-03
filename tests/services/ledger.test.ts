@@ -7,7 +7,7 @@ import {
   getUnitStatement,
   listUnitBalances,
   recordPayment,
-  setFeePlan,
+  updateFeePlan,
 } from '@/server/services/ledger';
 import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
@@ -44,12 +44,12 @@ async function addCharge(
   });
 }
 
-describe('setFeePlan', () => {
+describe('updateFeePlan', () => {
   it('creates the plan and then updates the same one', async () => {
     const { workspace } = await createWorkspaceWithAdmin();
 
-    await setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
-    await setFeePlan(workspace.id, { method: 'BY_AREA', amountPiasters: 300 });
+    await updateFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
+    await updateFeePlan(workspace.id, { method: 'BY_AREA', amountPiasters: 300 });
 
     const plans = await prisma.feePlan.findMany({ where: { workspaceId: workspace.id } });
     expect(plans).toHaveLength(1);
@@ -60,9 +60,9 @@ describe('setFeePlan', () => {
   it('refuses a zero amount', async () => {
     const { workspace } = await createWorkspaceWithAdmin();
 
-    await expect(setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 0 })).rejects.toThrow(
-      'The amount must be a positive number of piasters.',
-    );
+    await expect(
+      updateFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 0 }),
+    ).rejects.toThrow('The amount must be a positive number of piasters.');
     expect(await getFeePlan(workspace.id)).toBeNull();
   });
 });
@@ -113,7 +113,7 @@ describe('generateMonthlyCharges', () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     const small = await createUnitIn(workspace.id, '101', 120);
     const large = await createUnitIn(workspace.id, '102', 200);
-    await setFeePlan(workspace.id, { method: 'BY_AREA', amountPiasters: 300 });
+    await updateFeePlan(workspace.id, { method: 'BY_AREA', amountPiasters: 300 });
 
     const result = await generateMonthlyCharges(workspace.id, '2026-11', admin.id);
 
@@ -125,7 +125,7 @@ describe('generateMonthlyCharges', () => {
   it('does nothing the second time for the same period', async () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     const unit = await createUnitIn(workspace.id);
-    await setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
+    await updateFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
     await generateMonthlyCharges(workspace.id, '2026-11', admin.id);
 
     const second = await generateMonthlyCharges(workspace.id, '2026-11', admin.id);
@@ -137,7 +137,7 @@ describe('generateMonthlyCharges', () => {
   it('creates one charge per unit when run twice at the same time', async () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     const unit = await createUnitIn(workspace.id);
-    await setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
+    await updateFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
 
     await Promise.all([
       generateMonthlyCharges(workspace.id, '2026-11', admin.id),
@@ -150,7 +150,7 @@ describe('generateMonthlyCharges', () => {
   it('charges only the new unit when run again later in the month', async () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     await createUnitIn(workspace.id, '101');
-    await setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
+    await updateFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
     await generateMonthlyCharges(workspace.id, '2026-11', admin.id);
     const newUnit = await createUnitIn(workspace.id, '102');
 
@@ -163,7 +163,7 @@ describe('generateMonthlyCharges', () => {
   it('charges again for a new period', async () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     const unit = await createUnitIn(workspace.id);
-    await setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
+    await updateFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
     await generateMonthlyCharges(workspace.id, '2026-11', admin.id);
 
     await generateMonthlyCharges(workspace.id, '2026-12', admin.id);
@@ -182,7 +182,7 @@ describe('generateMonthlyCharges', () => {
 
   it('refuses an invalid period', async () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
-    await setFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
+    await updateFeePlan(workspace.id, { method: 'FIXED', amountPiasters: 35000 });
 
     await expect(generateMonthlyCharges(workspace.id, '2026-13', admin.id)).rejects.toThrow(
       'The period must look like 2026-11.',

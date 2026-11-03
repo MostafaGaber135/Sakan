@@ -1,3 +1,5 @@
+// Checks that a cron request carries the shared CRON_SECRET bearer token.
+// Call `isAuthorizedCron` first in every cron route; it compares in constant time.
 import 'server-only';
 import { timingSafeEqual } from 'node:crypto';
 

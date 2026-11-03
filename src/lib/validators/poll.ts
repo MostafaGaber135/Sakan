@@ -1,3 +1,5 @@
+// Validates the new poll form (one option per line, closing time in Cairo time) and the vote form.
+// The parsed `closesAt` is already a UTC `Date`.
 import { z } from 'zod';
 import { fromCairoLocalTime } from '@/lib/dates';
 
@@ -18,7 +20,8 @@ export const pollSchema = z.object({
         .min(2, 'Write at least two options, one per line.')
         .max(10, 'A poll can have up to 10 options.')
         .refine(
-          (options) => new Set(options.map((option) => option.toLowerCase())).size === options.length,
+          (options) =>
+            new Set(options.map((option) => option.toLowerCase())).size === options.length,
           'Every option must be different.',
         ),
     ),

@@ -1,4 +1,6 @@
-export const AUDIT_ACTIONS = {
+// Names every audited action and turns a stored action key into a readable label.
+// Record actions with an `AuditAction` key; show them with `getAuditLabel`.
+const AUDIT_ACTIONS = {
   'member.invited': 'Invited a member',
   'member.role_changed': 'Changed a member role',
   'member.removed': 'Removed a member',
@@ -21,6 +23,6 @@ export type AuditAction = keyof typeof AUDIT_ACTIONS;
 
 export type AuditDetails = Record<string, string | number | boolean | null>;
 
-export function auditLabel(action: string) {
+export function getAuditLabel(action: string) {
   return AUDIT_ACTIONS[action as AuditAction] ?? action;
 }

@@ -1,8 +1,13 @@
+// The append-only unit ledger: fee plan, monthly charges, payments, balances and statements.
+// Never update or delete ledger entries; charges are positive and payments are negative.
 import 'server-only';
 import { prisma } from '@/server/db';
+import { DomainError } from '@/lib/errors';
 import { calculateMonthlyFee, isValidPeriod, type FeePlanInput } from '@/lib/money';
 
-export class LedgerError extends Error {}
+export class LedgerError extends DomainError {}
+
+const DEFAULT_PAYMENT_DESCRIPTION = 'Payment';
 
 type PaymentInput = {
   unitId: string;
@@ -14,7 +19,7 @@ export async function getFeePlan(workspaceId: string) {
   return prisma.feePlan.findUnique({ where: { workspaceId } });
 }
 
-export async function setFeePlan(workspaceId: string, plan: FeePlanInput) {
+export async function updateFeePlan(workspaceId: string, plan: FeePlanInput) {
   assertPositiveAmount(plan.amountPiasters);
 
   return prisma.feePlan.upsert({
@@ -38,7 +43,7 @@ export async function recordPayment(
       unitId: input.unitId,
       type: 'PAYMENT',
       amountPiasters: -input.amountPiasters,
-      description: input.description || 'Payment',
+      description: input.description || DEFAULT_PAYMENT_DESCRIPTION,
       createdById: recordedById,
     },
   });

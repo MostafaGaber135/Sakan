@@ -1,3 +1,5 @@
+// Validates the fee plan, payment and expense forms and turns typed amounts into piasters.
+// The parsed `amount` is already an integer number of piasters.
 import { z } from 'zod';
 import { parseEgpToPiasters } from '@/lib/money';
 
@@ -20,9 +22,6 @@ export const paymentSchema = z.object({
   amount: amountField,
   description: z.string().trim().max(200).default(''),
 });
-
-export type FeePlanFormInput = z.infer<typeof feePlanSchema>;
-export type PaymentFormInput = z.infer<typeof paymentSchema>;
 
 export const expenseSchema = z.object({
   category: z.enum([

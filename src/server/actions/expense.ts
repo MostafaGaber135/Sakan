@@ -1,12 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { expenseSchema } from '@/lib/validators/ledger';
+import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
-import { ExpenseError, recordExpense } from '@/server/services/expense';
+import { parseFormData, tryDomainOperation } from '@/lib/action-result';
+import { recordExpense } from '@/server/services/expense';
 
 export async function recordExpenseAction(
   workspaceId: string,
@@ -15,20 +16,17 @@ export async function recordExpenseAction(
 ): Promise<FormState> {
   const { membership } = await requirePermission(workspaceId, 'expenses:manage');
 
-  const parsed = expenseSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const input = parseFormData(expenseSchema, formData);
+  if (!input.ok) {
+    return input.state;
   }
+  const { amount, ...expense } = input.value;
 
-  const { amount, ...expense } = parsed.data;
-
-  try {
-    await recordExpense(workspaceId, membership.userId, { ...expense, amountPiasters: amount });
-  } catch (error) {
-    if (error instanceof ExpenseError) {
-      return { error: error.message };
-    }
-    throw error;
+  const result = await tryDomainOperation(() =>
+    recordExpense(workspaceId, membership.userId, { ...expense, amountPiasters: amount }),
+  );
+  if (!result.ok) {
+    return result.state;
   }
 
   await recordAudit({
@@ -43,6 +41,6 @@ export async function recordExpenseAction(
     },
   });
 
-  revalidatePath(`/workspaces/${workspaceId}`, 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Expense recorded.' };
 }

@@ -1,3 +1,5 @@
+// Validates the new workspace form.
+// Parse it with `parseFormData(createWorkspaceSchema, formData)` in the action.
 import { z } from 'zod';
 
 export const createWorkspaceSchema = z.object({
