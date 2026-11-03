@@ -1,0 +1,97 @@
+'use client';
+
+import { useTransition } from 'react';
+import { Monitor, Smartphone } from 'lucide-react';
+import type { FormState } from '@/lib/form-state';
+import { revokeOtherSessionsAction, revokeSessionAction } from '@/server/actions/profile';
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader } from '@/components/ui/card';
+import { Pill } from '@/components/ui/pill';
+import { useToast } from '@/components/ui/toast';
+
+export type DeviceView = {
+  id: string;
+  label: string;
+  mobile: boolean;
+  lastActive: string;
+  ipAddress: string | null;
+  current: boolean;
+};
+
+function useSignOut() {
+  const showToast = useToast();
+  const [pending, startTransition] = useTransition();
+
+  function run(action: () => Promise<FormState>, title: string) {
+    startTransition(async () => {
+      const result = await action();
+      showToast(
+        result.error ? { tone: 'danger', title: result.error } : { tone: 'success', title },
+      );
+    });
+  }
+  return { pending, run };
+}
+
+function DeviceRow({ device }: { device: DeviceView }) {
+  const { pending, run } = useSignOut();
+  const Icon = device.mobile ? Smartphone : Monitor;
+  const meta = [
+    device.current ? 'Last active now' : `Last active ${device.lastActive}`,
+    device.ipAddress,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <li className="flex min-h-14 items-center gap-3 border-b border-border px-5 py-3 last:border-b-0">
+      <Icon size={20} strokeWidth={1.75} aria-hidden className="shrink-0 text-text-3" />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="font-medium">{device.label}</span>
+          {device.current && <Pill tone="accent">This device</Pill>}
+        </span>
+        <span className="text-xs text-text-3">{meta}</span>
+      </div>
+      {!device.current && (
+        <Button
+          variant="ghost"
+          size="sm"
+          loading={pending}
+          onClick={() => run(() => revokeSessionAction(device.id), 'Signed out on that device')}
+        >
+          Sign out
+        </Button>
+      )}
+    </li>
+  );
+}
+
+export function DevicesCard({ devices }: { devices: DeviceView[] }) {
+  const { pending, run } = useSignOut();
+  const hasOthers = devices.some((device) => !device.current);
+
+  return (
+    <Card id="devices" aria-labelledby="devices-heading" className="scroll-mt-20">
+      <CardHeader
+        title={<span id="devices-heading">Signed-in devices</span>}
+        aside={
+          hasOthers && (
+            <Button
+              size="sm"
+              loading={pending}
+              onClick={() => run(revokeOtherSessionsAction, 'Signed out on every other device')}
+            >
+              Sign out all other devices
+            </Button>
+          )
+        }
+      />
+      <ul>
+        {devices.map((device) => (
+          <DeviceRow key={device.id} device={device} />
+        ))}
+      </ul>
+    </Card>
+  );
+}

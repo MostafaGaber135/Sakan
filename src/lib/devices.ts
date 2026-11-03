@@ -29,3 +29,9 @@ export function describeDevice(userAgent: string | null) {
   }
   return browser ?? system ?? 'Unknown device';
 }
+
+const MOBILE_PATTERN = /Android|iPhone|iPad|iPod|Mobile/;
+
+export function isMobileDevice(userAgent: string | null) {
+  return userAgent ? MOBILE_PATTERN.test(userAgent) : false;
+}

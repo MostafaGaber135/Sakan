@@ -42,3 +42,5 @@ export function avatarPath(userId: string, version: number) {
 export function attachmentPath(workspaceId: string, attachmentId: string) {
   return `${workspacePath(workspaceId)}/attachments/${attachmentId}`;
 }
+
+export const PROFILE_FROM_PARAM = 'from';

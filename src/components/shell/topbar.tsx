@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { workspacePath } from '@/lib/paths';
+import { PROFILE_FROM_PARAM, PROFILE_PATH, workspacePath } from '@/lib/paths';
 import { SearchInput } from '@/components/ui/input';
 import { Brand } from './brand';
 import { ProfileMenu } from './profile-menu';
@@ -36,7 +36,12 @@ export function Topbar({ user, workspace, workspaces = [], start, end }: TopbarP
           </form>
         )}
         {end}
-        <ProfileMenu user={user} />
+        <ProfileMenu
+          user={user}
+          profileHref={
+            workspace ? `${PROFILE_PATH}?${PROFILE_FROM_PARAM}=${workspace.id}` : PROFILE_PATH
+          }
+        />
       </div>
     </header>
   );

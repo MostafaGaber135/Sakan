@@ -15,7 +15,13 @@ function nextTheme(theme: ThemePreference) {
   return THEME_PREFERENCES[(index + 1) % THEME_PREFERENCES.length];
 }
 
-export function ProfileMenu({ user }: { user: ShellUser }) {
+export function ProfileMenu({
+  user,
+  profileHref = PROFILE_PATH,
+}: {
+  user: ShellUser;
+  profileHref?: string;
+}) {
   const [, startTransition] = useTransition();
 
   return (
@@ -36,7 +42,7 @@ export function ProfileMenu({ user }: { user: ShellUser }) {
         </div>
       </div>
       <MenuSeparator />
-      <MenuLink href={PROFILE_PATH} icon={User}>
+      <MenuLink href={profileHref} icon={User}>
         Profile and security
       </MenuLink>
       <MenuButton

@@ -1,186 +1,123 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { getSession } from '@/server/auth/session';
-import { getAvatarUrl, getProfile, listUserSessions } from '@/server/services/profile';
+import { loadUserShell } from '@/server/shell';
 import {
-  changeEmailAction,
-  changePasswordAction,
-  deleteAccountAction,
-  removeAvatarAction,
-  revokeOtherSessionsAction,
-  revokeSessionAction,
-  updateNameAction,
-  uploadAvatarAction,
-} from '@/server/actions/profile';
-import { FormShell } from '@/components/form-shell';
-import { Avatar } from '@/components/profile/avatar';
-import { ProfileButton } from '@/components/profile/profile-button';
-import { describeDevice } from '@/lib/devices';
+  getPasswordChangedAt,
+  getProfile,
+  listSoleAdminWorkspaces,
+  listUserSessions,
+} from '@/server/services/profile';
+import { describeDevice, isMobileDevice } from '@/lib/devices';
+import { formatCairoDate, formatCairoDateTime } from '@/lib/format';
+import { HOME_PATH, PROFILE_FROM_PARAM, SIGN_IN_PATH, workspacePath } from '@/lib/paths';
+import { firstParam } from '@/lib/search-params';
+import { shortPlaceName } from '@/lib/text';
+import { PageHeader } from '@/components/ui/page-header';
+import { MobileHeader } from '@/components/shell/mobile-header';
+import { Topbar } from '@/components/shell/topbar';
+import { DeleteAccountCard } from '@/components/profile/delete-account-card';
+import { DevicesCard } from '@/components/profile/devices-card';
+import { EmailCard } from '@/components/profile/email-card';
+import { PasswordCard } from '@/components/profile/password-card';
+import { ProfileCard } from '@/components/profile/profile-card';
 
-const inputClass = 'block w-full rounded border px-3 py-2';
+const SECTIONS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'email', label: 'Email' },
+  { id: 'password', label: 'Password' },
+  { id: 'devices', label: 'Devices' },
+  { id: 'delete-account', label: 'Delete account' },
+];
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Africa/Cairo',
-});
-
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: PageProps<'/profile'>) {
   const session = await getSession();
   if (!session) {
-    redirect('/sign-in');
+    redirect(SIGN_IN_PATH);
   }
+  const search = await searchParams;
+  const userId = session.user.id;
 
-  const [profile, sessions] = await Promise.all([
-    getProfile(session.user.id),
-    listUserSessions(session.user.id),
+  const [shell, profile, sessions, passwordChangedAt, soleAdminOf] = await Promise.all([
+    loadUserShell(),
+    getProfile(userId),
+    listUserSessions(userId),
+    getPasswordChangedAt(userId),
+    listSoleAdminWorkspaces(userId),
   ]);
-  const photo = getAvatarUrl(profile);
+
+  const from = shell.workspaces.find(
+    (workspace) => workspace.id === firstParam(search, PROFILE_FROM_PARAM),
+  );
+  const back = from
+    ? { href: workspacePath(from.id), label: `Back to ${shortPlaceName(from.name)}` }
+    : { href: HOME_PATH, label: 'Back to workspaces' };
+  const devices = sessions.map((item) => ({
+    id: item.id,
+    label: describeDevice(item.userAgent),
+    mobile: isMobileDevice(item.userAgent),
+    lastActive: formatCairoDateTime(item.updatedAt),
+    ipAddress: item.ipAddress,
+    current: item.id === session.session.id,
+  }));
+  const blocking = soleAdminOf[0];
 
   return (
-    <main className="mx-auto max-w-2xl space-y-10 p-8">
-      <div>
-        <Link href="/" className="text-sm underline">
-          Back to workspaces
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold">Profile</h1>
-      </div>
-
-      <section className="space-y-3">
-        <h2 className="font-semibold">Photo</h2>
-        <div className="flex items-center gap-4">
-          <Avatar name={profile.name} src={photo} size={80} />
-          {photo && (
-            <ProfileButton
-              action={removeAvatarAction}
-              label="Remove photo"
-              pendingLabel="Removing..."
-            />
-          )}
+    <div className="min-h-dvh bg-bg">
+      <Topbar
+        user={shell.user}
+        start={
+          <Link
+            href={back.href}
+            className="flex items-center gap-1.5 text-sm text-text-2 no-underline hover:text-text"
+          >
+            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="icon-flip" />
+            {back.label}
+          </Link>
+        }
+      />
+      <main className="mx-auto flex w-full max-w-260 flex-col gap-6 px-4 pt-4 pb-16 md:px-10 md:pt-10">
+        <MobileHeader title="Profile and security" backHref={back.href} />
+        <div className="hidden md:block">
+          <PageHeader
+            title="Profile and security"
+            description="These details are shared across all your workspaces."
+          />
         </div>
-        <FormShell action={uploadAvatarAction} submitLabel="Upload photo">
-          <input
-            name="avatar"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="block w-full text-sm"
-          />
-          <p className="text-xs text-gray-500">JPEG, PNG or WebP, up to 4 MB.</p>
-        </FormShell>
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="font-semibold">Name</h2>
-        <FormShell action={updateNameAction} submitLabel="Save name" resetOnSuccess={false}>
-          <input name="name" defaultValue={profile.name} className={inputClass} required />
-        </FormShell>
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="font-semibold">Email</h2>
-        <p className="text-sm">
-          {profile.email}{' '}
-          <span className="text-xs text-gray-500">
-            {profile.emailVerified ? '(confirmed)' : '(not confirmed)'}
-          </span>
-        </p>
-        <FormShell action={changeEmailAction} submitLabel="Change email">
-          <input
-            name="newEmail"
-            type="email"
-            placeholder="New email"
-            className={inputClass}
-            required
-          />
-        </FormShell>
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="font-semibold">Password</h2>
-        <FormShell action={changePasswordAction} submitLabel="Change password">
-          <input
-            name="currentPassword"
-            type="password"
-            placeholder="Current password"
-            autoComplete="current-password"
-            className={inputClass}
-            required
-          />
-          <input
-            name="newPassword"
-            type="password"
-            placeholder="New password"
-            autoComplete="new-password"
-            className={inputClass}
-            required
-          />
-          <input
-            name="confirmPassword"
-            type="password"
-            placeholder="Repeat the new password"
-            autoComplete="new-password"
-            className={inputClass}
-            required
-          />
-        </FormShell>
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="font-semibold">Devices</h2>
-        <ul className="divide-y rounded border">
-          {sessions.map((item) => {
-            const isCurrent = item.id === session.session.id;
-            return (
-              <li key={item.id} className="flex items-center justify-between gap-4 p-3">
-                <div>
-                  <p className="text-sm font-medium">
-                    {describeDevice(item.userAgent)}
-                    {isCurrent && <span className="ml-2 text-xs text-green-700">This device</span>}
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    Last active {dateFormat.format(item.updatedAt)}
-                    {item.ipAddress && ` · ${item.ipAddress}`}
-                  </p>
-                </div>
-                {!isCurrent && (
-                  <ProfileButton
-                    action={revokeSessionAction.bind(null, item.id)}
-                    label="Sign out"
-                    pendingLabel="Signing out..."
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {sessions.length > 1 && (
-          <ProfileButton
-            action={revokeOtherSessionsAction}
-            label="Sign out on every other device"
-            pendingLabel="Signing out..."
-          />
-        )}
-      </section>
-
-      <section className="space-y-3 rounded border border-red-300 p-4">
-        <h2 className="font-semibold text-red-700">Delete account</h2>
-        <p className="text-sm text-gray-600">
-          Your name, email and photo are removed and you leave every workspace. Payments, expenses
-          and votes you recorded stay in the records as &quot;Deleted user&quot;. This cannot be
-          undone.
-        </p>
-        <FormShell action={deleteAccountAction} submitLabel="Delete my account">
-          <input
-            name="password"
-            type="password"
-            placeholder="Your password"
-            autoComplete="current-password"
-            className={inputClass}
-            required
-          />
-          <input name="confirm" placeholder="Type DELETE" className={inputClass} required />
-        </FormShell>
-      </section>
-    </main>
+        <div className="flex flex-wrap items-start gap-10">
+          <nav
+            aria-label="Sections"
+            className="sticky top-20 hidden flex-[0_0_180px] flex-col gap-0.5 md:flex"
+          >
+            {SECTIONS.map((section) => (
+              <a
+                key={section.id}
+                href={`#${section.id}`}
+                className="rounded-md px-2.5 py-2 text-base text-text-2 no-underline hover:bg-surface-2 hover:text-text"
+              >
+                {section.label}
+              </a>
+            ))}
+          </nav>
+          <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
+            <ProfileCard name={profile.name} photoUrl={shell.user.avatarUrl} />
+            <EmailCard email={profile.email} confirmed={profile.emailVerified} />
+            <PasswordCard
+              changedOn={passwordChangedAt ? formatCairoDate(passwordChangedAt) : null}
+              otherDevices={devices.filter((device) => !device.current).length}
+            />
+            <DevicesCard devices={devices} />
+            <DeleteAccountCard
+              blockingWorkspace={
+                blocking
+                  ? { name: blocking.name, membersHref: workspacePath(blocking.id, 'members') }
+                  : null
+              }
+            />
+          </div>
+        </div>
+      </main>
+    </div>
   );
 }
