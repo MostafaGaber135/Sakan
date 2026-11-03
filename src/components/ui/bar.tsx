@@ -7,7 +7,7 @@ type BarProps = {
   value: number;
   total: number;
   lead?: boolean;
-  tone?: 'accent' | 'neutral' | 'warning';
+  tone?: 'accent' | 'neutral' | 'warning' | 'success';
   large?: boolean;
   label?: string;
 };
@@ -16,6 +16,7 @@ const FILL_CLASSES = {
   accent: 'bg-accent',
   neutral: 'bg-text-3',
   warning: 'bg-warning',
+  success: 'bg-success',
 } as const;
 
 export function Bar({ value, total, lead = false, tone, large = false, label }: BarProps) {

@@ -38,7 +38,7 @@ export async function createPollAction(
     details: { question: input.value.question },
   });
 
-  revalidatePath(workspacePath(workspaceId, 'polls'), 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   redirect(pollPath(workspaceId, pollId));
 }
 
@@ -63,7 +63,7 @@ export async function voteAction(
     return result.state;
   }
 
-  revalidatePath(workspacePath(workspaceId, 'polls'), 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Your vote is saved. You can change it until the poll closes.' };
 }
 
@@ -82,6 +82,6 @@ export async function closePollAction(workspaceId: string, pollId: string): Prom
     targetId: pollId,
   });
 
-  revalidatePath(workspacePath(workspaceId, 'polls'), 'layout');
+  revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true };
 }

@@ -1,89 +1,166 @@
-import Link from 'next/link';
+import { Plus, Vote } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
+import { listPollSummaries } from '@/server/services/poll';
+import { cairoToday } from '@/lib/dates';
 import { can } from '@/lib/permissions';
-import { isPollOpen } from '@/lib/polls';
-import { toCairoLocalInput } from '@/lib/dates';
-import { listPolls } from '@/server/services/poll';
-import { createPollAction } from '@/server/actions/poll';
-import { FormShell } from '@/components/form-shell';
+import { pollPath, workspacePath } from '@/lib/paths';
+import { defaultClosingInput } from '@/lib/polls';
+import { firstParam, withParams } from '@/lib/search-params';
+import { ButtonLink } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { Tabs } from '@/components/ui/tabs';
+import { DIALOG_PARAM } from '@/components/ui/use-url-dialog';
+import { CommunityTabs } from '@/components/shell/community-tabs';
+import { MobileHeader } from '@/components/shell/mobile-header';
+import { NEW_POLL_DIALOG, NewPollDialog } from '@/components/polls/new-poll-dialog';
+import { ClosedPollRow, OpenPollRow, type PollRow } from '@/components/polls/poll-rows';
 
-type PollsPageProps = {
-  params: Promise<{ workspaceId: string }>;
-};
-
-const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
-export default async function PollsPage({ params }: PollsPageProps) {
+export default async function PollsPage({
+  params,
+  searchParams,
+}: PageProps<'/workspaces/[workspaceId]/polls'>) {
   const { workspaceId } = await params;
-  const { workspace, membership } = await requireMember(workspaceId);
+  const search = await searchParams;
+  const { membership } = await requireMember(workspaceId);
   const canManage = can(membership.role, 'polls:manage');
-
-  const polls = await listPolls(workspaceId);
   const now = new Date();
-  const defaultClosesAt = toCairoLocalInput(new Date(now.getTime() + ONE_WEEK_MS));
+
+  const summaries = await listPollSummaries(workspaceId, membership.userId, now);
+  const rows = summaries.map((poll) => ({
+    row: {
+      id: poll.id,
+      href: pollPath(workspaceId, poll.id),
+      question: poll.question,
+      creatorName: poll.createdBy.name,
+      closesAt: poll.closesAt,
+      closedAt: poll.closedAt,
+      tally: poll.tally,
+      myVote: poll.myVote,
+    } satisfies PollRow,
+    isOpen: poll.isOpen,
+  }));
+  const open = rows.filter((poll) => poll.isOpen).map((poll) => poll.row);
+  const closed = rows.filter((poll) => !poll.isOpen).map((poll) => poll.row);
+  const showClosedOnly = firstParam(search, 'view') === 'closed';
+  const basePath = workspacePath(workspaceId, 'polls');
+  const eligibleUnits = summaries[0]?.tally.eligibleUnits ?? 0;
+  const newPollHref = withParams(basePath, search, { [DIALOG_PARAM]: NEW_POLL_DIALOG });
 
   return (
-    <main className="mx-auto max-w-2xl space-y-8 p-8">
-      <div>
-        <Link href={`/workspaces/${workspaceId}`} className="mb-6 inline-block text-sm underline">
-          {workspace.name}
-        </Link>
-        <h1 className="text-2xl font-bold">Polls</h1>
+    <>
+      <MobileHeader
+        title="Community"
+        action={
+          canManage && (
+            <ButtonLink
+              href={newPollHref}
+              variant="ghost"
+              iconOnly
+              icon={Plus}
+              aria-label="New poll"
+              scroll={false}
+            />
+          )
+        }
+      />
+      <CommunityTabs workspaceId={workspaceId} active="polls" openPolls={open.length} />
+      <div className="hidden md:block">
+        <PageHeader
+          title="Polls"
+          description="One vote per unit, cast by its representative. Votes can change until the poll closes."
+          actions={
+            canManage && (
+              <ButtonLink href={newPollHref} variant="primary" icon={Plus} scroll={false}>
+                New poll
+              </ButtonLink>
+            )
+          }
+        />
       </div>
-
       {canManage && (
-        <section className="space-y-2 rounded-lg border p-4">
-          <h2 className="font-semibold">New poll</h2>
-          <FormShell action={createPollAction.bind(null, workspaceId)} submitLabel="Create poll">
-            <input
-              name="question"
-              placeholder="Should we paint the building this year?"
-              className="block w-full rounded border p-2 text-sm"
+        <NewPollDialog
+          workspaceId={workspaceId}
+          today={cairoToday(now)}
+          defaultClosesAt={defaultClosingInput(now)}
+        />
+      )}
+
+      <Tabs
+        label="Polls"
+        items={[
+          { href: basePath, label: 'Open', count: open.length, active: !showClosedOnly },
+          {
+            href: `${basePath}?view=closed`,
+            label: 'Closed',
+            count: closed.length,
+            active: showClosedOnly,
+          },
+        ]}
+      />
+
+      {!showClosedOnly &&
+        (open.length > 0 ? (
+          <Card>
+            <ul>
+              {open.map((row) => (
+                <OpenPollRow key={row.id} row={row} />
+              ))}
+            </ul>
+          </Card>
+        ) : (
+          <Card>
+            <EmptyState
+              icon={Vote}
+              title="No open polls"
+              body={
+                canManage
+                  ? 'Ask the unit representatives a question. Each unit gets one vote.'
+                  : 'When an admin asks the building a question, it appears here.'
+              }
+              action={
+                canManage && (
+                  <ButtonLink
+                    href={newPollHref}
+                    variant="primary"
+                    size="sm"
+                    icon={Plus}
+                    scroll={false}
+                  >
+                    New poll
+                  </ButtonLink>
+                )
+              }
             />
-            <textarea
-              name="description"
-              rows={2}
-              placeholder="Details (optional)"
-              className="block w-full rounded border p-2 text-sm"
-            />
-            <label className="block text-sm">
-              Options, one per line
-              <textarea
-                name="options"
-                rows={3}
-                defaultValue={'Yes\nNo'}
-                className="mt-1 block w-full rounded border p-2 text-sm"
-              />
-            </label>
-            <label className="block text-sm">
-              Closes at (Cairo time)
-              <input
-                name="closesAt"
-                type="datetime-local"
-                defaultValue={defaultClosesAt}
-                className="mt-1 block w-full rounded border p-2 text-sm"
-              />
-            </label>
-          </FormShell>
+          </Card>
+        ))}
+
+      {closed.length > 0 && (
+        <section aria-labelledby="closed-heading" className="flex flex-col gap-3">
+          {!showClosedOnly && (
+            <h2 id="closed-heading" className="text-sm font-semibold text-text-2">
+              Closed
+            </h2>
+          )}
+          <Card aria-labelledby={showClosedOnly ? undefined : 'closed-heading'}>
+            <ul>
+              {closed.map((row) => (
+                <ClosedPollRow key={row.id} row={row} />
+              ))}
+            </ul>
+          </Card>
+          <p className="text-sm text-text-3">
+            Majority = more than half of all {eligibleUnits} units chose it. Plurality = most votes,
+            but not more than half of the units.
+          </p>
         </section>
       )}
-
-      {polls.length === 0 ? (
-        <p className="text-sm text-gray-500">No polls yet.</p>
-      ) : (
-        <ul className="divide-y rounded-lg border">
-          {polls.map((poll) => (
-            <li key={poll.id} className="flex justify-between gap-4 p-3 text-sm">
-              <Link href={`/workspaces/${workspaceId}/polls/${poll.id}`} className="underline">
-                {poll.question}
-              </Link>
-              <span className="shrink-0 text-gray-500">
-                {isPollOpen(poll, now) ? 'Open' : 'Closed'} · {poll._count.votes} votes
-              </span>
-            </li>
-          ))}
-        </ul>
+      {showClosedOnly && closed.length === 0 && (
+        <Card>
+          <EmptyState icon={Vote} title="No closed polls yet" />
+        </Card>
       )}
-    </main>
+    </>
   );
 }

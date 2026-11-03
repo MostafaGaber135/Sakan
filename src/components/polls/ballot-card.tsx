@@ -1,0 +1,98 @@
+'use client';
+
+import { useActionState, useState } from 'react';
+import { Vote } from 'lucide-react';
+import type { FormState } from '@/lib/form-state';
+import { voteAction } from '@/server/actions/poll';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader } from '@/components/ui/card';
+import { RadioCard } from '@/components/ui/choice';
+import { Badge } from '@/components/ui/pill';
+import { useActionSuccess } from '@/components/ui/use-action-success';
+
+const INITIAL_STATE: FormState = {};
+
+type BallotCardProps = {
+  workspaceId: string;
+  pollId: string;
+  unit: { id: string; number: string };
+  options: { id: string; label: string }[];
+  currentVote: { optionLabel: string; optionId: string; recordedAt: string } | null;
+  changeUntil: string;
+};
+
+export function BallotCard({
+  workspaceId,
+  pollId,
+  unit,
+  options,
+  currentVote,
+  changeUntil,
+}: BallotCardProps) {
+  const [changing, setChanging] = useState(false);
+  const [picked, setPicked] = useState(currentVote?.optionId ?? '');
+  const [state, formAction, pending] = useActionState(
+    voteAction.bind(null, workspaceId, pollId),
+    INITIAL_STATE,
+  );
+
+  useActionSuccess(state, () => setChanging(false));
+
+  if (currentVote && !changing) {
+    return (
+      <Alert
+        tone="success"
+        title={`${unit.number} voted “${currentVote.optionLabel}”`}
+        body={`Recorded ${currentVote.recordedAt}. Change it any time before ${changeUntil}.`}
+        action={
+          <Button size="sm" onClick={() => setChanging(true)}>
+            Change vote
+          </Button>
+        }
+      />
+    );
+  }
+
+  const headingId = `ballot-${unit.id}`;
+  return (
+    <Card aria-labelledby={headingId}>
+      <CardHeader
+        title={<span id={headingId}>Vote for {unit.number}</span>}
+        aside={<Badge icon={Vote}>You&apos;re the representative</Badge>}
+      />
+      <form action={formAction}>
+        <input type="hidden" name="unitId" value={unit.id} />
+        <div role="radiogroup" aria-labelledby={headingId} className="flex flex-col gap-2 p-5">
+          {options.map((option) => (
+            <RadioCard
+              key={option.id}
+              name="optionId"
+              value={option.id}
+              label={<span className="font-medium">{option.label}</span>}
+              checked={picked === option.id}
+              onChange={() => setPicked(option.id)}
+              className="items-center"
+            />
+          ))}
+          {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+        </div>
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+          <span className="text-xs text-text-3">
+            You can change the vote until the poll closes.
+          </span>
+          <div className="flex gap-2">
+            {currentVote && (
+              <Button variant="ghost" onClick={() => setChanging(false)}>
+                Cancel
+              </Button>
+            )}
+            <Button type="submit" variant="primary" loading={pending} disabled={!picked}>
+              Submit vote
+            </Button>
+          </div>
+        </footer>
+      </form>
+    </Card>
+  );
+}

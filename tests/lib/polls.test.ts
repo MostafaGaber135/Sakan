@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { isPollOpen, tallyPoll } from '@/lib/polls';
+import {
+  closedEarly,
+  closingTime,
+  defaultClosingInput,
+  isPollOpen,
+  majorityThreshold,
+  pollOutcome,
+  tallyPoll,
+} from '@/lib/polls';
 
 const options = [
   { id: 'yes', label: 'Yes' },
@@ -67,5 +75,51 @@ describe('isPollOpen', () => {
     const closedAt = new Date('2026-11-05T12:00:00Z');
 
     expect(isPollOpen({ closesAt, closedAt }, new Date('2026-11-06T12:00:00Z'))).toBe(false);
+  });
+});
+
+describe('pollOutcome', () => {
+  const three = [...options, { id: 'later', label: 'Later' }];
+
+  it('needs more than half of all units for a majority', () => {
+    expect(majorityThreshold(12)).toBe(7);
+    expect(majorityThreshold(11)).toBe(6);
+
+    const majority = pollOutcome(tallyPoll(options, votesFor(...Array(7).fill('no')), 12));
+    expect(majority.kind).toBe('majority');
+    expect(majority.leader?.label).toBe('No');
+    expect(majority.unitsShort).toBe(0);
+  });
+
+  it('calls the most votes without half the units a plurality and says how many are missing', () => {
+    const outcome = pollOutcome(tallyPoll(three, votesFor('yes', 'yes', 'yes', 'yes', 'no'), 12));
+
+    expect(outcome.kind).toBe('plurality');
+    expect(outcome.topVotes).toBe(4);
+    expect(outcome.unitsShort).toBe(3);
+  });
+
+  it('reports a tie and an empty poll', () => {
+    expect(pollOutcome(tallyPoll(options, votesFor('yes', 'no'), 12)).kind).toBe('tie');
+    expect(pollOutcome(tallyPoll(options, [], 12))).toMatchObject({ kind: 'none', leader: null });
+  });
+});
+
+describe('closing time', () => {
+  const closesAt = new Date('2026-11-15T21:59:00Z');
+
+  it('uses the early close when there was one', () => {
+    const early = { closesAt, closedAt: new Date('2026-10-31T19:00:00Z') };
+
+    expect(closedEarly(early)).toBe(true);
+    expect(closingTime(early)).toEqual(early.closedAt);
+    expect(closedEarly({ closesAt, closedAt: null })).toBe(false);
+    expect(closingTime({ closesAt, closedAt: null })).toEqual(closesAt);
+  });
+});
+
+describe('defaultClosingInput', () => {
+  it('suggests a week from today in Cairo, late in the evening', () => {
+    expect(defaultClosingInput(new Date('2026-11-01T23:30:00Z'))).toBe('2026-11-09T23:30');
   });
 });

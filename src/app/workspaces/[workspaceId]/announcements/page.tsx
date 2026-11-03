@@ -14,7 +14,7 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableFooter } from '@/components/ui/table';
-import { Tabs } from '@/components/ui/tabs';
+import { CommunityTabs } from '@/components/shell/community-tabs';
 import { MobileHeader } from '@/components/shell/mobile-header';
 import { AnnouncementActions } from '@/components/announcements/announcement-actions';
 import { EditAnnouncementDialog } from '@/components/announcements/edit-announcement-dialog';
@@ -89,20 +89,7 @@ export default async function AnnouncementsPage({
     <>
       <MobileHeader title={seesPolls ? 'Community' : 'News'} />
       {seesPolls && (
-        <div className="-mx-4 px-4 md:hidden">
-          <Tabs
-            label="Community"
-            items={[
-              { href: basePath, label: 'Announcements', active: true },
-              {
-                href: workspacePath(workspaceId, 'polls'),
-                label: 'Polls',
-                count: openPolls,
-                active: false,
-              },
-            ]}
-          />
-        </div>
+        <CommunityTabs workspaceId={workspaceId} active="announcements" openPolls={openPolls} />
       )}
       <div className="hidden md:block">
         <PageHeader

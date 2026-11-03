@@ -18,14 +18,17 @@ function Count({ value }: { value?: number }) {
 
 export function Tabs({ items, label }: { items: NavOption[]; label: string }) {
   return (
-    <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b border-border">
+    <nav
+      aria-label={label}
+      className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]"
+    >
       {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
           aria-current={item.active ? 'page' : undefined}
           className={cx(
-            '-mb-px inline-flex h-10 items-center gap-2 border-b-2 px-2.5 text-base font-medium whitespace-nowrap no-underline',
+            'inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-2.5 text-base font-medium whitespace-nowrap no-underline',
             item.active
               ? 'border-text text-text'
               : 'border-transparent text-text-3 hover:text-text',
