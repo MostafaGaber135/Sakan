@@ -37,3 +37,22 @@ export function tallyPoll(
 
   return { options: results, totalVotes, eligibleUnits, winnerId, hasMajority };
 }
+
+export type MyVoteStatus = 'needed' | 'voted' | null;
+
+// For a representative: "needed" while any of their units has not voted in an open poll,
+// "voted" once all of them have. Everyone else has no status.
+export function myVoteStatus(
+  isOpen: boolean,
+  representedUnitIds: string[],
+  votedUnitIds: Set<string>,
+): MyVoteStatus {
+  if (representedUnitIds.length === 0) {
+    return null;
+  }
+  const allVoted = representedUnitIds.every((unitId) => votedUnitIds.has(unitId));
+  if (allVoted) {
+    return 'voted';
+  }
+  return isOpen ? 'needed' : null;
+}

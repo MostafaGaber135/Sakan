@@ -4,7 +4,7 @@ import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { isUniqueConstraintError } from '@/server/db-errors';
-import { isPollOpen, tallyPoll } from '@/lib/polls';
+import { isPollOpen, myVoteStatus, tallyPoll } from '@/lib/polls';
 import type { PollInput } from '@/lib/validators/poll';
 
 export class PollError extends DomainError {}
@@ -137,4 +137,33 @@ export async function closePoll(workspaceId: string, pollId: string, now = new D
 
 export async function countOpenPolls(workspaceId: string, now = new Date()) {
   return prisma.poll.count({ where: { workspaceId, closedAt: null, closesAt: { gt: now } } });
+}
+
+// Every poll with its tally and whether the user still has to vote, for lists and the dashboard.
+export async function listPollSummaries(workspaceId: string, userId: string, now = new Date()) {
+  const [polls, eligibleUnits, votingUnits] = await Promise.all([
+    prisma.poll.findMany({
+      where: { workspaceId },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        createdBy: { select: { name: true } },
+        options: { orderBy: { position: 'asc' }, select: { id: true, label: true } },
+        votes: { select: { optionId: true, unitId: true } },
+      },
+    }),
+    prisma.unit.count({ where: { workspaceId } }),
+    listVotingUnits(workspaceId, userId),
+  ]);
+  const representedUnitIds = votingUnits.map((unit) => unit.id);
+
+  return polls.map(({ votes, ...poll }) => {
+    const isOpen = isPollOpen(poll, now);
+    const votedUnitIds = new Set(votes.map((vote) => vote.unitId));
+    return {
+      ...poll,
+      isOpen,
+      tally: tallyPoll(poll.options, votes, eligibleUnits),
+      myVote: myVoteStatus(isOpen, representedUnitIds, votedUnitIds),
+    };
+  });
 }
