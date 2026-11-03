@@ -120,8 +120,9 @@ export async function getUnitStatement(workspaceId: string, unitId: string) {
     where: { unitId, workspaceId },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     include: {
-      createdBy: { select: { name: true } },
-      attachments: { select: { id: true } },
+      createdBy: { select: { id: true, name: true, avatarPathname: true, updatedAt: true } },
+      attachments: { select: { id: true, pathname: true } },
+      expense: { select: { amountPiasters: true, splitMethod: true } },
     },
   });
 
