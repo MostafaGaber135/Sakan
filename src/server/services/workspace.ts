@@ -31,6 +31,7 @@ export async function listWorkspacesForUser(userId: string) {
         where: { userId },
         select: { role: true },
       },
+      _count: { select: { units: true, buildings: true } },
     },
     orderBy: { createdAt: 'desc' },
   });

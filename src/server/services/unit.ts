@@ -70,3 +70,7 @@ export async function getUnit(workspaceId: string, unitId: string) {
     include: { building: { select: { name: true } } },
   });
 }
+
+export async function countUnits(workspaceId: string) {
+  return prisma.unit.count({ where: { workspaceId } });
+}

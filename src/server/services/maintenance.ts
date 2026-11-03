@@ -213,3 +213,21 @@ export async function createMaintenanceComment(
     data: { requestId, authorId: actor.userId, body },
   });
 }
+
+// Requests still waiting for work: open (assigned or not) and in progress.
+const ACTIVE_STATUSES: MaintenanceStatus[] = ['OPEN', 'IN_PROGRESS'];
+
+export async function countActiveRequests(
+  workspaceId: string,
+  actor: MaintenanceActor,
+  options: { assignedToActor?: boolean } = {},
+) {
+  return prisma.maintenanceRequest.count({
+    where: {
+      workspaceId,
+      status: { in: ACTIVE_STATUSES },
+      ...visibleToActor(actor),
+      ...(options.assignedToActor ? { assignedToId: actor.userId } : {}),
+    },
+  });
+}

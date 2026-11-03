@@ -72,3 +72,7 @@ export async function removeMember(workspaceId: string, memberId: string) {
     return member;
   }, concurrentChangeError);
 }
+
+export async function countMembers(workspaceId: string) {
+  return prisma.member.count({ where: { workspaceId } });
+}

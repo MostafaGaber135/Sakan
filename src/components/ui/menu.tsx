@@ -55,9 +55,9 @@ export function Menu({ trigger, align = 'start', className, children }: MenuProp
 const ITEM_CLASSES =
   'flex min-h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-sm border-0 bg-transparent px-2.5 text-start text-base text-text no-underline hover:bg-surface-2';
 
-type ItemLook = { icon?: LucideIcon; danger?: boolean };
+type ItemLook = { icon?: LucideIcon; danger?: boolean; flip?: boolean };
 
-function ItemIcon({ icon: Icon, danger }: ItemLook) {
+function ItemIcon({ icon: Icon, danger, flip }: ItemLook) {
   if (!Icon) {
     return null;
   }
@@ -66,7 +66,7 @@ function ItemIcon({ icon: Icon, danger }: ItemLook) {
       size={16}
       strokeWidth={1.75}
       aria-hidden
-      className={cx('shrink-0', danger ? 'text-danger-text' : 'text-text-3')}
+      className={cx('shrink-0', danger ? 'text-danger-text' : 'text-text-3', flip && 'icon-flip')}
     />
   );
 }
@@ -74,6 +74,7 @@ function ItemIcon({ icon: Icon, danger }: ItemLook) {
 export function MenuLink({
   icon,
   danger,
+  flip,
   className,
   children,
   ...props
@@ -84,7 +85,7 @@ export function MenuLink({
       className={cx(ITEM_CLASSES, danger && 'text-danger-text', className)}
       {...props}
     >
-      <ItemIcon icon={icon} danger={danger} />
+      <ItemIcon icon={icon} danger={danger} flip={flip} />
       {children}
     </Link>
   );
@@ -93,6 +94,7 @@ export function MenuLink({
 export function MenuButton({
   icon,
   danger,
+  flip,
   className,
   children,
   ...props
@@ -104,7 +106,7 @@ export function MenuButton({
       className={cx(ITEM_CLASSES, danger && 'text-danger-text', className)}
       {...props}
     >
-      <ItemIcon icon={icon} danger={danger} />
+      <ItemIcon icon={icon} danger={danger} flip={flip} />
       {children}
     </button>
   );

@@ -134,3 +134,7 @@ export async function closePoll(workspaceId: string, pollId: string, now = new D
     throw new PollError('Poll not found or already closed.');
   }
 }
+
+export async function countOpenPolls(workspaceId: string, now = new Date()) {
+  return prisma.poll.count({ where: { workspaceId, closedAt: null, closesAt: { gt: now } } });
+}

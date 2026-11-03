@@ -5,7 +5,16 @@ export const SIGN_IN_PATH = '/sign-in';
 export const PROFILE_PATH = '/profile';
 export const RESET_PASSWORD_PATH = '/reset-password';
 
-type WorkspaceSection = 'finance' | 'maintenance' | 'polls' | 'units';
+type WorkspaceSection =
+  | 'members'
+  | 'units'
+  | 'finance'
+  | 'expenses'
+  | 'maintenance'
+  | 'announcements'
+  | 'polls'
+  | 'audit'
+  | 'search';
 
 export function workspacePath(workspaceId: string, section?: WorkspaceSection) {
   const base = `/workspaces/${workspaceId}`;

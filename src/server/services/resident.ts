@@ -115,3 +115,20 @@ export async function listUserUnits(workspaceId: string, userId: string) {
   });
   return residencies.map((residency) => residency.unit);
 }
+
+// One query for every workspace, so the workspace list never loads units one by one.
+export async function listUserUnitsByWorkspace(userId: string) {
+  const residencies = await prisma.unitResident.findMany({
+    where: { userId, endDate: null },
+    orderBy: { startDate: 'asc' },
+    select: { unit: { select: { id: true, number: true, workspaceId: true } } },
+  });
+
+  const byWorkspace = new Map<string, { id: string; number: string }[]>();
+  for (const { unit } of residencies) {
+    const units = byWorkspace.get(unit.workspaceId) ?? [];
+    units.push({ id: unit.id, number: unit.number });
+    byWorkspace.set(unit.workspaceId, units);
+  }
+  return byWorkspace;
+}

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { getThemePreference } from '@/server/theme';
 import { SYSTEM_THEME_SCRIPT } from '@/lib/theme';
+import { ThemeSync } from '@/components/shell/theme-sync';
+import { ToastProvider } from '@/components/ui/toast';
 import './globals.css';
 
 const plexSans = localFont({
@@ -53,7 +55,10 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />
       </head>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <ThemeSync preference={theme} />
+        <ToastProvider>{children}</ToastProvider>
+      </body>
     </html>
   );
 }
