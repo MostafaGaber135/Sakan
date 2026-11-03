@@ -1,5 +1,3 @@
-// Plain responses shared by the route handlers: errors and private file downloads.
-// Every private file goes out through `privateFileResponse`, so `nosniff` cannot be forgotten.
 import 'server-only';
 
 export function notFoundResponse() {

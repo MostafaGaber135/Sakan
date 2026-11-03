@@ -1,5 +1,3 @@
-// The monthly cron job that emails residents of units that still owe money.
-// Safe to run twice: a unit is reminded at most once per period.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { isUniqueConstraintError } from '@/server/db-errors';
@@ -13,7 +11,6 @@ type Workspace = { id: string; name: string };
 type OwingUnit = Awaited<ReturnType<typeof listUnitBalances>>[number];
 type ReminderTally = { emailed: number; alreadyReminded: number };
 
-// The unique (unitId, period) row is the idempotency lock: only the first run of a month wins it.
 async function claimReminder(unitId: string, period: string) {
   try {
     await prisma.paymentReminder.create({ data: { unitId, period } });

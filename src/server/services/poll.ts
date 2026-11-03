@@ -1,5 +1,3 @@
-// Creates polls, casts one vote per unit through its representative, closes polls and tallies results.
-// The unique (poll, unit) pair makes a repeated vote an update, never a second vote.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';

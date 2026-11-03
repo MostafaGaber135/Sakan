@@ -1,5 +1,3 @@
-// Validates the announcement form.
-// Parse it with `parseFormData(announcementSchema, formData)` in the action.
 import { z } from 'zod';
 
 export const announcementSchema = z.object({

@@ -1,5 +1,3 @@
-// Money in integer piasters: parsing, formatting, monthly fees, billing periods and exact splits.
-// Never use floats for money; `splitAmount` always returns shares that add up to the total.
 import { cairoYearMonth } from '@/lib/dates';
 
 const MONEY_PATTERN = /^(\d{1,7})(?:\.(\d{1,2}))?$/;

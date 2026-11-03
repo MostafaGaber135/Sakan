@@ -211,7 +211,6 @@ export async function deleteAccountAction(
   redirect(`${SIGN_IN_PATH}?deleted=1`);
 }
 
-// The sessions are already deleted in the database; this only removes the stale browser cookies.
 async function clearAuthCookies() {
   const cookieStore = await cookies();
   for (const cookie of cookieStore.getAll()) {

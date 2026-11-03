@@ -1,5 +1,3 @@
-// Sends plain-text email through Resend, or logs it when no API key is set (local development).
-// Build the content with `@/lib/emails` and pass it to `sendEmail`.
 import 'server-only';
 import { Resend } from 'resend';
 

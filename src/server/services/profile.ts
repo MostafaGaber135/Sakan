@@ -1,5 +1,3 @@
-// The user's own profile: name, avatar, sessions and account deletion.
-// Deleting an account anonymizes the user and keeps every financial record.
 import 'server-only';
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
@@ -145,7 +143,6 @@ async function assertNotLastAdminAnywhere(transaction: Prisma.TransactionClient,
   }
 }
 
-// Ends access and memberships only; ledger, votes and comments keep pointing at the user row.
 async function detachUser(
   transaction: Prisma.TransactionClient,
   user: { id: string; email: string },

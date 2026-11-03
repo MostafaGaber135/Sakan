@@ -1,5 +1,3 @@
-// Validates the sign-up, sign-in and password reset forms, and shares the new-password rule.
-// Reuse `newPasswordField` wherever a user picks a new password.
 import { z } from 'zod';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/lib/auth-policy';
 

@@ -1,5 +1,3 @@
-// Lists members and changes or removes them without ever leaving a workspace without an admin.
-// Role changes and removals run Serializable to keep the last-admin rule under races.
 import 'server-only';
 import type { MemberRole, Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';

@@ -1,5 +1,3 @@
-// Who lives in which unit, and which resident represents the unit.
-// Adding residents and changing the representative run Serializable, so a unit never has two representatives.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';

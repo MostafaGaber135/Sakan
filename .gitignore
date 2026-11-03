@@ -49,3 +49,5 @@ next-env.d.ts
 /src/generated/
 # design source boards (reference only)
 /sakan-design/
+
+/AGENTS.md

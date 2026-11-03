@@ -1,5 +1,3 @@
-// Creates workspaces and looks up a user's workspaces and memberships.
-// A new workspace starts with its creator as admin and one default building.
 import 'server-only';
 import { prisma } from '@/server/db';
 import type { CreateWorkspaceInput } from '@/lib/validators/workspace';

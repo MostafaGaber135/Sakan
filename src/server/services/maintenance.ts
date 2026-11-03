@@ -1,5 +1,3 @@
-// Maintenance requests: reporting, visibility, assignment, status changes and comments.
-// Pass a `MaintenanceActor`; residents only see requests for their units or the common areas.
 import 'server-only';
 import type { MemberRole } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
@@ -50,7 +48,6 @@ async function assertCanReportForUnit(
   }
 }
 
-// RESOLVED stamps the time, CLOSED keeps the existing stamp, any other status clears it.
 function resolvedAtFor(status: MaintenanceStatus) {
   if (status === 'RESOLVED') {
     return new Date();

@@ -1,5 +1,3 @@
-// The append-only unit ledger: fee plan, monthly charges, payments, balances and statements.
-// Never update or delete ledger entries; charges are positive and payments are negative.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';

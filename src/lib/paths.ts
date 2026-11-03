@@ -1,5 +1,3 @@
-// Builds every app path the backend revalidates, redirects to or puts in a link.
-// Use these builders instead of writing URL strings by hand, so a route rename happens in one place.
 export const HOME_PATH = '/';
 export const SIGN_IN_PATH = '/sign-in';
 export const PROFILE_PATH = '/profile';

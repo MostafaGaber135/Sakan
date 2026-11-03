@@ -1,5 +1,3 @@
-// Builds the subject and plain-text body of every email Sakan sends; it never sends anything itself.
-// Pass the result to `sendEmail`; user-supplied names are flattened to one line before use.
 import { PASSWORD_RESET_TTL_HOURS } from '@/lib/auth-policy';
 import { INVITATION_TTL_DAYS } from '@/lib/invitations';
 import { pluralize, toSingleLine } from '@/lib/text';

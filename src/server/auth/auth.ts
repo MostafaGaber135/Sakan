@@ -1,5 +1,3 @@
-// The Better Auth setup: email and password, verification, sessions and its own rate limit.
-// Endpoints the app wraps in Server Actions are in `disabledPaths`, so they cannot be called directly.
 import 'server-only';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';

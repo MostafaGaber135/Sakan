@@ -1,5 +1,3 @@
-// Lists, creates and edits units inside a workspace's buildings.
-// Unit numbers are unique per building.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';

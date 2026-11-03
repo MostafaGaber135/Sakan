@@ -1,5 +1,3 @@
-// Named units of time, so durations read as words instead of multiplied magic numbers.
-// Use them to build TTLs, windows and offsets, e.g. `7 * SECONDS_PER_DAY`.
 export const MS_PER_SECOND = 1000;
 export const SECONDS_PER_MINUTE = 60;
 export const MINUTES_PER_HOUR = 60;

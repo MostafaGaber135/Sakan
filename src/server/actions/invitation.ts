@@ -120,7 +120,6 @@ export async function deleteInvitationAction(
   return { success: true, message: 'Invitation revoked.' };
 }
 
-// A failed email must not undo the invitation: the admin can still copy and share the link.
 async function sendInvitationEmail(
   invitation: { email: string; role: string; token: string },
   workspaceName: string,

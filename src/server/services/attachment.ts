@@ -1,5 +1,3 @@
-// Stores image attachments for maintenance requests and payment receipts, and checks who may view them.
-// Uploads are checked by magic bytes before storage; views go through `getViewableAttachment`.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';

@@ -1,5 +1,3 @@
-// Checks uploaded images by their magic bytes (never by the client's content type) and names stored files.
-// Call `checkImage` before storing any upload, then `imagePathname` to build its private Blob path.
 const BYTES_PER_KILOBYTE = 1024;
 const BYTES_PER_MEGABYTE = 1024 * BYTES_PER_KILOBYTE;
 export const MAX_IMAGE_MEGABYTES = 4;

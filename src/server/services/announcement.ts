@@ -1,5 +1,3 @@
-// Creates, edits, deletes and pins workspace announcements.
-// Every query is scoped by `workspaceId`; at most `MAX_PINNED` announcements stay pinned.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
@@ -78,7 +76,6 @@ async function unpinAnnouncement(workspaceId: string, announcementId: string) {
   }
 }
 
-// Serializable so two admins pinning at once cannot push the count past MAX_PINNED.
 async function pinAnnouncement(workspaceId: string, announcementId: string) {
   await runSerializable(
     async (transaction) => {

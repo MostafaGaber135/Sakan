@@ -1,5 +1,3 @@
-// Poll timing and vote counting, where each unit has one vote.
-// Use `isPollOpen` before accepting a vote and `tallyPoll` to show results and the majority.
 type PollOptionInput = {
   id: string;
   label: string;

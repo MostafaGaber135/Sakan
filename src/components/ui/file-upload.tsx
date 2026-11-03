@@ -105,7 +105,7 @@ export function FileUpload({
       />
       {picked ? (
         <div className="flex items-center gap-3 rounded-md border border-border bg-surface px-2.5 py-2">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL preview */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={picked.previewUrl}
             alt=""

@@ -1,5 +1,3 @@
-// The monthly cron job that charges every workspace with a fee plan.
-// Safe to run twice: the unique (unit, type, period) entry skips units already charged.
 import 'server-only';
 import { prisma } from '@/server/db';
 import { periodOf } from '@/lib/money';
@@ -23,7 +21,6 @@ async function chargeWorkspace(workspaceId: string, period: string): Promise<Wor
   return { workspaceId, ...result };
 }
 
-// One failing workspace is logged and reported; it must not stop the others from being charged.
 async function chargeWorkspaceSafely(workspaceId: string, period: string) {
   try {
     return await chargeWorkspace(workspaceId, period);

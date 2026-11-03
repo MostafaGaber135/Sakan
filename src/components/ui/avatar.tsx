@@ -57,7 +57,7 @@ export function Avatar({ name, src, size = 'md', kind = 'user', className }: Ava
     );
   }
   if (src) {
-    // eslint-disable-next-line @next/next/no-img-element -- avatars come from an access-checked route
+    // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt={name} className={cx(base, 'object-cover')} />;
   }
   return (

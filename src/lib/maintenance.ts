@@ -1,5 +1,3 @@
-// The maintenance request status machine and who may move a request to which status.
-// Use `allowedNextStatuses` for both the UI choices and the server check, so they never drift apart.
 export const MAINTENANCE_STATUSES = [
   'OPEN',
   'IN_PROGRESS',

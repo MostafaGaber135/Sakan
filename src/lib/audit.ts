@@ -1,5 +1,3 @@
-// Names every audited action and turns a stored action key into a readable label.
-// Record actions with an `AuditAction` key; show them with `getAuditLabel`.
 const AUDIT_ACTIONS = {
   'member.invited': 'Invited a member',
   'member.role_changed': 'Changed a member role',

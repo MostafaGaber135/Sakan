@@ -1,5 +1,3 @@
-// Creates, lists and accepts workspace invitations.
-// Accepting claims the invitation with a conditional update, so a token works only once.
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { prisma } from '@/server/db';
