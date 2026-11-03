@@ -6,6 +6,7 @@ import {
   updateMaintenanceStatus,
   createMaintenanceRequest,
   getMaintenanceRequest,
+  listAssignees,
   listMaintenanceRequests,
   type MaintenanceActor,
 } from '@/server/services/maintenance';
@@ -194,6 +195,31 @@ describe('listMaintenanceRequests', () => {
     const requests = await listMaintenanceRequests(workspace.id, actors.staff);
 
     expect(requests).toHaveLength(3);
+  });
+
+  it('counts photos and people comments, but not status notes', async () => {
+    const { workspace, actors } = await seedRequests();
+    const [elevator] = await listMaintenanceRequests(workspace.id, actors.admin);
+    await createMaintenanceComment(workspace.id, actors.neighbor, elevator.id, 'Still stuck.');
+    await updateMaintenanceStatus(workspace.id, actors.admin, elevator.id, 'IN_PROGRESS', '');
+
+    const [updated] = await listMaintenanceRequests(workspace.id, actors.admin);
+
+    expect(updated.id).toBe(elevator.id);
+    expect(updated._count).toEqual({ attachments: 0, comments: 1 });
+  });
+});
+
+describe('listAssignees', () => {
+  it('lists the staff and admins of the workspace only', async () => {
+    const { workspace, actors } = await setup();
+    await createWorkspaceWithAdmin('other@test.com');
+
+    const assignees = await listAssignees(workspace.id);
+
+    expect(assignees.map((person) => person.id).sort()).toEqual(
+      [actors.admin.userId, actors.staff.userId].sort(),
+    );
   });
 });
 

@@ -9,10 +9,7 @@ import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import { generateMonthlyCharges, recordPayment, updateFeePlan } from '@/server/services/ledger';
 import { attachReceipt } from '@/server/services/attachment';
-import { checkRateLimits } from '@/server/rate-limit';
-import { checkImage } from '@/lib/files';
-import { rateLimitCheck } from '@/lib/rate-limits';
-import { readUploadedBytes } from '@/lib/uploads';
+import { readOptionalImage } from '@/server/image-upload';
 import type { MemberRole } from '@/generated/prisma/client';
 
 const RECEIPT_FIELD = 'receipt';
@@ -91,7 +88,7 @@ export async function recordPaymentAction(
   }
   const { unitId, amount, description } = input.value;
 
-  const receipt = await readReceipt(formData, membership.userId);
+  const receipt = await readOptionalImage(formData, RECEIPT_FIELD, membership.userId);
   if (!receipt.ok) {
     return receipt.state;
   }
@@ -128,24 +125,6 @@ export async function recordPaymentAction(
     }
   }
   return { success: true, message: 'Payment recorded.' };
-}
-
-type ReceiptRead = { ok: true; bytes: Uint8Array | null } | { ok: false; state: FormState };
-
-async function readReceipt(formData: FormData, userId: string): Promise<ReceiptRead> {
-  const bytes = await readUploadedBytes(formData, RECEIPT_FIELD);
-  if (!bytes || bytes.byteLength === 0) {
-    return { ok: true, bytes: null };
-  }
-  const limited = await checkRateLimits([rateLimitCheck('upload', userId)]);
-  if (limited) {
-    return { ok: false, state: { error: limited } };
-  }
-  const image = checkImage(bytes);
-  if (!image.ok) {
-    return { ok: false, state: { fieldErrors: { receipt: [image.error] } } };
-  }
-  return { ok: true, bytes };
 }
 
 async function attachPaymentReceipt(

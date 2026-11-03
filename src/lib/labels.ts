@@ -1,10 +1,10 @@
 import type {
   ExpenseCategory,
   MaintenancePriority,
-  MaintenanceStatus,
   ResidentType,
   SplitMethod,
 } from '@/generated/prisma/client';
+import type { RequestStage } from '@/lib/maintenance-list';
 
 export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   ELECTRICITY: 'Electricity',
@@ -24,8 +24,9 @@ export const SPLIT_METHOD_LABELS: Record<SplitMethod | 'NONE', string> = {
   BY_OCCUPANTS: 'By occupants',
 };
 
-export const MAINTENANCE_STATUS_LABELS: Record<MaintenanceStatus, string> = {
+export const REQUEST_STAGE_LABELS: Record<RequestStage, string> = {
   OPEN: 'Open',
+  ASSIGNED: 'Assigned',
   IN_PROGRESS: 'In progress',
   RESOLVED: 'Resolved',
   CLOSED: 'Closed',

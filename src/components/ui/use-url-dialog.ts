@@ -5,18 +5,20 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 export const DIALOG_PARAM = 'dialog';
 
-export function useUrlDialog(name: string, param = DIALOG_PARAM) {
+export function useUrlDialog(name: string, linkedParams: readonly string[] = []) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const open = searchParams.get(param) === name;
+  const open = searchParams.get(DIALOG_PARAM) === name;
 
   const close = useCallback(() => {
     const params = new URLSearchParams(searchParams);
-    params.delete(param);
+    for (const param of [DIALOG_PARAM, ...linkedParams]) {
+      params.delete(param);
+    }
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }, [param, pathname, router, searchParams]);
+  }, [linkedParams, pathname, router, searchParams]);
 
   return { open, close };
 }

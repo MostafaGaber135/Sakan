@@ -79,16 +79,33 @@ export async function createMaintenanceRequest(
   });
 }
 
+const PERSON_SELECT = {
+  id: true,
+  name: true,
+  avatarPathname: true,
+  updatedAt: true,
+} as const;
+
 export async function listMaintenanceRequests(workspaceId: string, actor: MaintenanceActor) {
   return prisma.maintenanceRequest.findMany({
     where: { workspaceId, ...visibleToActor(actor) },
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
     include: {
       unit: { select: { number: true, building: { select: { name: true } } } },
       createdBy: { select: { name: true } },
-      assignedTo: { select: { name: true } },
+      assignedTo: { select: PERSON_SELECT },
+      _count: { select: { attachments: true, comments: { where: { statusTo: null } } } },
     },
   });
+}
+
+export async function listAssignees(workspaceId: string) {
+  const members = await prisma.member.findMany({
+    where: { workspaceId, role: { in: [...ASSIGNABLE_ROLES] } },
+    select: { role: true, user: { select: { id: true, name: true } } },
+    orderBy: { user: { name: 'asc' } },
+  });
+  return members.map((member) => ({ ...member.user, role: member.role }));
 }
 
 export async function getMaintenanceRequest(

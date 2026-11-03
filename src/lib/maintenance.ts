@@ -10,6 +10,9 @@ export const MAINTENANCE_STATUSES = [
 
 export type MaintenanceStatus = (typeof MAINTENANCE_STATUSES)[number];
 
+export const NOTICE_PARAM = 'notice';
+export const PHOTO_FAILED_NOTICE = 'photo-failed';
+
 const TRANSITIONS: Record<MaintenanceStatus, readonly MaintenanceStatus[]> = {
   OPEN: ['IN_PROGRESS', 'CANCELLED'],
   IN_PROGRESS: ['RESOLVED', 'OPEN'],
