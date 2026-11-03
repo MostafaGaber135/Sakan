@@ -1,5 +1,4 @@
 import 'server-only';
-import { headers } from 'next/headers';
 import { prisma } from '@/server/db';
 import { rateLimitMessage, type RateLimitRule } from '@/lib/rate-limits';
 import { MS_PER_DAY, MS_PER_SECOND } from '@/lib/time';
@@ -52,10 +51,4 @@ export async function pruneRateLimits(now = new Date()) {
     where: { windowStart: { lt: new Date(now.getTime() - PRUNE_AFTER_MS) } },
   });
   return count;
-}
-
-export async function clientIp() {
-  const requestHeaders = await headers();
-  const forwarded = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return forwarded || requestHeaders.get('x-real-ip') || 'unknown';
 }

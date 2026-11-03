@@ -5,7 +5,7 @@ import {
   deleteAnnouncement,
   listAnnouncements,
   MAX_PINNED,
-  setPinned,
+  updateAnnouncementPin,
   updateAnnouncement,
 } from '@/server/services/announcement';
 import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
@@ -33,7 +33,7 @@ describe('listAnnouncements', () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     const important = await post(workspace.id, admin.id, 'Important');
     await post(workspace.id, admin.id, 'Newer');
-    await setPinned(workspace.id, important.id, true);
+    await updateAnnouncementPin(workspace.id, important.id, true);
 
     const announcements = await listAnnouncements(workspace.id);
 
@@ -44,7 +44,7 @@ describe('listAnnouncements', () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     const important = await post(workspace.id, admin.id, 'Important');
     await post(workspace.id, admin.id, 'Normal');
-    await setPinned(workspace.id, important.id, true);
+    await updateAnnouncementPin(workspace.id, important.id, true);
 
     const pinned = await listAnnouncements(workspace.id, { pinnedOnly: true });
 
@@ -90,7 +90,7 @@ describe('updateAnnouncement and deleteAnnouncement', () => {
   });
 });
 
-describe('setPinned', () => {
+describe('updateAnnouncementPin', () => {
   async function postMany(workspaceId: string, adminId: string, count: number) {
     const announcements = [];
     for (let index = 1; index <= count; index += 1) {
@@ -103,11 +103,11 @@ describe('setPinned', () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     const announcements = await postMany(workspace.id, admin.id, MAX_PINNED + 1);
     for (const announcement of announcements.slice(0, MAX_PINNED)) {
-      await setPinned(workspace.id, announcement.id, true);
+      await updateAnnouncementPin(workspace.id, announcement.id, true);
     }
 
     await expect(
-      setPinned(workspace.id, announcements[MAX_PINNED].id, true),
+      updateAnnouncementPin(workspace.id, announcements[MAX_PINNED].id, true),
     ).rejects.toThrow(`You can pin up to ${MAX_PINNED} announcements.`);
   });
 
@@ -115,11 +115,11 @@ describe('setPinned', () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     const announcements = await postMany(workspace.id, admin.id, MAX_PINNED + 1);
     for (const announcement of announcements.slice(0, MAX_PINNED)) {
-      await setPinned(workspace.id, announcement.id, true);
+      await updateAnnouncementPin(workspace.id, announcement.id, true);
     }
 
-    await setPinned(workspace.id, announcements[0].id, false);
-    await setPinned(workspace.id, announcements[MAX_PINNED].id, true);
+    await updateAnnouncementPin(workspace.id, announcements[0].id, false);
+    await updateAnnouncementPin(workspace.id, announcements[MAX_PINNED].id, true);
 
     const pinned = await listAnnouncements(workspace.id, { pinnedOnly: true });
     expect(pinned).toHaveLength(MAX_PINNED);
@@ -129,22 +129,24 @@ describe('setPinned', () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     const announcements = await postMany(workspace.id, admin.id, MAX_PINNED);
     for (const announcement of announcements) {
-      await setPinned(workspace.id, announcement.id, true);
+      await updateAnnouncementPin(workspace.id, announcement.id, true);
     }
 
-    await expect(setPinned(workspace.id, announcements[0].id, true)).resolves.toBeUndefined();
+    await expect(
+      updateAnnouncementPin(workspace.id, announcements[0].id, true),
+    ).resolves.toBeUndefined();
   });
 
   it('never goes over the limit when two admins pin at the same time', async () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     const announcements = await postMany(workspace.id, admin.id, MAX_PINNED + 1);
     for (const announcement of announcements.slice(0, MAX_PINNED - 1)) {
-      await setPinned(workspace.id, announcement.id, true);
+      await updateAnnouncementPin(workspace.id, announcement.id, true);
     }
 
     await Promise.allSettled([
-      setPinned(workspace.id, announcements[MAX_PINNED - 1].id, true),
-      setPinned(workspace.id, announcements[MAX_PINNED].id, true),
+      updateAnnouncementPin(workspace.id, announcements[MAX_PINNED - 1].id, true),
+      updateAnnouncementPin(workspace.id, announcements[MAX_PINNED].id, true),
     ]);
 
     const pinned = await listAnnouncements(workspace.id, { pinnedOnly: true });

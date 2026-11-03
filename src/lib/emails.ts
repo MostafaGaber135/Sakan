@@ -49,7 +49,7 @@ export function passwordResetEmail(input: { name: string; link: string }): Email
   };
 }
 
-export function verifyEmailEmail(input: { name: string; link: string }): EmailContent {
+export function emailVerificationEmail(input: { name: string; link: string }): EmailContent {
   return {
     subject: 'Confirm your email for Sakan',
     text: [

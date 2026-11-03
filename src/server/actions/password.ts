@@ -8,7 +8,8 @@ import { RESET_PASSWORD_PATH, SIGN_IN_PATH } from '@/lib/paths';
 import { parseFormData } from '@/lib/action-result';
 import { requestPasswordResetSchema, resetPasswordSchema } from '@/lib/validators/auth';
 import { rateLimitCheck } from '@/lib/rate-limits';
-import { checkRateLimits, clientIp } from '@/server/rate-limit';
+import { checkRateLimits } from '@/server/rate-limit';
+import { getClientIp } from '@/server/request';
 
 export async function requestPasswordResetAction(
   _prevState: FormState,
@@ -25,7 +26,9 @@ export async function requestPasswordResetAction(
     message: 'If an account uses this email, a reset link is on its way. Check your inbox.',
   };
 
-  const limitedIp = await checkRateLimits([rateLimitCheck('passwordResetByIp', await clientIp())]);
+  const limitedIp = await checkRateLimits([
+    rateLimitCheck('passwordResetByIp', await getClientIp()),
+  ]);
   if (limitedIp) {
     return { error: limitedIp };
   }

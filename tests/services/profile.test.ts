@@ -2,16 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '@/server/db';
 import { deleteFile, storeFile } from '@/server/storage';
 import {
-  avatarUrl,
+  getAvatarUrl,
   deleteAccount,
   DELETED_USER_NAME,
   getViewableAvatar,
   listUserSessions,
   ProfileError,
-  removeAvatar,
+  deleteAvatar,
   revokeUserSession,
-  setAvatar,
-  updateName,
+  updateAvatar,
+  updateUserName,
 } from '@/server/services/profile';
 import { addMember, createUser, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
@@ -41,22 +41,22 @@ async function createSession(userId: string, token: string) {
   });
 }
 
-describe('updateName', () => {
+describe('updateUserName', () => {
   it('saves the trimmed name', async () => {
     const user = await createUser('user@test.com');
 
-    await updateName(user.id, '  Mostafa Gaber  ');
+    await updateUserName(user.id, '  Mostafa Gaber  ');
 
     const updated = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(updated.name).toBe('Mostafa Gaber');
   });
 });
 
-describe('setAvatar', () => {
+describe('updateAvatar', () => {
   it('stores the photo privately under the user and links it', async () => {
     const user = await createUser('user@test.com');
 
-    await setAvatar(user.id, pngBytes());
+    await updateAvatar(user.id, pngBytes());
 
     const updated = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(updated.avatarPathname).toMatch(new RegExp(`^avatars/${user.id}/.+\\.png$`));
@@ -65,17 +65,17 @@ describe('setAvatar', () => {
       expect.any(Uint8Array),
       'image/png',
     );
-    expect(avatarUrl(updated)).toBe(
+    expect(getAvatarUrl(updated)).toBe(
       `/api/users/${user.id}/avatar?v=${updated.updatedAt.getTime()}`,
     );
   });
 
   it('deletes the old photo when a new one replaces it', async () => {
     const user = await createUser('user@test.com');
-    await setAvatar(user.id, pngBytes());
+    await updateAvatar(user.id, pngBytes());
     const first = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
 
-    await setAvatar(user.id, pngBytes());
+    await updateAvatar(user.id, pngBytes());
 
     expect(deleteFile).toHaveBeenCalledWith(first.avatarPathname);
   });
@@ -83,7 +83,7 @@ describe('setAvatar', () => {
   it('refuses a file that is not an image and never uploads it', async () => {
     const user = await createUser('user@test.com');
 
-    await expect(setAvatar(user.id, new TextEncoder().encode('<svg></svg>'))).rejects.toThrow(
+    await expect(updateAvatar(user.id, new TextEncoder().encode('<svg></svg>'))).rejects.toThrow(
       ProfileError,
     );
     expect(storeFile).not.toHaveBeenCalled();
@@ -92,23 +92,23 @@ describe('setAvatar', () => {
   it('refuses an image larger than the limit', async () => {
     const user = await createUser('user@test.com');
 
-    await expect(setAvatar(user.id, pngBytes(4 * 1024 * 1024 + 1))).rejects.toThrow(
+    await expect(updateAvatar(user.id, pngBytes(4 * 1024 * 1024 + 1))).rejects.toThrow(
       'The image must be 4 MB or smaller.',
     );
   });
 });
 
-describe('removeAvatar', () => {
+describe('deleteAvatar', () => {
   it('unlinks and deletes the photo', async () => {
     const user = await createUser('user@test.com');
-    await setAvatar(user.id, pngBytes());
+    await updateAvatar(user.id, pngBytes());
     const withPhoto = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
 
-    await removeAvatar(user.id);
+    await deleteAvatar(user.id);
 
     const updated = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(updated.avatarPathname).toBeNull();
-    expect(avatarUrl(updated)).toBeNull();
+    expect(getAvatarUrl(updated)).toBeNull();
     expect(deleteFile).toHaveBeenCalledWith(withPhoto.avatarPathname);
   });
 });
@@ -118,7 +118,7 @@ describe('getViewableAvatar', () => {
     const { workspace, admin } = await createWorkspaceWithAdmin();
     const { user: neighbor } = await addMember(workspace.id, 'neighbor@test.com');
     const stranger = await createUser('stranger@test.com');
-    await setAvatar(admin.id, pngBytes());
+    await updateAvatar(admin.id, pngBytes());
 
     expect(await getViewableAvatar(admin.id, admin.id)).not.toBeNull();
     expect(await getViewableAvatar(neighbor.id, admin.id)).not.toBeNull();
@@ -196,7 +196,7 @@ describe('deleteAccount', () => {
       },
     });
     await createSession(user.id, 'token-1');
-    await setAvatar(user.id, pngBytes());
+    await updateAvatar(user.id, pngBytes());
     const withPhoto = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
 
     await deleteAccount(user.id);

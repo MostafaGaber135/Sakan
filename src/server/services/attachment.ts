@@ -5,7 +5,7 @@ import { can } from '@/lib/permissions';
 import { checkImage, imagePathname } from '@/lib/files';
 import { isFinalStatus } from '@/lib/maintenance';
 import { storeFile } from '@/server/storage';
-import { getRequest, type MaintenanceActor } from '@/server/services/maintenance';
+import { getMaintenanceRequest, type MaintenanceActor } from '@/server/services/maintenance';
 import { isActiveResident } from '@/server/services/resident';
 
 export class AttachmentError extends DomainError {}
@@ -45,7 +45,7 @@ export async function attachToRequest(
   requestId: string,
   bytes: Uint8Array,
 ) {
-  const request = await getRequest(workspaceId, actor, requestId);
+  const request = await getMaintenanceRequest(workspaceId, actor, requestId);
   if (!request) {
     throw new AttachmentError('Request not found.');
   }
@@ -91,7 +91,11 @@ export async function getViewableAttachment(
   }
 
   if (attachment.maintenanceRequestId) {
-    const request = await getRequest(workspaceId, actor, attachment.maintenanceRequestId);
+    const request = await getMaintenanceRequest(
+      workspaceId,
+      actor,
+      attachment.maintenanceRequestId,
+    );
     return request ? attachment : null;
   }
 

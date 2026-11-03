@@ -7,7 +7,11 @@ import { addResidentSchema } from '@/lib/validators/resident';
 import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
-import { addResident, endResidency, setRepresentative } from '@/server/services/resident';
+import {
+  createResidency,
+  endResidency,
+  updateUnitRepresentative,
+} from '@/server/services/resident';
 
 export async function addResidentAction(
   workspaceId: string,
@@ -22,7 +26,7 @@ export async function addResidentAction(
   }
   const resident = input.value;
 
-  const result = await tryDomainOperation(() => addResident(workspaceId, resident));
+  const result = await tryDomainOperation(() => createResidency(workspaceId, resident));
   if (!result.ok) {
     return result.state;
   }
@@ -50,7 +54,7 @@ export async function setRepresentativeAction(
 ): Promise<FormState> {
   const { membership } = await requirePermission(workspaceId, 'residents:manage');
 
-  const result = await tryDomainOperation(() => setRepresentative(workspaceId, residencyId));
+  const result = await tryDomainOperation(() => updateUnitRepresentative(workspaceId, residencyId));
   if (!result.ok) {
     return result.state;
   }

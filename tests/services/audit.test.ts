@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '@/server/db';
 import { AUDIT_PAGE_SIZE, listAuditLog, recordAudit } from '@/server/services/audit';
-import { auditLabel } from '@/lib/audit';
+import { getAuditLabel } from '@/lib/audit';
 import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
 beforeEach(async () => {
@@ -109,9 +109,9 @@ describe('listAuditLog', () => {
   });
 });
 
-describe('auditLabel', () => {
+describe('getAuditLabel', () => {
   it('reads the action in plain words and falls back to the raw name', () => {
-    expect(auditLabel('payment.recorded')).toBe('Recorded a payment');
-    expect(auditLabel('something.new')).toBe('something.new');
+    expect(getAuditLabel('payment.recorded')).toBe('Recorded a payment');
+    expect(getAuditLabel('something.new')).toBe('something.new');
   });
 });

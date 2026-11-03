@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/server/auth/session';
-import { avatarUrl, getProfile, listUserSessions } from '@/server/services/profile';
+import { getAvatarUrl, getProfile, listUserSessions } from '@/server/services/profile';
 import {
   changeEmailAction,
   changePasswordAction,
@@ -35,7 +35,7 @@ export default async function ProfilePage() {
     getProfile(session.user.id),
     listUserSessions(session.user.id),
   ]);
-  const photo = avatarUrl(profile);
+  const photo = getAvatarUrl(profile);
 
   return (
     <main className="mx-auto max-w-2xl space-y-10 p-8">

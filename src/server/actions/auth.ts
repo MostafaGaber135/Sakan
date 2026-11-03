@@ -7,7 +7,8 @@ import { auth } from '@/server/auth/auth';
 import { signInSchema, signUpSchema } from '@/lib/validators/auth';
 import { HOME_PATH, SIGN_IN_PATH } from '@/lib/paths';
 import { rateLimitCheck } from '@/lib/rate-limits';
-import { checkRateLimits, clientIp } from '@/server/rate-limit';
+import { checkRateLimits } from '@/server/rate-limit';
+import { getClientIp } from '@/server/request';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData } from '@/lib/action-result';
 
@@ -27,7 +28,7 @@ export async function signUpAction(
     return { ...input.state, values };
   }
 
-  const limited = await checkRateLimits([rateLimitCheck('signUp', await clientIp())]);
+  const limited = await checkRateLimits([rateLimitCheck('signUp', await getClientIp())]);
   if (limited) {
     return { error: limited, values };
   }
@@ -59,7 +60,7 @@ export async function signInAction(
   }
 
   const limited = await checkRateLimits([
-    rateLimitCheck('signInByIp', await clientIp()),
+    rateLimitCheck('signInByIp', await getClientIp()),
     rateLimitCheck('signInByEmail', input.value.email.toLowerCase()),
   ]);
   if (limited) {

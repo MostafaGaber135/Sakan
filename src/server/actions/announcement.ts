@@ -10,7 +10,7 @@ import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import {
   createAnnouncement,
   deleteAnnouncement,
-  setPinned,
+  updateAnnouncementPin,
   updateAnnouncement,
 } from '@/server/services/announcement';
 
@@ -85,7 +85,9 @@ export async function setPinnedAction(
 ): Promise<FormState> {
   await requirePermission(workspaceId, 'announcements:manage');
 
-  const result = await tryDomainOperation(() => setPinned(workspaceId, announcementId, pinned));
+  const result = await tryDomainOperation(() =>
+    updateAnnouncementPin(workspaceId, announcementId, pinned),
+  );
   if (!result.ok) {
     return result.state;
   }

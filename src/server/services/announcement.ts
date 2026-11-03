@@ -54,7 +54,11 @@ export async function deleteAnnouncement(workspaceId: string, announcementId: st
   }
 }
 
-export async function setPinned(workspaceId: string, announcementId: string, pinned: boolean) {
+export async function updateAnnouncementPin(
+  workspaceId: string,
+  announcementId: string,
+  pinned: boolean,
+) {
   if (!pinned) {
     const result = await prisma.announcement.updateMany({
       where: { id: announcementId, workspaceId },
@@ -67,8 +71,8 @@ export async function setPinned(workspaceId: string, announcementId: string, pin
   }
 
   await runSerializable(
-    async (tx) => {
-      const announcement = await tx.announcement.findFirst({
+    async (transaction) => {
+      const announcement = await transaction.announcement.findFirst({
         where: { id: announcementId, workspaceId },
         select: { pinned: true },
       });
@@ -79,14 +83,14 @@ export async function setPinned(workspaceId: string, announcementId: string, pin
         return;
       }
 
-      const pinnedCount = await tx.announcement.count({
+      const pinnedCount = await transaction.announcement.count({
         where: { workspaceId, pinned: true },
       });
       if (pinnedCount >= MAX_PINNED) {
         throw new AnnouncementError(`You can pin up to ${MAX_PINNED} announcements.`);
       }
 
-      await tx.announcement.update({
+      await transaction.announcement.update({
         where: { id: announcementId },
         data: { pinned: true },
       });

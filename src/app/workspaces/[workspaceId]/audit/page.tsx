@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireMember } from '@/server/auth/permissions';
 import { can } from '@/lib/permissions';
-import { auditLabel } from '@/lib/audit';
+import { getAuditLabel } from '@/lib/audit';
 import { formatPiasters } from '@/lib/money';
 import { listAuditLog } from '@/server/services/audit';
 
@@ -57,7 +57,7 @@ export default async function AuditPage({ params, searchParams }: AuditPageProps
           {entries.map((entry) => (
             <li key={entry.id} className="space-y-1 p-3">
               <div className="flex items-baseline justify-between gap-4">
-                <p className="font-medium">{auditLabel(entry.action)}</p>
+                <p className="font-medium">{getAuditLabel(entry.action)}</p>
                 <p className="shrink-0 text-xs text-gray-500">
                   {dateFormat.format(entry.createdAt)}
                 </p>

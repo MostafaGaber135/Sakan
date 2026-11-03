@@ -17,7 +17,7 @@ export async function getFeePlan(workspaceId: string) {
   return prisma.feePlan.findUnique({ where: { workspaceId } });
 }
 
-export async function setFeePlan(workspaceId: string, plan: FeePlanInput) {
+export async function updateFeePlan(workspaceId: string, plan: FeePlanInput) {
   assertPositiveAmount(plan.amountPiasters);
 
   return prisma.feePlan.upsert({

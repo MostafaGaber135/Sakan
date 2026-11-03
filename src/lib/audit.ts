@@ -21,6 +21,6 @@ export type AuditAction = keyof typeof AUDIT_ACTIONS;
 
 export type AuditDetails = Record<string, string | number | boolean | null>;
 
-export function auditLabel(action: string) {
+export function getAuditLabel(action: string) {
   return AUDIT_ACTIONS[action as AuditAction] ?? action;
 }

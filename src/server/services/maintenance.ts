@@ -16,7 +16,7 @@ export type MaintenanceActor = {
   role: MemberRole;
 };
 
-function visibleTo(actor: MaintenanceActor) {
+function visibleToActor(actor: MaintenanceActor) {
   if (can(actor.role, 'maintenance:view-all')) {
     return {};
   }
@@ -29,7 +29,7 @@ function visibleTo(actor: MaintenanceActor) {
   };
 }
 
-export async function createRequest(
+export async function createMaintenanceRequest(
   workspaceId: string,
   actor: MaintenanceActor,
   input: MaintenanceRequestInput,
@@ -61,9 +61,9 @@ export async function createRequest(
   });
 }
 
-export async function listRequests(workspaceId: string, actor: MaintenanceActor) {
+export async function listMaintenanceRequests(workspaceId: string, actor: MaintenanceActor) {
   return prisma.maintenanceRequest.findMany({
-    where: { workspaceId, ...visibleTo(actor) },
+    where: { workspaceId, ...visibleToActor(actor) },
     orderBy: { createdAt: 'desc' },
     include: {
       unit: { select: { number: true, building: { select: { name: true } } } },
@@ -73,9 +73,13 @@ export async function listRequests(workspaceId: string, actor: MaintenanceActor)
   });
 }
 
-export async function getRequest(workspaceId: string, actor: MaintenanceActor, requestId: string) {
+export async function getMaintenanceRequest(
+  workspaceId: string,
+  actor: MaintenanceActor,
+  requestId: string,
+) {
   return prisma.maintenanceRequest.findFirst({
-    where: { id: requestId, workspaceId, ...visibleTo(actor) },
+    where: { id: requestId, workspaceId, ...visibleToActor(actor) },
     include: {
       unit: { select: { number: true, building: { select: { name: true } } } },
       createdBy: { select: { name: true } },
@@ -89,7 +93,7 @@ export async function getRequest(workspaceId: string, actor: MaintenanceActor, r
   });
 }
 
-export async function assignRequest(
+export async function assignMaintenanceRequest(
   workspaceId: string,
   actor: MaintenanceActor,
   requestId: string,
@@ -107,8 +111,8 @@ export async function assignRequest(
     throw new MaintenanceError('Choose a staff member.');
   }
 
-  await prisma.$transaction(async (tx) => {
-    const result = await tx.maintenanceRequest.updateMany({
+  await prisma.$transaction(async (transaction) => {
+    const result = await transaction.maintenanceRequest.updateMany({
       where: { id: requestId, workspaceId, status: { notIn: ['CLOSED', 'CANCELLED'] } },
       data: { assignedToId: assigneeId },
     });
@@ -116,7 +120,7 @@ export async function assignRequest(
       throw new MaintenanceError('Request not found or already closed.');
     }
 
-    await tx.maintenanceComment.create({
+    await transaction.maintenanceComment.create({
       data: {
         requestId,
         authorId: actor.userId,
@@ -126,7 +130,7 @@ export async function assignRequest(
   });
 }
 
-export async function changeStatus(
+export async function updateMaintenanceStatus(
   workspaceId: string,
   actor: MaintenanceActor,
   requestId: string,
@@ -134,7 +138,7 @@ export async function changeStatus(
   note: string,
 ) {
   const request = await prisma.maintenanceRequest.findFirst({
-    where: { id: requestId, workspaceId, ...visibleTo(actor) },
+    where: { id: requestId, workspaceId, ...visibleToActor(actor) },
     select: { status: true, createdById: true, assignedToId: true },
   });
   if (!request) {
@@ -150,8 +154,8 @@ export async function changeStatus(
     throw new MaintenanceError('You cannot move this request to that status.');
   }
 
-  await prisma.$transaction(async (tx) => {
-    const result = await tx.maintenanceRequest.updateMany({
+  await prisma.$transaction(async (transaction) => {
+    const result = await transaction.maintenanceRequest.updateMany({
       where: { id: requestId, status: request.status },
       data: {
         status: to,
@@ -162,7 +166,7 @@ export async function changeStatus(
       throw new MaintenanceError('Someone else changed this request. Refresh and try again.');
     }
 
-    await tx.maintenanceComment.create({
+    await transaction.maintenanceComment.create({
       data: {
         requestId,
         authorId: actor.userId,
@@ -173,14 +177,14 @@ export async function changeStatus(
   });
 }
 
-export async function addComment(
+export async function createMaintenanceComment(
   workspaceId: string,
   actor: MaintenanceActor,
   requestId: string,
   body: string,
 ) {
   const request = await prisma.maintenanceRequest.findFirst({
-    where: { id: requestId, workspaceId, ...visibleTo(actor) },
+    where: { id: requestId, workspaceId, ...visibleToActor(actor) },
     select: { status: true },
   });
   if (!request) {

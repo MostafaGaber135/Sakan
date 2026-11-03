@@ -14,14 +14,14 @@ function deletedUserEmail(userId: string) {
   return `deleted-${userId}@deleted.invalid`;
 }
 
-export function avatarUrl(user: { id: string; avatarPathname: string | null; updatedAt: Date }) {
+export function getAvatarUrl(user: { id: string; avatarPathname: string | null; updatedAt: Date }) {
   if (!user.avatarPathname) {
     return null;
   }
   return avatarPath(user.id, user.updatedAt.getTime());
 }
 
-async function removeStoredFile(pathname: string | null) {
+async function deleteStoredFile(pathname: string | null) {
   if (!pathname) {
     return;
   }
@@ -46,14 +46,14 @@ export async function getProfile(userId: string) {
   });
 }
 
-export async function updateName(userId: string, name: string) {
+export async function updateUserName(userId: string, name: string) {
   return prisma.user.update({
     where: { id: userId },
     data: { name: name.trim() },
   });
 }
 
-export async function setAvatar(userId: string, bytes: Uint8Array) {
+export async function updateAvatar(userId: string, bytes: Uint8Array) {
   const image = checkImage(bytes);
   if (!image.ok) {
     throw new ProfileError(image.error);
@@ -71,11 +71,11 @@ export async function setAvatar(userId: string, bytes: Uint8Array) {
     data: { avatarPathname: pathname },
   });
 
-  await removeStoredFile(previous.avatarPathname);
+  await deleteStoredFile(previous.avatarPathname);
   return user;
 }
 
-export async function removeAvatar(userId: string) {
+export async function deleteAvatar(userId: string) {
   const previous = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: { avatarPathname: true },
@@ -84,7 +84,7 @@ export async function removeAvatar(userId: string) {
     where: { id: userId },
     data: { avatarPathname: null },
   });
-  await removeStoredFile(previous.avatarPathname);
+  await deleteStoredFile(previous.avatarPathname);
 }
 
 export async function getViewableAvatar(viewerId: string, userId: string) {
@@ -127,15 +127,15 @@ export async function revokeUserSession(userId: string, sessionId: string) {
 
 export async function deleteAccount(userId: string) {
   const avatarPathname = await runSerializable(
-    async (tx) => {
-      const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+    async (transaction) => {
+      const user = await transaction.user.findUniqueOrThrow({ where: { id: userId } });
 
-      const adminships = await tx.member.findMany({
+      const adminships = await transaction.member.findMany({
         where: { userId, role: 'ADMIN' },
         select: { workspaceId: true, workspace: { select: { name: true } } },
       });
       for (const adminship of adminships) {
-        const admins = await tx.member.count({
+        const admins = await transaction.member.count({
           where: { workspaceId: adminship.workspaceId, role: 'ADMIN' },
         });
         if (admins <= 1) {
@@ -145,17 +145,17 @@ export async function deleteAccount(userId: string) {
         }
       }
 
-      await tx.unitResident.updateMany({
+      await transaction.unitResident.updateMany({
         where: { userId, endDate: null },
         data: { endDate: new Date(), isRepresentative: false },
       });
-      await tx.member.deleteMany({ where: { userId } });
-      await tx.invitation.deleteMany({ where: { email: user.email, acceptedAt: null } });
-      await tx.session.deleteMany({ where: { userId } });
-      await tx.account.deleteMany({ where: { userId } });
-      await tx.verification.deleteMany({ where: { identifier: user.email } });
+      await transaction.member.deleteMany({ where: { userId } });
+      await transaction.invitation.deleteMany({ where: { email: user.email, acceptedAt: null } });
+      await transaction.session.deleteMany({ where: { userId } });
+      await transaction.account.deleteMany({ where: { userId } });
+      await transaction.verification.deleteMany({ where: { identifier: user.email } });
 
-      await tx.user.update({
+      await transaction.user.update({
         where: { id: userId },
         data: {
           name: DELETED_USER_NAME,
@@ -171,5 +171,5 @@ export async function deleteAccount(userId: string) {
     () => new ProfileError('Your account was changed at the same time. Please try again.'),
   );
 
-  await removeStoredFile(avatarPathname);
+  await deleteStoredFile(avatarPathname);
 }

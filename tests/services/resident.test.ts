@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/server/db';
 import type { AddResidentInput } from '@/lib/validators/resident';
-import { addResident, endResidency, setRepresentative, isActiveResident, listMyUnits } from '@/server/services/resident';
+import {
+  createResidency,
+  endResidency,
+  updateUnitRepresentative,
+  isActiveResident,
+  listUserUnits,
+} from '@/server/services/resident';
 import { addMember, createUser, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
 beforeEach(async () => {
@@ -30,11 +36,11 @@ function residentInput(
   return { unitId, userId, type: 'OWNER', isRepresentative: false, ...overrides };
 }
 
-describe('addResident', () => {
+describe('createResidency', () => {
   it('links a member to a unit', async () => {
     const { workspace, unit, resident } = await setup();
 
-    await addResident(workspace.id, residentInput(unit.id, resident.id, { type: 'TENANT' }));
+    await createResidency(workspace.id, residentInput(unit.id, resident.id, { type: 'TENANT' }));
 
     const residencies = await prisma.unitResident.findMany({ where: { unitId: unit.id } });
     expect(residencies).toHaveLength(1);
@@ -47,9 +53,9 @@ describe('addResident', () => {
     const { workspace, unit } = await setup();
     const stranger = await createUser('stranger@test.com');
 
-    await expect(addResident(workspace.id, residentInput(unit.id, stranger.id))).rejects.toThrow(
-      'This user is not a member of the workspace.',
-    );
+    await expect(
+      createResidency(workspace.id, residentInput(unit.id, stranger.id)),
+    ).rejects.toThrow('This user is not a member of the workspace.');
   });
 
   it('refuses a unit from another workspace', async () => {
@@ -58,25 +64,25 @@ describe('addResident', () => {
     const otherUnit = await createUnitIn(other.workspace.id);
 
     await expect(
-      addResident(workspace.id, residentInput(otherUnit.id, resident.id)),
+      createResidency(workspace.id, residentInput(otherUnit.id, resident.id)),
     ).rejects.toThrow('Unit not found.');
   });
 
   it('refuses the same member twice in the same unit', async () => {
     const { workspace, unit, resident } = await setup();
-    await addResident(workspace.id, residentInput(unit.id, resident.id));
+    await createResidency(workspace.id, residentInput(unit.id, resident.id));
 
-    await expect(addResident(workspace.id, residentInput(unit.id, resident.id))).rejects.toThrow(
-      'This member already lives in this unit.',
-    );
+    await expect(
+      createResidency(workspace.id, residentInput(unit.id, resident.id)),
+    ).rejects.toThrow('This member already lives in this unit.');
   });
 
   it('allows the member to move back in after the previous residency ended', async () => {
     const { workspace, unit, resident } = await setup();
-    const first = await addResident(workspace.id, residentInput(unit.id, resident.id));
+    const first = await createResidency(workspace.id, residentInput(unit.id, resident.id));
     await endResidency(workspace.id, first.id);
 
-    await addResident(workspace.id, residentInput(unit.id, resident.id));
+    await createResidency(workspace.id, residentInput(unit.id, resident.id));
 
     const residencies = await prisma.unitResident.findMany({ where: { unitId: unit.id } });
     expect(residencies).toHaveLength(2);
@@ -84,9 +90,15 @@ describe('addResident', () => {
 
   it('keeps only one representative per unit', async () => {
     const { workspace, admin, unit, resident } = await setup();
-    await addResident(workspace.id, residentInput(unit.id, resident.id, { isRepresentative: true }));
+    await createResidency(
+      workspace.id,
+      residentInput(unit.id, resident.id, { isRepresentative: true }),
+    );
 
-    await addResident(workspace.id, residentInput(unit.id, admin.id, { isRepresentative: true }));
+    await createResidency(
+      workspace.id,
+      residentInput(unit.id, admin.id, { isRepresentative: true }),
+    );
 
     const representatives = await prisma.unitResident.findMany({
       where: { unitId: unit.id, isRepresentative: true },
@@ -95,13 +107,16 @@ describe('addResident', () => {
   });
 });
 
-describe('setRepresentative', () => {
+describe('updateUnitRepresentative', () => {
   it('moves the representative role to another resident', async () => {
     const { workspace, admin, unit, resident } = await setup();
-    await addResident(workspace.id, residentInput(unit.id, resident.id, { isRepresentative: true }));
-    const adminResidency = await addResident(workspace.id, residentInput(unit.id, admin.id));
+    await createResidency(
+      workspace.id,
+      residentInput(unit.id, resident.id, { isRepresentative: true }),
+    );
+    const adminResidency = await createResidency(workspace.id, residentInput(unit.id, admin.id));
 
-    await setRepresentative(workspace.id, adminResidency.id);
+    await updateUnitRepresentative(workspace.id, adminResidency.id);
 
     const representatives = await prisma.unitResident.findMany({
       where: { unitId: unit.id, isRepresentative: true },
@@ -113,7 +128,7 @@ describe('setRepresentative', () => {
 describe('endResidency', () => {
   it('keeps the record with an end date and removes the representative role', async () => {
     const { workspace, unit, resident } = await setup();
-    const residency = await addResident(
+    const residency = await createResidency(
       workspace.id,
       residentInput(unit.id, resident.id, { isRepresentative: true }),
     );
@@ -129,7 +144,7 @@ describe('endResidency', () => {
     const mine = await setup();
     const other = await createWorkspaceWithAdmin('other@test.com');
     const otherUnit = await createUnitIn(other.workspace.id);
-    const otherResidency = await addResident(
+    const otherResidency = await createResidency(
       other.workspace.id,
       residentInput(otherUnit.id, other.admin.id),
     );
@@ -143,7 +158,7 @@ describe('endResidency', () => {
 describe('isActiveResident', () => {
   it('is true while the member lives in the unit and false after moving out', async () => {
     const { workspace, unit, resident } = await setup();
-    const residency = await addResident(workspace.id, residentInput(unit.id, resident.id));
+    const residency = await createResidency(workspace.id, residentInput(unit.id, resident.id));
 
     expect(await isActiveResident(unit.id, resident.id)).toBe(true);
 
@@ -153,7 +168,7 @@ describe('isActiveResident', () => {
   });
 });
 
-describe('listMyUnits', () => {
+describe('listUserUnits', () => {
   it('returns only the units the member currently lives in', async () => {
     const { workspace, unit, resident } = await setup();
     const oldUnit = await prisma.unit.create({
@@ -165,11 +180,14 @@ describe('listMyUnits', () => {
         areaSqm: 100,
       },
     });
-    await addResident(workspace.id, residentInput(unit.id, resident.id));
-    const oldResidency = await addResident(workspace.id, residentInput(oldUnit.id, resident.id));
+    await createResidency(workspace.id, residentInput(unit.id, resident.id));
+    const oldResidency = await createResidency(
+      workspace.id,
+      residentInput(oldUnit.id, resident.id),
+    );
     await endResidency(workspace.id, oldResidency.id);
 
-    const units = await listMyUnits(workspace.id, resident.id);
+    const units = await listUserUnits(workspace.id, resident.id);
 
     expect(units.map((myUnit) => myUnit.id)).toEqual([unit.id]);
   });

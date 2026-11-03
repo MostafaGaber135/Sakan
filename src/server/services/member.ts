@@ -21,11 +21,11 @@ function concurrentChangeError() {
 }
 
 async function findMemberInWorkspace(
-  tx: Prisma.TransactionClient,
+  transaction: Prisma.TransactionClient,
   workspaceId: string,
   memberId: string,
 ) {
-  const member = await tx.member.findFirst({
+  const member = await transaction.member.findFirst({
     where: { id: memberId, workspaceId },
   });
   if (!member) {
@@ -34,8 +34,8 @@ async function findMemberInWorkspace(
   return member;
 }
 
-async function assertNotLastAdmin(tx: Prisma.TransactionClient, workspaceId: string) {
-  const adminCount = await tx.member.count({
+async function assertNotLastAdmin(transaction: Prisma.TransactionClient, workspaceId: string) {
+  const adminCount = await transaction.member.count({
     where: { workspaceId, role: 'ADMIN' },
   });
   if (adminCount <= 1) {
@@ -44,14 +44,14 @@ async function assertNotLastAdmin(tx: Prisma.TransactionClient, workspaceId: str
 }
 
 export async function updateMemberRole(workspaceId: string, memberId: string, role: MemberRole) {
-  return runSerializable(async (tx) => {
-    const member = await findMemberInWorkspace(tx, workspaceId, memberId);
+  return runSerializable(async (transaction) => {
+    const member = await findMemberInWorkspace(transaction, workspaceId, memberId);
 
     if (member.role === 'ADMIN' && role !== 'ADMIN') {
-      await assertNotLastAdmin(tx, workspaceId);
+      await assertNotLastAdmin(transaction, workspaceId);
     }
 
-    return tx.member.update({
+    return transaction.member.update({
       where: { id: member.id },
       data: { role },
     });
@@ -59,14 +59,14 @@ export async function updateMemberRole(workspaceId: string, memberId: string, ro
 }
 
 export async function removeMember(workspaceId: string, memberId: string) {
-  return runSerializable(async (tx) => {
-    const member = await findMemberInWorkspace(tx, workspaceId, memberId);
+  return runSerializable(async (transaction) => {
+    const member = await findMemberInWorkspace(transaction, workspaceId, memberId);
 
     if (member.role === 'ADMIN') {
-      await assertNotLastAdmin(tx, workspaceId);
+      await assertNotLastAdmin(transaction, workspaceId);
     }
 
-    await tx.member.delete({ where: { id: member.id } });
+    await transaction.member.delete({ where: { id: member.id } });
     return member;
   }, concurrentChangeError);
 }

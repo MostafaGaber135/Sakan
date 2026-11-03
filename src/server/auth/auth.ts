@@ -4,7 +4,11 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { prisma } from '@/server/db';
 import { sendEmail } from '@/server/email';
-import { changeEmailConfirmationEmail, passwordResetEmail, verifyEmailEmail } from '@/lib/emails';
+import {
+  changeEmailConfirmationEmail,
+  passwordResetEmail,
+  emailVerificationEmail,
+} from '@/lib/emails';
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -37,9 +41,10 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      void sendEmail({ to: user.email, ...verifyEmailEmail({ name: user.name, link: url }) }).catch(
-        console.error,
-      );
+      void sendEmail({
+        to: user.email,
+        ...emailVerificationEmail({ name: user.name, link: url }),
+      }).catch(console.error);
     },
   },
 

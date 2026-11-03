@@ -9,6 +9,7 @@ import { getSession, requireUser } from '@/server/auth/session';
 import type { FormState } from '@/lib/form-state';
 import { HOME_PATH, PROFILE_PATH, SIGN_IN_PATH } from '@/lib/paths';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
+import { readUploadedBytes } from '@/lib/uploads';
 import { rateLimitCheck } from '@/lib/rate-limits';
 import { checkRateLimits } from '@/server/rate-limit';
 import {
@@ -19,19 +20,13 @@ import {
 } from '@/lib/validators/profile';
 import {
   deleteAccount,
-  removeAvatar,
+  deleteAvatar,
   revokeUserSession,
-  setAvatar,
-  updateName,
+  updateAvatar,
+  updateUserName,
 } from '@/server/services/profile';
 
-async function readAvatar(formData: FormData) {
-  const file = formData.get('avatar');
-  if (!(file instanceof File)) {
-    return new Uint8Array();
-  }
-  return new Uint8Array(await file.arrayBuffer());
-}
+const AVATAR_FIELD = 'avatar';
 
 export async function updateNameAction(
   _prevState: FormState,
@@ -44,7 +39,7 @@ export async function updateNameAction(
     return input.state;
   }
 
-  await updateName(user.id, input.value.name);
+  await updateUserName(user.id, input.value.name);
 
   revalidatePath(HOME_PATH, 'layout');
   return { success: true, message: 'Name saved.' };
@@ -61,8 +56,8 @@ export async function uploadAvatarAction(
     return { error: limited };
   }
 
-  const bytes = await readAvatar(formData);
-  const result = await tryDomainOperation(() => setAvatar(user.id, bytes));
+  const bytes = (await readUploadedBytes(formData, AVATAR_FIELD)) ?? new Uint8Array();
+  const result = await tryDomainOperation(() => updateAvatar(user.id, bytes));
   if (!result.ok) {
     return result.state;
   }
@@ -74,7 +69,7 @@ export async function uploadAvatarAction(
 export async function removeAvatarAction(): Promise<FormState> {
   const user = await requireUser();
 
-  await removeAvatar(user.id);
+  await deleteAvatar(user.id);
 
   revalidatePath(HOME_PATH, 'layout');
   return { success: true };

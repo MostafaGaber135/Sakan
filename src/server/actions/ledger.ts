@@ -7,7 +7,7 @@ import { feePlanSchema, paymentSchema } from '@/lib/validators/ledger';
 import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
-import { generateMonthlyCharges, recordPayment, setFeePlan } from '@/server/services/ledger';
+import { generateMonthlyCharges, recordPayment, updateFeePlan } from '@/server/services/ledger';
 
 export async function setFeePlanAction(
   workspaceId: string,
@@ -23,7 +23,7 @@ export async function setFeePlanAction(
   const { method, amount } = input.value;
 
   const result = await tryDomainOperation(() =>
-    setFeePlan(workspaceId, { method, amountPiasters: amount }),
+    updateFeePlan(workspaceId, { method, amountPiasters: amount }),
   );
   if (!result.ok) {
     return result.state;

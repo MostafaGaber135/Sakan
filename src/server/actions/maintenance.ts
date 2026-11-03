@@ -9,6 +9,7 @@ import { maintenanceRequestPath, workspacePath } from '@/lib/paths';
 import { checkRateLimits } from '@/server/rate-limit';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
+import { readUploadedBytes } from '@/lib/uploads';
 import {
   assignSchema,
   commentSchema,
@@ -16,15 +17,17 @@ import {
   statusChangeSchema,
 } from '@/lib/validators/maintenance';
 import {
-  addComment,
-  assignRequest,
-  changeStatus,
-  createRequest,
+  createMaintenanceComment,
+  assignMaintenanceRequest,
+  updateMaintenanceStatus,
+  createMaintenanceRequest,
   type MaintenanceActor,
 } from '@/server/services/maintenance';
 import { attachReceipt, attachToRequest } from '@/server/services/attachment';
 
-async function getActor(workspaceId: string): Promise<MaintenanceActor> {
+const PHOTO_FIELD = 'photo';
+
+async function getMaintenanceActor(workspaceId: string): Promise<MaintenanceActor> {
   const { membership } = await requireMember(workspaceId);
   return { userId: membership.userId, role: membership.role };
 }
@@ -34,14 +37,16 @@ export async function createRequestAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await getActor(workspaceId);
+  const actor = await getMaintenanceActor(workspaceId);
 
   const input = parseFormData(maintenanceRequestSchema, formData);
   if (!input.ok) {
     return input.state;
   }
 
-  const result = await tryDomainOperation(() => createRequest(workspaceId, actor, input.value));
+  const result = await tryDomainOperation(() =>
+    createMaintenanceRequest(workspaceId, actor, input.value),
+  );
   if (!result.ok) {
     return result.state;
   }
@@ -56,7 +61,7 @@ export async function assignAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await getActor(workspaceId);
+  const actor = await getMaintenanceActor(workspaceId);
 
   const input = parseFormData(assignSchema, formData);
   if (!input.ok) {
@@ -65,7 +70,7 @@ export async function assignAction(
   const { assigneeId } = input.value;
 
   const result = await tryDomainOperation(() =>
-    assignRequest(workspaceId, actor, requestId, assigneeId),
+    assignMaintenanceRequest(workspaceId, actor, requestId, assigneeId),
   );
   if (!result.ok) {
     return result.state;
@@ -89,7 +94,7 @@ export async function changeStatusAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await getActor(workspaceId);
+  const actor = await getMaintenanceActor(workspaceId);
 
   const input = parseFormData(statusChangeSchema, formData);
   if (!input.ok) {
@@ -98,7 +103,7 @@ export async function changeStatusAction(
   const { status, note } = input.value;
 
   const result = await tryDomainOperation(() =>
-    changeStatus(workspaceId, actor, requestId, status, note),
+    updateMaintenanceStatus(workspaceId, actor, requestId, status, note),
   );
   if (!result.ok) {
     return result.state;
@@ -122,7 +127,7 @@ export async function commentAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await getActor(workspaceId);
+  const actor = await getMaintenanceActor(workspaceId);
 
   const input = parseFormData(commentSchema, formData);
   if (!input.ok) {
@@ -130,7 +135,7 @@ export async function commentAction(
   }
 
   const result = await tryDomainOperation(() =>
-    addComment(workspaceId, actor, requestId, input.value.body),
+    createMaintenanceComment(workspaceId, actor, requestId, input.value.body),
   );
   if (!result.ok) {
     return result.state;
@@ -140,16 +145,8 @@ export async function commentAction(
   return { success: true };
 }
 
-async function uploadLimit(userId: string) {
+async function checkUploadRateLimit(userId: string) {
   return checkRateLimits([rateLimitCheck('upload', userId)]);
-}
-
-async function readImage(formData: FormData) {
-  const file = formData.get('photo');
-  if (!(file instanceof File)) {
-    return null;
-  }
-  return new Uint8Array(await file.arrayBuffer());
 }
 
 export async function uploadRequestPhotoAction(
@@ -158,14 +155,14 @@ export async function uploadRequestPhotoAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await getActor(workspaceId);
+  const actor = await getMaintenanceActor(workspaceId);
 
-  const limited = await uploadLimit(actor.userId);
+  const limited = await checkUploadRateLimit(actor.userId);
   if (limited) {
     return { error: limited };
   }
 
-  const bytes = await readImage(formData);
+  const bytes = await readUploadedBytes(formData, PHOTO_FIELD);
   if (!bytes) {
     return { error: 'Choose an image to upload.' };
   }
@@ -187,14 +184,14 @@ export async function uploadReceiptAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const actor = await getActor(workspaceId);
+  const actor = await getMaintenanceActor(workspaceId);
 
-  const limited = await uploadLimit(actor.userId);
+  const limited = await checkUploadRateLimit(actor.userId);
   if (limited) {
     return { error: limited };
   }
 
-  const bytes = await readImage(formData);
+  const bytes = await readUploadedBytes(formData, PHOTO_FIELD);
   if (!bytes) {
     return { error: 'Choose an image to upload.' };
   }

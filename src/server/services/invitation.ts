@@ -66,8 +66,8 @@ export async function getInvitationByToken(token: string) {
 }
 
 export async function acceptInvitation(token: string, user: { id: string; email: string }) {
-  return prisma.$transaction(async (tx) => {
-    const invitation = await tx.invitation.findUnique({ where: { token } });
+  return prisma.$transaction(async (transaction) => {
+    const invitation = await transaction.invitation.findUnique({ where: { token } });
 
     if (!invitation || !isInvitationUsable(invitation)) {
       throw new InvitationError('This invitation is invalid or has expired.');
@@ -77,7 +77,7 @@ export async function acceptInvitation(token: string, user: { id: string; email:
       throw new InvitationError('This invitation is for a different account.');
     }
 
-    const existingMember = await tx.member.findUnique({
+    const existingMember = await transaction.member.findUnique({
       where: {
         workspaceId_userId: { workspaceId: invitation.workspaceId, userId: user.id },
       },
@@ -86,7 +86,7 @@ export async function acceptInvitation(token: string, user: { id: string; email:
       throw new InvitationError('You are already a member of this workspace.');
     }
 
-    const claimed = await tx.invitation.updateMany({
+    const claimed = await transaction.invitation.updateMany({
       where: { id: invitation.id, acceptedAt: null },
       data: { acceptedAt: new Date() },
     });
@@ -94,7 +94,7 @@ export async function acceptInvitation(token: string, user: { id: string; email:
       throw new InvitationError('This invitation is invalid or has expired.');
     }
 
-    await tx.member.create({
+    await transaction.member.create({
       data: {
         workspaceId: invitation.workspaceId,
         userId: user.id,

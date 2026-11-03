@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { requireMember } from '@/server/auth/permissions';
 import { can } from '@/lib/permissions';
-import { listRequests } from '@/server/services/maintenance';
+import { listMaintenanceRequests } from '@/server/services/maintenance';
 import { listUnits } from '@/server/services/unit';
-import { listMyUnits } from '@/server/services/resident';
+import { listUserUnits } from '@/server/services/resident';
 import { createRequestAction } from '@/server/actions/maintenance';
 import { FormShell } from '@/components/form-shell';
 import { PRIORITY_LABELS, STATUS_LABELS } from '@/components/maintenance/labels';
@@ -19,8 +19,8 @@ export default async function MaintenancePage({ params }: MaintenancePageProps) 
   const seesAllUnits = can(membership.role, 'maintenance:view-all');
 
   const [requests, units] = await Promise.all([
-    listRequests(workspaceId, actor),
-    seesAllUnits ? listUnits(workspaceId) : listMyUnits(workspaceId, membership.userId),
+    listMaintenanceRequests(workspaceId, actor),
+    seesAllUnits ? listUnits(workspaceId) : listUserUnits(workspaceId, membership.userId),
   ]);
 
   return (
@@ -56,11 +56,19 @@ export default async function MaintenancePage({ params }: MaintenancePageProps) 
           </label>
           <label className="block text-sm">
             Details
-            <textarea name="description" rows={3} className="mt-1 block w-full rounded border p-2" />
+            <textarea
+              name="description"
+              rows={3}
+              className="mt-1 block w-full rounded border p-2"
+            />
           </label>
           <label className="block text-sm">
             Priority
-            <select name="priority" defaultValue="NORMAL" className="mt-1 block w-full rounded border p-2">
+            <select
+              name="priority"
+              defaultValue="NORMAL"
+              className="mt-1 block w-full rounded border p-2"
+            >
               {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}

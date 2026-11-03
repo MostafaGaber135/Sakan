@@ -10,7 +10,7 @@ export class ExpenseError extends DomainError {}
 type ServiceExpenseInput = Omit<ExpenseInput, 'amount'> & { amountPiasters: number };
 type SplitMethod = NonNullable<ExpenseInput['splitMethod']>;
 
-function weightFor(method: SplitMethod, unit: { areaSqm: number; occupants: number }) {
+function getSplitWeight(method: SplitMethod, unit: { areaSqm: number; occupants: number }) {
   switch (method) {
     case 'EQUAL':
       return 1;
@@ -30,8 +30,8 @@ export async function recordExpense(
     throw new ExpenseError('The amount must be a positive number of piasters.');
   }
 
-  return prisma.$transaction(async (tx) => {
-    const expense = await tx.expense.create({
+  return prisma.$transaction(async (transaction) => {
+    const expense = await transaction.expense.create({
       data: {
         workspaceId,
         category: input.category,
@@ -47,7 +47,7 @@ export async function recordExpense(
       return expense;
     }
 
-    const units = await tx.unit.findMany({
+    const units = await transaction.unit.findMany({
       where: { workspaceId },
       orderBy: [{ building: { createdAt: 'asc' } }, { number: 'asc' }],
       select: { id: true, areaSqm: true, occupants: true },
@@ -57,14 +57,14 @@ export async function recordExpense(
     }
 
     const method = input.splitMethod;
-    const weights = units.map((unit) => weightFor(method, unit));
+    const weights = units.map((unit) => getSplitWeight(method, unit));
     if (weights.every((weight) => weight === 0)) {
       throw new ExpenseError('No unit has anything to split this bill by.');
     }
 
     const shares = splitAmount(input.amountPiasters, weights);
 
-    await tx.ledgerEntry.createMany({
+    await transaction.ledgerEntry.createMany({
       data: units
         .map((unit, index) => ({ unit, share: shares[index] }))
         .filter(({ share }) => share > 0)
