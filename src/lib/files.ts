@@ -1,18 +1,17 @@
 // Checks uploaded images by their magic bytes (never by the client's content type) and names stored files.
 // Call `checkImage` before storing any upload, then `imagePathname` to build its private Blob path.
-
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 const MAX_IMAGE_MEGABYTES = 4;
 
 export const MAX_IMAGE_BYTES = MAX_IMAGE_MEGABYTES * BYTES_PER_MEGABYTE;
 
-export const IMAGE_EXTENSIONS = {
+const IMAGE_EXTENSIONS = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
 } as const;
 
-export type ImageType = keyof typeof IMAGE_EXTENSIONS;
+type ImageType = keyof typeof IMAGE_EXTENSIONS;
 
 const JPEG_SIGNATURE = [0xff, 0xd8, 0xff];
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

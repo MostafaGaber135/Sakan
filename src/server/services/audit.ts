@@ -6,7 +6,7 @@ import type { AuditAction, AuditDetails } from '@/lib/audit';
 
 export const AUDIT_PAGE_SIZE = 50;
 
-export type AuditEntry = {
+type AuditEntry = {
   workspaceId: string;
   actorId: string | null;
   action: AuditAction;

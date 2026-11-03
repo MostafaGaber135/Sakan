@@ -2,7 +2,7 @@
 // Use `fromCairoLocalTime`/`toCairoLocalInput` for datetime inputs and `cairoYearMonth` for periods.
 import { MINUTES_PER_HOUR, MS_PER_MINUTE } from '@/lib/time';
 
-export const CAIRO_TIME_ZONE = 'Africa/Cairo';
+const CAIRO_TIME_ZONE = 'Africa/Cairo';
 
 const LOCAL_INPUT_LENGTH = 'YYYY-MM-DDTHH:mm'.length;
 

@@ -22,7 +22,7 @@ export const RATE_LIMITS = {
   upload: { limit: 30, windowSeconds: SECONDS_PER_HOUR },
 } as const satisfies Record<string, RateLimitRule>;
 
-export type RateLimitName = keyof typeof RATE_LIMITS;
+type RateLimitName = keyof typeof RATE_LIMITS;
 
 // Stored bucket keys start with these scopes; changing one resets every live bucket of that kind.
 const KEY_SCOPES: Record<RateLimitName, string> = {

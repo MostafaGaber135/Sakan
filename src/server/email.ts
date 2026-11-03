@@ -3,7 +3,7 @@
 import 'server-only';
 import { Resend } from 'resend';
 
-export type EmailMessage = {
+type EmailMessage = {
   to: string;
   subject: string;
   text: string;

@@ -23,9 +23,6 @@ export const paymentSchema = z.object({
   description: z.string().trim().max(200).default(''),
 });
 
-export type FeePlanFormInput = z.infer<typeof feePlanSchema>;
-export type PaymentFormInput = z.infer<typeof paymentSchema>;
-
 export const expenseSchema = z.object({
   category: z.enum([
     'ELECTRICITY',
