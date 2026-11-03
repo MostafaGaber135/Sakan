@@ -25,7 +25,7 @@ type SplitExpense = {
 
 // Splits always walk units in this order, so the largest-remainder tie-break is repeatable.
 const SPLIT_ORDER = [{ building: { createdAt: 'asc' as const } }, { number: 'asc' as const }];
-const SPLIT_FIELDS = { id: true, areaSqm: true, occupants: true } as const;
+const SPLIT_FIELDS = { id: true, number: true, areaSqm: true, occupants: true } as const;
 
 async function listUnitsToSplit(transaction: Prisma.TransactionClient, workspaceId: string) {
   const units = await transaction.unit.findMany({

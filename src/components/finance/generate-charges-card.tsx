@@ -11,12 +11,12 @@ import { Card, CardHeader } from '@/components/ui/card';
 import { MonthPicker } from '@/components/ui/date-pickers';
 import { usePageFeedback } from '@/components/ui/page-feedback';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useHrefWith } from '@/components/ui/use-href-with';
 
 type GenerateChargesCardProps = {
   workspaceId: string;
   period: string;
   currentPeriod: string;
-  periodHref: (period: string) => string;
   autoNote: string;
   preview: { toCharge: number; unitCount: number; totalPiasters: number };
   hasPlan: boolean;
@@ -28,12 +28,12 @@ export function GenerateChargesCard({
   workspaceId,
   period,
   currentPeriod,
-  periodHref,
   autoNote,
   preview,
   hasPlan,
 }: GenerateChargesCardProps) {
   const router = useRouter();
+  const hrefWith = useHrefWith();
   const report = usePageFeedback();
   const [state, formAction, pending] = useActionState(
     generateChargesAction.bind(null, workspaceId),
@@ -61,7 +61,7 @@ export function GenerateChargesCard({
             name="period"
             value={period}
             current={currentPeriod}
-            onSelect={(next) => router.push(periodHref(next), { scroll: false })}
+            onSelect={(next) => router.push(hrefWith({ period: next }), { scroll: false })}
           />
         </div>
         <dl className="grid grid-cols-[140px_1fr] gap-x-4 gap-y-2.5 text-base">

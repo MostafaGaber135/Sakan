@@ -91,7 +91,6 @@ export default async function FinancePage({
             workspaceId={workspaceId}
             period={period}
             currentPeriod={currentPeriod}
-            periodHref={(next) => link({ period: next })}
             autoNote={`Auto on the 1st, ${formatCairoTime(nextRun)}`}
             preview={chargePreview(plan, units, chargedUnitIds)}
             hasPlan={plan !== null}
