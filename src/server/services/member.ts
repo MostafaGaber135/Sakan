@@ -76,3 +76,26 @@ export async function removeMember(workspaceId: string, memberId: string) {
 export async function countMembers(workspaceId: string) {
   return prisma.member.count({ where: { workspaceId } });
 }
+
+export async function searchMembers(workspaceId: string, query: string, take: number) {
+  return prisma.member.findMany({
+    where: {
+      workspaceId,
+      user: {
+        OR: [
+          { name: { contains: query, mode: 'insensitive' } },
+          { email: { contains: query, mode: 'insensitive' } },
+        ],
+      },
+    },
+    orderBy: { user: { name: 'asc' } },
+    take,
+    select: {
+      id: true,
+      role: true,
+      user: {
+        select: { id: true, name: true, email: true, avatarPathname: true, updatedAt: true },
+      },
+    },
+  });
+}

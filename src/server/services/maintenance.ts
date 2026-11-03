@@ -293,3 +293,26 @@ export async function listActiveRequests(
     },
   });
 }
+
+export async function searchMaintenanceRequests(
+  workspaceId: string,
+  actor: MaintenanceActor,
+  query: string,
+  take: number,
+) {
+  return prisma.maintenanceRequest.findMany({
+    where: {
+      workspaceId,
+      AND: [visibleToActor(actor), { title: { contains: query, mode: 'insensitive' } }],
+    },
+    orderBy: { updatedAt: 'desc' },
+    take,
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      assignedToId: true,
+      unit: { select: { number: true } },
+    },
+  });
+}

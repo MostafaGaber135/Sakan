@@ -131,3 +131,18 @@ async function pinAnnouncement(workspaceId: string, announcementId: string) {
     () => new AnnouncementError(CONCURRENT_PIN_ERROR),
   );
 }
+
+export async function searchAnnouncements(workspaceId: string, query: string, take: number) {
+  return prisma.announcement.findMany({
+    where: {
+      workspaceId,
+      OR: [
+        { title: { contains: query, mode: 'insensitive' } },
+        { body: { contains: query, mode: 'insensitive' } },
+      ],
+    },
+    orderBy: { createdAt: 'desc' },
+    take,
+    select: { id: true, title: true, createdAt: true },
+  });
+}

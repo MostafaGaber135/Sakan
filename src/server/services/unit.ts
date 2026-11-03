@@ -72,3 +72,24 @@ export async function getUnit(workspaceId: string, unitId: string) {
 export async function countUnits(workspaceId: string) {
   return prisma.unit.count({ where: { workspaceId } });
 }
+
+export async function searchUnits(
+  workspaceId: string,
+  query: string,
+  take: number,
+  onlyUnitIds?: string[],
+) {
+  return prisma.unit.findMany({
+    where: {
+      workspaceId,
+      ...(onlyUnitIds ? { id: { in: onlyUnitIds } } : {}),
+      OR: [
+        { number: { contains: query, mode: 'insensitive' } },
+        { building: { name: { contains: query, mode: 'insensitive' } } },
+      ],
+    },
+    orderBy: [{ building: { createdAt: 'asc' } }, { number: 'asc' }],
+    take,
+    select: { id: true, number: true, floor: true, building: { select: { name: true } } },
+  });
+}

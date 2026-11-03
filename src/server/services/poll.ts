@@ -200,3 +200,12 @@ export async function listPollSummaries(workspaceId: string, userId: string, now
     };
   });
 }
+
+export async function searchPolls(workspaceId: string, query: string, take: number) {
+  return prisma.poll.findMany({
+    where: { workspaceId, question: { contains: query, mode: 'insensitive' } },
+    orderBy: { createdAt: 'desc' },
+    take,
+    select: { id: true, question: true, closesAt: true, closedAt: true },
+  });
+}
