@@ -6,7 +6,7 @@ import {
   listBalancesForUnits,
   listUnitBalanceDetails,
 } from '@/server/services/ledger';
-import { countActiveRequests } from '@/server/services/maintenance';
+import { countActiveRequests, listActiveRequests } from '@/server/services/maintenance';
 import { listPollSummaries, listVotingUnits } from '@/server/services/poll';
 import { listUserUnits } from '@/server/services/resident';
 import { periodOf, shiftPeriod } from '@/lib/money';
@@ -45,11 +45,12 @@ export async function loadManagerDashboard(workspaceId: string, now = new Date()
 }
 
 export async function loadResidentHome(workspaceId: string, userId: string, now = new Date()) {
-  const [units, votingUnits, polls, pinned] = await Promise.all([
+  const [units, votingUnits, polls, pinned, requests] = await Promise.all([
     listUserUnits(workspaceId, userId),
     listVotingUnits(workspaceId, userId),
     listPollSummaries(workspaceId, userId, now),
     listAnnouncements(workspaceId, { pinnedOnly: true }),
+    listActiveRequests(workspaceId, userId, 'mine'),
   ]);
   const representedIds = new Set(votingUnits.map((unit) => unit.id));
   const balances = await listBalancesForUnits(
@@ -67,6 +68,7 @@ export async function loadResidentHome(workspaceId: string, userId: string, now 
     units: unitsWithBalance,
     pollsAwaitingVote: polls.filter((poll) => poll.myVote === 'needed'),
     pinned,
+    requests,
   };
 }
 
@@ -74,9 +76,10 @@ export async function loadStaffHome(
   workspaceId: string,
   actor: { userId: string; role: MemberRole },
 ) {
-  const [assigned, pinned] = await Promise.all([
+  const [assigned, requests, pinned] = await Promise.all([
     countActiveRequests(workspaceId, actor, { assignedToActor: true }),
+    listActiveRequests(workspaceId, actor.userId, 'assigned'),
     listAnnouncements(workspaceId, { pinnedOnly: true }),
   ]);
-  return { assigned, pinned };
+  return { assigned, requests, pinned };
 }

@@ -258,3 +258,38 @@ export async function countActiveRequests(
     },
   });
 }
+
+export type ActiveRequestScope = 'assigned' | 'mine';
+
+function scopeFilter(userId: string, scope: ActiveRequestScope) {
+  if (scope === 'assigned') {
+    return { assignedToId: userId };
+  }
+  return {
+    OR: [{ createdById: userId }, { unit: { residents: { some: { userId, endDate: null } } } }],
+  };
+}
+
+export async function listActiveRequests(
+  workspaceId: string,
+  userId: string,
+  scope: ActiveRequestScope,
+  take = 5,
+) {
+  return prisma.maintenanceRequest.findMany({
+    where: { workspaceId, status: { in: ACTIVE_STATUSES }, ...scopeFilter(userId, scope) },
+    orderBy: [{ priority: 'desc' }, { updatedAt: 'desc' }, { id: 'asc' }],
+    take,
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      priority: true,
+      assignedToId: true,
+      createdAt: true,
+      updatedAt: true,
+      unit: { select: { number: true } },
+      assignedTo: { select: { name: true } },
+    },
+  });
+}

@@ -1,10 +1,17 @@
 import Link from 'next/link';
 import { DoorClosed, Pin } from 'lucide-react';
 import type { loadResidentHome } from '@/server/dashboard';
-import { formatCairoDateTime, formatCairoDayMonth, formatPeriodMonth } from '@/lib/format';
-import { pollPath, unitStatementPath, workspacePath } from '@/lib/paths';
+import {
+  formatCairoDateTime,
+  formatCairoDayMonth,
+  formatCairoDayMonthTime,
+  formatPeriodMonth,
+} from '@/lib/format';
+import { requestStage } from '@/lib/maintenance-list';
+import { maintenanceRequestPath, pollPath, unitStatementPath, workspacePath } from '@/lib/paths';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ActiveRequestsCard } from '@/components/maintenance/active-requests-card';
 import { MyUnitCard } from './my-unit-card';
 import { VoteNeededCard } from './vote-needed-card';
 
@@ -49,6 +56,26 @@ export function ResidentHome({
           href={pollPath(workspaceId, poll.id)}
         />
       ))}
+      {data.units.length > 0 && (
+        <ActiveRequestsCard
+          title="Your requests"
+          allHref={workspacePath(workspaceId, 'maintenance')}
+          allLabel="All"
+          items={data.requests.map((request) => ({
+            id: request.id,
+            href: maintenanceRequestPath(workspaceId, request.id),
+            title: request.title,
+            stage: requestStage(request),
+            priority: request.priority,
+            meta: `${request.assignedTo?.name ?? 'Not assigned yet'} · updated ${formatCairoDayMonthTime(request.updatedAt)}`,
+          }))}
+          empty={
+            <p className="px-5 py-4 text-sm text-text-3">
+              No open requests. Report a problem when something breaks.
+            </p>
+          }
+        />
+      )}
       {data.pinned.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="pt-2 text-sm font-medium text-text-2">Pinned</h2>
