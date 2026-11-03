@@ -1,6 +1,4 @@
-import { headers } from 'next/headers';
-import { auth } from '@/server/auth/auth';
-import { getMembership } from '@/server/services/workspace';
+import { getRouteMember } from '@/server/auth/route-member';
 import { getViewableAttachment } from '@/server/services/attachment';
 import { readFile } from '@/server/storage';
 import { notFoundResponse, privateFileResponse } from '@/server/http';
@@ -14,12 +12,7 @@ type RouteContext = {
 export async function GET(_request: Request, { params }: RouteContext) {
   const { workspaceId, attachmentId } = await params;
 
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) {
-    return notFoundResponse();
-  }
-
-  const membership = await getMembership(workspaceId, session.user.id);
+  const membership = await getRouteMember(workspaceId);
   if (!membership) {
     return notFoundResponse();
   }

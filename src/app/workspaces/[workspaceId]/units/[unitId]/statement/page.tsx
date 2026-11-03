@@ -25,7 +25,7 @@ import { StatStrip } from '@/components/ui/stat-strip';
 import { TableFooter } from '@/components/ui/table';
 import { SegmentedControl } from '@/components/ui/tabs';
 import { MobileHeader } from '@/components/shell/mobile-header';
-import { balanceWord } from '@/components/money/balance-pill';
+import { balanceWord } from '@/lib/balances';
 import {
   StatementList,
   StatementTable,

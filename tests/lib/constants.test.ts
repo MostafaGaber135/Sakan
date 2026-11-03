@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { balanceStatus, balanceWord } from '@/lib/balances';
 import { cairoYearMonth, utcMidnight } from '@/lib/dates';
 import {
   daysUntilExpiry,
@@ -98,5 +99,12 @@ describe('place and people wording', () => {
   it('agrees with the count', () => {
     expect(peopleHave(1)).toBe('1 person has');
     expect(peopleHave(16)).toBe('16 people have');
+  });
+});
+
+describe('balance words', () => {
+  it('names owed, paid-up and credit balances', () => {
+    expect([1, 0, -1].map(balanceWord)).toEqual(['owes', 'paid up', 'credit']);
+    expect(balanceStatus(-5)).toBe('credit');
   });
 });

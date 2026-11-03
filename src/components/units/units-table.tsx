@@ -13,7 +13,8 @@ import {
   type SortDirection,
 } from '@/components/ui/table';
 import { cx } from '@/lib/class-names';
-import { BalancePill, balanceTextClass, balanceWord } from '@/components/money/balance-pill';
+import { balanceWord } from '@/lib/balances';
+import { BalancePill, balanceTextClass } from '@/components/money/balance-pill';
 
 type UnitResident = { userId: string; name: string; type: string; isRepresentative: boolean };
 

@@ -232,3 +232,11 @@ export async function listBalancesForUnits(workspaceId: string, unitIds: string[
   });
   return new Map(sums.map((row) => [row.unitId, row._sum.amountPiasters ?? 0]));
 }
+
+export async function listChargedUnitIds(workspaceId: string, period: string) {
+  const charges = await prisma.ledgerEntry.findMany({
+    where: { workspaceId, type: 'CHARGE', period },
+    select: { unitId: true },
+  });
+  return new Set(charges.map((charge) => charge.unitId));
+}

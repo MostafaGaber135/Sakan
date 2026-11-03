@@ -19,6 +19,7 @@ type Picked = { name: string; size: number; type: string; previewUrl: string };
 
 type FileUploadProps = {
   name: string;
+  id?: string;
   label?: string;
   compact?: boolean;
   disabled?: boolean;
@@ -31,10 +32,12 @@ async function readHeader(file: File) {
 // Checks the real file type in the browser before upload; the server checks it again.
 export function FileUpload({
   name,
+  id,
   label = 'Drop an image here or',
   compact = false,
   disabled,
 }: FileUploadProps) {
+  const inputId = id ?? `${name}-file`;
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -98,7 +101,7 @@ export function FileUpload({
         accept={ACCEPTED_TYPES}
         disabled={disabled}
         className="sr-only"
-        id={`${name}-file`}
+        id={inputId}
         onChange={(event) => void accept(event.target.files?.[0])}
       />
       {picked ? (
@@ -126,7 +129,7 @@ export function FileUpload({
         </div>
       ) : (
         <label
-          htmlFor={`${name}-file`}
+          htmlFor={inputId}
           onDragOver={(event) => {
             event.preventDefault();
             setDragging(true);

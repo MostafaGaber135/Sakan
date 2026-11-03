@@ -24,3 +24,14 @@ export function privateFileResponse(
     },
   });
 }
+
+export function csvResponse(filename: string, body: string) {
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, no-store',
+    },
+  });
+}
