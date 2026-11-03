@@ -126,3 +126,30 @@ export async function acceptInvitation(token: string, user: { id: string; email:
     return invitation.workspaceId;
   });
 }
+
+export async function listInvitationsForEmail(email: string, now = new Date()) {
+  return prisma.invitation.findMany({
+    where: { email: email.toLowerCase(), acceptedAt: null, expiresAt: { gt: now } },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      token: true,
+      role: true,
+      expiresAt: true,
+      workspace: { select: { id: true, name: true } },
+      invitedBy: { select: { name: true } },
+    },
+  });
+}
+
+export async function declineInvitation(token: string, user: { email: string }) {
+  const invitation = await prisma.invitation.findUnique({
+    where: { token },
+    select: { id: true, email: true, workspaceId: true, acceptedAt: true },
+  });
+  if (!invitation || invitation.acceptedAt || invitation.email !== user.email.toLowerCase()) {
+    throw new InvitationError('This invitation is no longer open.');
+  }
+  await prisma.invitation.delete({ where: { id: invitation.id } });
+  return invitation;
+}

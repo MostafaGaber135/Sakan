@@ -36,6 +36,7 @@ export const loadUserShell = cache(async () => {
     user: {
       name: profile.name,
       email: profile.email,
+      emailVerified: profile.emailVerified,
       avatarUrl: getAvatarUrl(profile),
       theme,
     },

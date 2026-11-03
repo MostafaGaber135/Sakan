@@ -1,10 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { requireUser } from '@/server/auth/session';
 import { createWorkspace } from '@/server/services/workspace';
 import { createWorkspaceSchema } from '@/lib/validators/workspace';
-import { HOME_PATH } from '@/lib/paths';
+import { HOME_PATH, workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData } from '@/lib/action-result';
 
@@ -26,8 +27,7 @@ export async function createWorkspaceAction(
     return { ...input.state, values };
   }
 
-  await createWorkspace(user.id, input.value);
-  revalidatePath(HOME_PATH);
-
-  return { success: true };
+  const workspace = await createWorkspace(user.id, input.value);
+  revalidatePath(HOME_PATH, 'layout');
+  redirect(workspacePath(workspace.id, 'units'));
 }

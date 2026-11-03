@@ -3,6 +3,7 @@ import { prisma } from '@/server/db';
 import {
   generateMonthlyCharges,
   getFeePlan,
+  getOwedTotal,
   getUnitBalance,
   getUnitStatement,
   listUnitBalances,
@@ -268,5 +269,21 @@ describe('getUnitStatement', () => {
     await expect(getUnitStatement(mine.workspace.id, otherUnit.id)).rejects.toThrow(
       'Unit not found.',
     );
+  });
+});
+
+describe('getOwedTotal', () => {
+  it('adds what units owe and ignores units in credit', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    const owing = await createUnitIn(workspace.id, '101');
+    const credit = await createUnitIn(workspace.id, '102');
+    await addCharge(workspace.id, owing.id, admin.id, 150_000, '2026-11');
+    await recordPayment(workspace.id, admin.id, {
+      unitId: credit.id,
+      amountPiasters: 20_000,
+      description: '',
+    });
+
+    expect(await getOwedTotal(workspace.id)).toBe(150_000);
   });
 });

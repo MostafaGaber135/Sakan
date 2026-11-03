@@ -178,6 +178,7 @@ const DESCRIBERS: Record<string, Describer> = {
     meta: '',
   }),
   'invitation.deleted': () => ({ segments: [text('revoked an invitation')], meta: '' }),
+  'invitation.declined': () => ({ segments: [text('declined the invitation')], meta: '' }),
   'member.role_changed': (entry, lookups) => {
     const role = stringOf(detailsOf(entry).role) as keyof typeof ROLE_LABELS;
     const name = (entry.targetId && lookups.memberNames.get(entry.targetId)) || 'a former member';

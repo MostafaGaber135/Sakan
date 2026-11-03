@@ -6,11 +6,12 @@ import { requireUser } from '@/server/auth/session';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { rateLimitCheck } from '@/lib/rate-limits';
-import { invitationPath, workspacePath } from '@/lib/paths';
+import { HOME_PATH, invitationPath, workspacePath } from '@/lib/paths';
 import { checkRateLimits } from '@/server/rate-limit';
 import {
   acceptInvitation,
   createInvitation,
+  declineInvitation,
   deleteInvitation,
   renewInvitation,
 } from '@/server/services/invitation';
@@ -151,4 +152,22 @@ export async function acceptInvitationAction(token: string): Promise<FormState> 
   }
 
   redirect(workspacePath(result.value));
+}
+
+export async function declineInvitationAction(token: string): Promise<FormState> {
+  const user = await requireUser();
+
+  const result = await tryDomainOperation(() => declineInvitation(token, user));
+  if (!result.ok) {
+    return result.state;
+  }
+
+  await recordAudit({
+    workspaceId: result.value.workspaceId,
+    actorId: user.id,
+    action: 'invitation.declined',
+    targetId: result.value.id,
+  });
+  revalidatePath(HOME_PATH);
+  return { success: true, message: 'Invitation declined.' };
 }

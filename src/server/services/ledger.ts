@@ -235,3 +235,12 @@ export async function listChargedUnitIds(workspaceId: string, period: string) {
   });
   return new Set(charges.map((charge) => charge.unitId));
 }
+
+export async function getOwedTotal(workspaceId: string) {
+  const sums = await prisma.ledgerEntry.groupBy({
+    by: ['unitId'],
+    where: { workspaceId },
+    _sum: { amountPiasters: true },
+  });
+  return sums.reduce((total, row) => total + Math.max(row._sum.amountPiasters ?? 0, 0), 0);
+}

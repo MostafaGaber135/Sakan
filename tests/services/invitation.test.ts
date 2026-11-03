@@ -3,7 +3,9 @@ import { prisma } from '@/server/db';
 import {
   acceptInvitation,
   createInvitation,
+  declineInvitation,
   deleteInvitation,
+  listInvitationsForEmail,
   listOpenInvitations,
   renewInvitation,
 } from '@/server/services/invitation';
@@ -239,5 +241,26 @@ describe('open invitations', () => {
       'This invitation was already accepted or removed.',
     );
     expect(await prisma.invitation.count()).toBe(1);
+  });
+});
+
+describe('invitations for a person', () => {
+  it('lists open invitations to an email and lets that person decline one', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    const invitee = await createUser('Invitee@Test.com');
+    const invitation = await createInvitation(workspace.id, admin.id, {
+      email: 'invitee@test.com',
+      role: 'RESIDENT',
+    });
+
+    const open = await listInvitationsForEmail(invitee.email);
+    expect(open.map((item) => item.workspace.id)).toEqual([workspace.id]);
+
+    await expect(
+      declineInvitation(invitation.token, { email: 'someone-else@test.com' }),
+    ).rejects.toThrow('This invitation is no longer open.');
+    await declineInvitation(invitation.token, invitee);
+
+    expect(await listInvitationsForEmail(invitee.email)).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@ const AUDIT_ACTIONS = {
   'member.removed': 'Removed a member',
   'invitation.renewed': 'Sent an invitation again',
   'invitation.deleted': 'Revoked an invitation',
+  'invitation.declined': 'Declined an invitation',
   'resident.added': 'Added a resident to a unit',
   'resident.ended': 'Ended a residency',
   'resident.representative_set': 'Changed the unit representative',

@@ -1,59 +1,174 @@
 import Link from 'next/link';
+import { Building2, Check, ChevronRight, Plus } from 'lucide-react';
 import { requireUser } from '@/server/auth/session';
-import { listWorkspacesForUser } from '@/server/services/workspace';
-import { signOutAction } from '@/server/actions/auth';
-import { CreateWorkspaceForm } from '@/components/workspaces/create-workspace-form';
-import { Avatar } from '@/components/profile/avatar';
-import { getAvatarUrl, getProfile } from '@/server/services/profile';
+import { loadUserShell } from '@/server/shell';
+import { loadWorkspacesHome, type WorkspaceMoney } from '@/server/home';
+import { formatCairoDateTime } from '@/lib/format';
+import { balanceWord } from '@/lib/balances';
+import { ROLE_LABELS } from '@/lib/navigation';
+import { PROFILE_PATH, workspacePath } from '@/lib/paths';
+import { pluralize } from '@/lib/text';
+import { Avatar } from '@/components/ui/avatar';
+import { ButtonLink } from '@/components/ui/button';
+import { Card, CardFooter } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Money } from '@/components/ui/money';
+import { PageHeader } from '@/components/ui/page-header';
+import { Pill } from '@/components/ui/pill';
+import { DIALOG_PARAM } from '@/components/ui/use-url-dialog';
+import { WorkspaceMark } from '@/components/shell/brand';
+import { MobileHeader } from '@/components/shell/mobile-header';
+import { Topbar } from '@/components/shell/topbar';
+import {
+  CREATE_WORKSPACE_DIALOG,
+  CreateWorkspaceDialog,
+} from '@/components/workspaces/create-workspace-dialog';
+import { InvitationBanner } from '@/components/workspaces/invitation-banner';
+
+type HomeData = Awaited<ReturnType<typeof loadWorkspacesHome>>;
+type WorkspaceRow = HomeData['workspaces'][number];
+
+const CREATE_HREF = `/?${DIALOG_PARAM}=${CREATE_WORKSPACE_DIALOG}`;
+
+function MoneyColumn({ money }: { money: WorkspaceMoney }) {
+  if (money.kind === 'none') {
+    return <span className="hidden w-45 md:block" />;
+  }
+  const owed = money.kind === 'owed';
+  return (
+    <div className="hidden w-45 flex-col items-end gap-0.5 md:flex">
+      <span className="text-xs text-text-3">{owed ? 'Owed by units' : 'Your balance'}</span>
+      <Money
+        piasters={Math.abs(money.piasters)}
+        tone={money.piasters > 0 ? 'owed' : 'neutral'}
+        className="font-semibold"
+      />
+      {!owed && (
+        <span className="text-xs text-text-3 first-letter:uppercase">
+          {balanceWord(money.piasters)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function describeWorkspace(row: WorkspaceRow) {
+  const place = row.address ? [row.address] : [];
+  if (row.role === 'RESIDENT' && row.myUnits.length > 0) {
+    return [...place, `your unit ${row.myUnits.join(', ')}`].join(' · ');
+  }
+  return [
+    ...place,
+    pluralize(row.buildingCount, 'building'),
+    pluralize(row.unitCount, 'unit'),
+  ].join(' · ');
+}
+
+function WorkspaceItem({ row }: { row: WorkspaceRow }) {
+  return (
+    <li className="border-b border-border last:border-b-0">
+      <Link
+        href={workspacePath(row.id)}
+        className="flex items-center gap-4 px-5 py-[18px] text-text no-underline hover:bg-surface-2"
+      >
+        <WorkspaceMark name={row.name} large />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-h3">{row.name}</span>
+          <span className="text-sm text-text-3">{describeWorkspace(row)}</span>
+        </div>
+        <MoneyColumn money={row.money} />
+        <Pill tone={row.role === 'ADMIN' ? 'solid' : 'outline'} className="w-21 justify-center">
+          {ROLE_LABELS[row.role]}
+        </Pill>
+        <ChevronRight
+          size={16}
+          strokeWidth={1.75}
+          aria-hidden
+          className="icon-flip shrink-0 text-text-3"
+        />
+      </Link>
+    </li>
+  );
+}
 
 export default async function HomePage() {
   const user = await requireUser();
-  const [workspaces, profile] = await Promise.all([
-    listWorkspacesForUser(user.id),
-    getProfile(user.id),
-  ]);
+  const [shell, data] = await Promise.all([loadUserShell(), loadWorkspacesHome(user)]);
+  const createButton = (
+    <ButtonLink href={CREATE_HREF} variant="primary" icon={Plus} scroll={false}>
+      Create workspace
+    </ButtonLink>
+  );
+  const empty = data.workspaces.length === 0 && data.invitations.length === 0;
 
   return (
-    <main className="mx-auto max-w-2xl p-8">
-      <div className="mb-6 flex items-center gap-3">
-        <Avatar name={profile.name} src={getAvatarUrl(profile)} size={40} />
-        <div>
-          <p className="text-sm text-gray-500">Signed in as {profile.email}</p>
-          <div className="flex gap-3 text-sm">
-            <Link href="/profile" className="underline">
-              Profile
-            </Link>
-            <form action={signOutAction}>
-              <button type="submit" className="underline">
-                Sign out
-              </button>
-            </form>
-          </div>
+    <div className="min-h-dvh bg-bg">
+      <Topbar user={shell.user} />
+      <main className="mx-auto flex w-full max-w-270 flex-col gap-6 px-4 pt-4 pb-16 md:px-10 md:pt-10">
+        <MobileHeader title="Your workspaces" />
+        <div className="hidden md:block">
+          <PageHeader
+            title="Your workspaces"
+            description="Each workspace is one building or compound."
+            actions={createButton}
+          />
         </div>
-      </div>
+        <CreateWorkspaceDialog />
 
-      <h1 className="mb-6 text-2xl font-bold">Workspaces</h1>
-
-      <CreateWorkspaceForm />
-
-      {workspaces.length === 0 ? (
-        <p className="text-gray-500">You are not a member of any workspace yet.</p>
-      ) : (
-        <ul className="space-y-2">
-          {workspaces.map((workspace) => (
-            <li key={workspace.id}>
-              <Link
-                href={`/workspaces/${workspace.id}`}
-                className="block rounded-lg border p-4 hover:bg-white/5"
-              >
-                <p className="font-medium">{workspace.name}</p>
-                {workspace.address && <p className="text-sm text-gray-500">{workspace.address}</p>}
-                <p className="mt-1 text-xs text-gray-400">{workspace.members[0]?.role}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </main>
+        {empty ? (
+          <Card className="md:py-6">
+            <EmptyState
+              icon={Building2}
+              title="You're not in any workspace yet"
+              body={`Ask your building's admin to invite ${shell.user.email}, or create a workspace if you manage the building.`}
+              action={createButton}
+            />
+          </Card>
+        ) : (
+          <div className="flex flex-wrap items-start gap-6">
+            <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
+              <Card className="overflow-hidden">
+                <ul>
+                  {data.invitations.map((invitation) => (
+                    <InvitationBanner
+                      key={invitation.id}
+                      token={invitation.token}
+                      title={`${invitation.invitedBy.name} invited you to ${invitation.workspace.name}`}
+                      meta={`As ${ROLE_LABELS[invitation.role].toLowerCase()} · expires ${formatCairoDateTime(invitation.expiresAt)}`}
+                    />
+                  ))}
+                  {data.workspaces.map((row) => (
+                    <WorkspaceItem key={row.id} row={row} />
+                  ))}
+                </ul>
+              </Card>
+              <ButtonLink href={CREATE_HREF} icon={Plus} block scroll={false} className="md:hidden">
+                Create workspace
+              </ButtonLink>
+            </div>
+            <Card className="w-full flex-[1_1_280px] md:max-w-85">
+              <div className="flex flex-col items-start gap-4 p-5">
+                <Avatar name={shell.user.name} src={shell.user.avatarUrl} size="xl" />
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-h2">{shell.user.name}</span>
+                  <span className="text-sm text-text-3">{shell.user.email}</span>
+                  {shell.user.emailVerified && (
+                    <Pill tone="success" icon={Check} className="mt-1.5 self-start">
+                      Email confirmed
+                    </Pill>
+                  )}
+                </div>
+                <ButtonLink href={PROFILE_PATH} block>
+                  Profile and security
+                </ButtonLink>
+              </div>
+              <CardFooter className="text-xs text-text-3">
+                Signed in on {pluralize(data.deviceCount, 'device')}
+              </CardFooter>
+            </Card>
+          </div>
+        )}
+      </main>
+    </div>
   );
 }
