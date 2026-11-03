@@ -1,5 +1,6 @@
 import type { MaintenancePriority, MaintenanceStatus } from '@/generated/prisma/client';
 import { firstParam, oneOf, type SearchParams, type SortDirection } from '@/lib/search-params';
+import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
 
 export const REQUEST_STAGES = [
   'OPEN',
@@ -34,7 +35,7 @@ export type MaintenanceListQuery = {
   priority: PriorityFilter;
   assignee: string;
   direction: SortDirection;
-  showAll: boolean;
+  page: number;
 };
 
 export type ListedRequest = {
@@ -71,7 +72,7 @@ export function parseMaintenanceListQuery(
     priority: oneOf(firstParam(params, 'priority'), PRIORITY_FILTERS, 'ALL'),
     assignee: firstParam(params, 'assignee') || defaultAssignee,
     direction: oneOf(firstParam(params, 'dir'), DIRECTIONS, 'desc'),
-    showAll: firstParam(params, 'show') === 'all',
+    page: parsePage(firstParam(params, PAGE_PARAM)),
   };
 }
 
@@ -129,9 +130,11 @@ export function shapeRequestList<Request extends ListedRequest>(
     .filter((request) => query.stage === 'ALL' || requestStage(request) === query.stage)
     .sort((a, b) => sign * (a.updatedAt.getTime() - b.updatedAt.getTime()));
 
+  const page = paginate(filtered, query.page, REQUESTS_PAGE_SIZE);
   return {
-    visible: query.showAll ? filtered : filtered.slice(0, REQUESTS_PAGE_SIZE),
+    visible: page.items,
     total: filtered.length,
+    page,
     stageCounts: countByStage(narrowed),
     activeCount: narrowed.filter((request) => isActiveStage(requestStage(request))).length,
   };

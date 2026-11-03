@@ -21,7 +21,7 @@ import {
 } from '@/lib/maintenance-list';
 import { maintenanceRequestPath, workspacePath } from '@/lib/paths';
 import { firstParam, withParams, type SearchParams } from '@/lib/search-params';
-import { pluralize, shortPlaceName } from '@/lib/text';
+import { shortPlaceName } from '@/lib/text';
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -29,15 +29,12 @@ import { SearchInput } from '@/components/ui/input';
 import { LinkSelect } from '@/components/ui/link-select';
 import { PageHeader } from '@/components/ui/page-header';
 import { FilterChips, SegmentedControl } from '@/components/ui/tabs';
-import { TableFooter } from '@/components/ui/table';
-import { DIALOG_PARAM } from '@/components/ui/use-url-dialog';
+import { Pagination } from '@/components/ui/pagination';
+import { PAGE_PARAM } from '@/lib/pagination';
 import { MobileHeader } from '@/components/shell/mobile-header';
-import {
-  ASSIGN_DIALOG,
-  ASSIGN_REQUEST_PARAM,
-  AssignRequestDialog,
-} from '@/components/maintenance/assign-request-dialog';
-import { REPORT_DIALOG, ReportProblemDialog } from '@/components/maintenance/report-problem-dialog';
+import { AssignRequestDialog } from '@/components/maintenance/assign-request-dialog';
+import { ReportProblemDialog } from '@/components/maintenance/report-problem-dialog';
+import { ASSIGN_DIALOG, ASSIGN_REQUEST_PARAM, DIALOG_PARAM, REPORT_DIALOG } from '@/lib/dialogs';
 import {
   RequestsList,
   RequestsTable,
@@ -100,7 +97,10 @@ function assigneeOptions(
   ];
   return choices.map((choice) => ({
     ...choice,
-    href: link({ assignee: choice.value === defaultAssignee ? null : choice.value, show: null }),
+    href: link({
+      assignee: choice.value === defaultAssignee ? null : choice.value,
+      [PAGE_PARAM]: null,
+    }),
   }));
 }
 
@@ -117,7 +117,7 @@ function locationItems(query: MaintenanceListQuery, link: Link, unitsText: strin
     { value: 'units', label: unitsText },
     { value: 'common', label: 'Common area' },
   ].map((option) => ({
-    href: link({ location: option.value === 'all' ? null : option.value, show: null }),
+    href: link({ location: option.value === 'all' ? null : option.value, [PAGE_PARAM]: null }),
     label: option.label,
     active: query.location === option.value,
   }));
@@ -151,7 +151,7 @@ export default async function MaintenancePage({
   const reportHref = link({ [DIALOG_PARAM]: REPORT_DIALOG });
   const title = query.assignee === ASSIGNED_TO_ME ? 'Assigned to me' : 'Maintenance';
   const filtered = isFiltered(query, defaultAssignee);
-  const truncated = list.visible.length < list.total;
+  const pageHref = (number: number) => link({ [PAGE_PARAM]: String(number) });
 
   const reportButton = (
     <ButtonLink href={reportHref} variant="primary" icon={Plus} scroll={false}>
@@ -185,7 +185,7 @@ export default async function MaintenancePage({
           <FilterChips
             label="Status"
             items={['ALL' as const, ...REQUEST_STAGES].map((stage) => ({
-              href: link({ status: stage === 'ALL' ? null : stage, show: null }),
+              href: link({ status: stage === 'ALL' ? null : stage, [PAGE_PARAM]: null }),
               label: stage === 'ALL' ? 'All' : REQUEST_STAGE_LABELS[stage],
               count: list.stageCounts[stage],
               active: query.stage === stage,
@@ -200,10 +200,13 @@ export default async function MaintenancePage({
           <LinkSelect
             label="Priority"
             value={query.priority}
-            className="hidden w-[170px] md:block"
+            className="hidden w-42.5 md:block"
             options={PRIORITY_OPTIONS.map((option) => ({
               ...option,
-              href: link({ priority: option.value === 'ALL' ? null : option.value, show: null }),
+              href: link({
+                priority: option.value === 'ALL' ? null : option.value,
+                [PAGE_PARAM]: null,
+              }),
             }))}
           />
           {seesAllUnits && (
@@ -229,13 +232,13 @@ export default async function MaintenancePage({
             label="Status"
             items={[
               {
-                href: link({ status: null, show: null }),
+                href: link({ status: null, [PAGE_PARAM]: null }),
                 label: 'Active',
                 count: list.activeCount,
                 active: query.stage === 'ALL',
               },
               ...MOBILE_STAGES.map((stage) => ({
-                href: link({ status: stage, show: null }),
+                href: link({ status: stage, [PAGE_PARAM]: null }),
                 label: REQUEST_STAGE_LABELS[stage],
                 active: query.stage === stage,
               })),
@@ -275,29 +278,18 @@ export default async function MaintenancePage({
                       link({ [DIALOG_PARAM]: ASSIGN_DIALOG, [ASSIGN_REQUEST_PARAM]: requestId })
                   : undefined
               }
-              footer={
-                <TableFooter>
-                  <span>
-                    {truncated
-                      ? `Showing ${list.visible.length} of ${pluralize(list.total, 'request')}`
-                      : pluralize(list.total, 'request')}
-                  </span>
-                  {truncated ? (
-                    <ButtonLink href={link({ show: 'all' })} size="sm">
-                      Show all
-                    </ButtonLink>
-                  ) : (
-                    seesAllUnits && <span>Residents see their own units and common areas</span>
-                  )}
-                </TableFooter>
-              }
+              footer={<Pagination page={list.page} hrefFor={pageHref} noun="requests" />}
             />
           </div>
           <RequestsList rows={list.visible} groupEarlier={query.stage === 'ALL'} />
-          {truncated && (
-            <ButtonLink href={link({ show: 'all' })} block className="md:hidden">
-              Show all {pluralize(list.total, 'request')}
-            </ButtonLink>
+          <Pagination
+            page={list.page}
+            hrefFor={pageHref}
+            noun="requests"
+            className="border-t-0 px-0 md:hidden"
+          />
+          {seesAllUnits && (
+            <p className="text-sm text-text-3">Residents see their own units and common areas.</p>
           )}
         </>
       )}
@@ -307,7 +299,7 @@ export default async function MaintenancePage({
         variant="primary"
         icon={Plus}
         scroll={false}
-        className="fixed end-4 bottom-20 z-20 shadow-2 md:hidden"
+        className="fixed inset-e-4 bottom-20 z-20 shadow-2 md:hidden"
       >
         Report a problem
       </ButtonLink>

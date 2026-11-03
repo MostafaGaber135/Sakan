@@ -12,8 +12,7 @@ import { Input, Select, Textarea } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { SegmentedChoices } from '@/components/ui/tabs';
 import { useUrlDialog } from '@/components/ui/use-url-dialog';
-
-export const REPORT_DIALOG = 'report';
+import { REPORT_DIALOG } from '@/lib/dialogs';
 
 const COMMON_AREA = '';
 const MAX_SEGMENTED_UNITS = 2;

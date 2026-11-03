@@ -1,6 +1,7 @@
 import 'server-only';
 import { announcementEmail } from '@/lib/emails';
 import { workspacePath } from '@/lib/paths';
+import { absoluteUrl } from '@/lib/app-url';
 import { sendEmail } from '@/server/email';
 import { listAnnouncementRecipients } from '@/server/services/announcement';
 
@@ -13,7 +14,7 @@ export async function emailAnnouncement(
   author: Author,
   announcement: Announcement,
 ) {
-  const link = `${process.env.BETTER_AUTH_URL ?? ''}${workspacePath(workspace.id, 'announcements')}`;
+  const link = absoluteUrl(workspacePath(workspace.id, 'announcements'));
   const recipients = await listAnnouncementRecipients(workspace.id, author.id);
 
   for (const recipient of recipients) {

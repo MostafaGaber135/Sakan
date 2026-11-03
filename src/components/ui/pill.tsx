@@ -6,14 +6,14 @@ export type PillTone =
   'neutral' | 'success' | 'danger' | 'warning' | 'info' | 'accent' | 'outline' | 'solid';
 
 const TONE_CLASSES: Record<PillTone, string> = {
-  neutral: 'bg-surface-2 text-text-2',
-  success: 'bg-success-subtle text-success-text',
-  danger: 'bg-danger-subtle text-danger-text',
-  warning: 'bg-warning-subtle text-warning-text',
-  info: 'bg-info-subtle text-info-text',
-  accent: 'bg-accent-subtle text-accent-text',
+  neutral: 'border-transparent bg-surface-2 text-text-2',
+  success: 'border-transparent bg-success-subtle text-success-text',
+  danger: 'border-transparent bg-danger-subtle text-danger-text',
+  warning: 'border-transparent bg-warning-subtle text-warning-text',
+  info: 'border-transparent bg-info-subtle text-info-text',
+  accent: 'border-transparent bg-accent-subtle text-accent-text',
   outline: 'border-border-strong bg-transparent text-text-2',
-  solid: 'bg-text text-bg',
+  solid: 'border-transparent bg-text text-bg',
 };
 
 type PillProps = {
@@ -34,7 +34,7 @@ export function Pill({
   return (
     <span
       className={cx(
-        'inline-flex h-[22px] items-center gap-1.5 rounded-full border border-transparent px-2 text-xs font-medium whitespace-nowrap',
+        'inline-flex h-5.5 items-center gap-1.5 rounded-full border px-2 text-xs font-medium whitespace-nowrap',
         TONE_CLASSES[tone],
         className,
       )}

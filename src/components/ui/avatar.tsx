@@ -1,5 +1,6 @@
 import { Zap } from 'lucide-react';
 import { cx } from '@/lib/class-names';
+import { AvatarImage } from './avatar-image';
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type AvatarKind = 'user' | 'system' | 'deleted';
@@ -56,13 +57,20 @@ export function Avatar({ name, src, size = 'md', kind = 'user', className }: Ava
       />
     );
   }
-  if (src) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={name} className={cx(base, 'object-cover')} />;
-  }
-  return (
+  const initials = (
     <span className={cx(base, 'bg-surface-3 text-text-2')} role="img" aria-label={name}>
       {initialsOf(name)}
     </span>
   );
+  if (src) {
+    return (
+      <AvatarImage
+        src={src}
+        alt={name}
+        className={cx(base, 'object-cover text-[0px]')}
+        fallback={initials}
+      />
+    );
+  }
+  return initials;
 }

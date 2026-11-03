@@ -8,7 +8,9 @@ const CONTROL_BASE =
   'w-full rounded-sm border bg-surface text-lg text-text transition-[border-color,box-shadow] duration-100 placeholder:text-text-3 sm:text-base';
 
 const CONTROL_STATES =
-  'hover:border-text-3 focus:border-accent focus:shadow-[0_0_0_3px_var(--ring)] focus:outline-none disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-2 disabled:text-text-3 read-only:bg-surface-2';
+  'hover:border-text-3 focus:border-accent focus:shadow-[0_0_0_3px_var(--ring)] focus:outline-none disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-2 disabled:text-text-3';
+
+const READ_ONLY = 'read-only:bg-surface-2';
 
 function controlClasses(invalid?: boolean) {
   return cx(
@@ -22,14 +24,22 @@ function controlClasses(invalid?: boolean) {
 
 export function Input({ invalid, className, ...props }: ComponentProps<'input'> & Invalid) {
   return (
-    <input className={cx(controlClasses(invalid), 'h-11 px-3 sm:h-9', className)} {...props} />
+    <input
+      className={cx(controlClasses(invalid), READ_ONLY, 'h-11 px-3 sm:h-9', className)}
+      {...props}
+    />
   );
 }
 
 export function Textarea({ invalid, className, ...props }: ComponentProps<'textarea'> & Invalid) {
   return (
     <textarea
-      className={cx(controlClasses(invalid), 'block min-h-24 resize-y px-3 py-2', className)}
+      className={cx(
+        controlClasses(invalid),
+        READ_ONLY,
+        'block min-h-24 resize-y px-3 py-2',
+        className,
+      )}
       {...props}
     />
   );

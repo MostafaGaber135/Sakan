@@ -1,4 +1,5 @@
 import { firstParam, oneOf, type SearchParams } from '@/lib/search-params';
+import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
 
 export type BalanceStatus = 'owes' | 'paid' | 'credit';
 
@@ -35,7 +36,7 @@ export function parseBalanceQuery(params: SearchParams) {
     status: oneOf(firstParam(params, 'status'), BALANCE_FILTERS, 'all'),
     sort: oneOf(firstParam(params, 'sort'), BALANCE_SORTS, 'balance'),
     direction: oneOf(firstParam(params, 'dir'), DIRECTIONS, 'desc'),
-    showAll: firstParam(params, 'show') === 'all',
+    page: parsePage(firstParam(params, PAGE_PARAM)),
   };
 }
 
@@ -68,8 +69,10 @@ export function shapeBalances<Row extends BalanceRow>(
           : a.number.localeCompare(b.number, 'en', { numeric: true });
       return query.direction === 'asc' ? order : -order;
     });
+  const page = paginate(filtered, query.page, BALANCES_PAGE_SIZE);
   return {
-    visible: query.showAll ? filtered : filtered.slice(0, BALANCES_PAGE_SIZE),
+    visible: page.items,
     total: filtered.length,
+    page,
   };
 }

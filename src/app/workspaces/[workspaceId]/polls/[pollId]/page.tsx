@@ -106,9 +106,7 @@ export default async function PollPage({
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
           {poll.description && (
-            <p className="max-w-[720px] text-lg whitespace-pre-wrap text-text-2">
-              {poll.description}
-            </p>
+            <p className="max-w-180 text-lg whitespace-pre-wrap text-text-2">{poll.description}</p>
           )}
 
           {isOpen &&

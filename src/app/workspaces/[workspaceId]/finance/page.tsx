@@ -15,7 +15,8 @@ import { ButtonLink } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
 import { PageFeedbackAlert, PageFeedbackProvider } from '@/components/ui/page-feedback';
 import { PageHeader } from '@/components/ui/page-header';
-import { TableFooter } from '@/components/ui/table';
+import { Pagination } from '@/components/ui/pagination';
+import { PAGE_PARAM } from '@/lib/pagination';
 import { SegmentedControl } from '@/components/ui/tabs';
 import { MobileHeader } from '@/components/shell/mobile-header';
 import { BalancesList, BalancesTable } from '@/components/finance/balances-table';
@@ -58,7 +59,8 @@ export default async function FinancePage({
 
   const query = parseBalanceQuery(search);
   const counts = countByStatus(units);
-  const { visible, total } = shapeBalances(units, query);
+  const { visible, page } = shapeBalances(units, query);
+  const pageHref = (number: number) => link({ [PAGE_PARAM]: String(number) });
   const basePath = workspacePath(workspaceId, 'finance');
   const link = (changes: Record<string, string | null>) => withParams(basePath, search, changes);
   const nextRun = nextMonthlyRun(MONTHLY_CHARGES_SCHEDULE, now);
@@ -120,7 +122,10 @@ export default async function FinancePage({
             <SegmentedControl
               label="Filter by balance"
               items={STATUS_CHIPS.map((chip) => ({
-                href: link({ status: chip.value === 'all' ? null : chip.value, show: null }),
+                href: link({
+                  status: chip.value === 'all' ? null : chip.value,
+                  [PAGE_PARAM]: null,
+                }),
                 label: chip.label,
                 count: counts[chip.value],
                 active: query.status === chip.value,
@@ -138,29 +143,19 @@ export default async function FinancePage({
               }}
               recordHref={(unitId) => `${link({ unit: unitId })}#record-payment`}
               totals={totals}
-              footer={
-                <TableFooter>
-                  <span>
-                    Showing {visible.length} of {pluralize(total, 'unit')}
-                  </span>
-                  {visible.length < total && (
-                    <ButtonLink href={link({ show: 'all' })} size="sm" scroll={false}>
-                      Show all
-                    </ButtonLink>
-                  )}
-                </TableFooter>
-              }
+              footer={<Pagination page={page} hrefFor={pageHref} noun="units" />}
             />
           </div>
           <BalancesList
             rows={visible}
             statementHref={(unitId) => unitStatementPath(workspaceId, unitId)}
           />
-          {visible.length < total && (
-            <ButtonLink href={link({ show: 'all' })} block className="md:hidden">
-              Show all {pluralize(total, 'unit')}
-            </ButtonLink>
-          )}
+          <Pagination
+            page={page}
+            hrefFor={pageHref}
+            noun="units"
+            className="border-t-0 px-0 md:hidden"
+          />
         </section>
         {canRecordPayments && units.length > 0 && (
           <RecordPaymentCard
@@ -176,7 +171,7 @@ export default async function FinancePage({
           href="#record-payment"
           variant="primary"
           icon={Plus}
-          className="fixed end-4 bottom-20 z-20 shadow-2 md:hidden"
+          className="fixed inset-e-4 bottom-20 z-20 shadow-2 md:hidden"
         >
           Record payment
         </ButtonLink>

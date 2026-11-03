@@ -31,7 +31,7 @@ describe('parseMemberListQuery', () => {
       role: 'ALL',
       sort: 'name',
       direction: 'asc',
-      showAll: false,
+      page: 1,
     });
   });
 
@@ -42,9 +42,9 @@ describe('parseMemberListQuery', () => {
         role: 'STAFF',
         sort: 'joined',
         dir: 'desc',
-        show: 'all',
+        page: '2',
       }),
-    ).toEqual({ search: 'karim', role: 'STAFF', sort: 'joined', direction: 'desc', showAll: true });
+    ).toEqual({ search: 'karim', role: 'STAFF', sort: 'joined', direction: 'desc', page: 2 });
   });
 });
 
@@ -73,14 +73,16 @@ describe('shapeMemberList', () => {
     expect(shaped.visible[0].name).toBe('Ahmed Samir');
   });
 
-  it('shows one page unless "show all" is on', () => {
+  it('splits the list into pages', () => {
     const many = Array.from({ length: 12 }, (_, index) =>
       member(`Person ${index}`, 'RESIDENT', '2026-03-03'),
     );
 
     expect(shapeMemberList(many, query).visible).toHaveLength(MEMBERS_PAGE_SIZE);
     expect(shapeMemberList(many, query).total).toBe(12);
-    expect(shapeMemberList(many, { ...query, showAll: true }).visible).toHaveLength(12);
+    expect(shapeMemberList(many, { ...query, page: 2 }).visible).toHaveLength(
+      12 - MEMBERS_PAGE_SIZE,
+    );
   });
 });
 

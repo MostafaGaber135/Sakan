@@ -80,7 +80,7 @@ describe('parseMaintenanceListQuery', () => {
       priority: 'ALL',
       assignee: 'all',
       direction: 'desc',
-      showAll: false,
+      page: 1,
     });
   });
 
@@ -150,15 +150,13 @@ describe('shapeRequestList', () => {
     expect(titles(result.visible)[0]).toBe('Parking gate remote');
   });
 
-  it('shows one page unless all are asked for', () => {
+  it('splits the list into pages', () => {
     const many = Array.from({ length: REQUESTS_PAGE_SIZE + 3 }, (_, index) =>
       request({ title: `Request ${index}` }),
     );
 
     expect(shapeRequestList(many, query, ME).visible).toHaveLength(REQUESTS_PAGE_SIZE);
-    expect(shapeRequestList(many, { ...query, showAll: true }, ME).visible).toHaveLength(
-      REQUESTS_PAGE_SIZE + 3,
-    );
+    expect(shapeRequestList(many, { ...query, page: 2 }, ME).visible).toHaveLength(3);
     expect(shapeRequestList(many, query, ME).total).toBe(REQUESTS_PAGE_SIZE + 3);
   });
 });

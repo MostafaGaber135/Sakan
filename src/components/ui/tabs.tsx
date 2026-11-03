@@ -20,7 +20,7 @@ export function Tabs({ items, label }: { items: NavOption[]; label: string }) {
   return (
     <nav
       aria-label={label}
-      className="flex [scrollbar-width:none] gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)]"
+      className="flex scrollbar-none gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)]"
     >
       {items.map((item) => (
         <Link
@@ -131,7 +131,7 @@ export function FilterChips({ items, label }: { items: NavOption[]; label: strin
           href={item.href}
           aria-current={item.active ? 'page' : undefined}
           className={cx(
-            'inline-flex h-[30px] items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium whitespace-nowrap no-underline',
+            'inline-flex h-7.5 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium whitespace-nowrap no-underline',
             item.active
               ? 'border-text bg-text text-bg'
               : 'border-border-strong bg-surface text-text-2 hover:bg-surface-2',

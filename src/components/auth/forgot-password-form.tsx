@@ -10,6 +10,8 @@ import { requestPasswordResetAction } from '@/server/actions/password';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useFormValidation } from '@/components/ui/use-form-validation';
+import { requestPasswordResetSchema } from '@/lib/validators/auth';
 import { AuthHeading } from './auth-frame';
 
 const INITIAL_STATE: FormState = {};
@@ -39,6 +41,7 @@ export function ForgotPasswordForm() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const { secondsLeft, restart } = useCountdown();
+  const { formProps, errorFor } = useFormValidation(requestPasswordResetSchema);
   const [state, formAction, pending] = useActionState(
     async (previous: FormState, formData: FormData) => {
       const result = await requestPasswordResetAction(previous, formData);
@@ -52,7 +55,7 @@ export function ForgotPasswordForm() {
   );
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-6">
+    <form ref={formRef} action={formAction} {...formProps} className="flex flex-col gap-6">
       {sent ? (
         <>
           <input type="hidden" name="email" value={email} />
@@ -89,7 +92,7 @@ export function ForgotPasswordForm() {
             title="Reset your password"
             description="Enter your email and we'll send you a link to set a new one."
           />
-          <Field label="Email" error={state.fieldErrors?.email?.[0] ?? state.error}>
+          <Field label="Email" error={errorFor('email', state.fieldErrors) ?? state.error}>
             <Input
               name="email"
               type="email"

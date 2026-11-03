@@ -3,6 +3,7 @@ import { prisma } from '@/server/db';
 import { isUniqueConstraintError } from '@/server/db-errors';
 import { formatPiasters, periodOf } from '@/lib/money';
 import { unitStatementPath } from '@/lib/paths';
+import { appUrl } from '@/lib/app-url';
 import { paymentReminderEmail } from '@/lib/emails';
 import { listUnitBalances } from '@/server/services/ledger';
 import { sendEmail } from '@/server/email';
@@ -72,12 +73,12 @@ async function remindWorkspace(
 
 export async function runPaymentReminders(now = new Date()) {
   const period = periodOf(now);
-  const appUrl = process.env.BETTER_AUTH_URL ?? '';
+  const baseUrl = appUrl();
   const workspaces = await prisma.workspace.findMany({ select: { id: true, name: true } });
 
   const tally: ReminderTally = { emailed: 0, alreadyReminded: 0 };
   for (const workspace of workspaces) {
-    await remindWorkspace(workspace, period, appUrl, tally);
+    await remindWorkspace(workspace, period, baseUrl, tally);
   }
 
   return { period, ...tally };

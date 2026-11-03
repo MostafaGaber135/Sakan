@@ -11,8 +11,7 @@ import { Field, FieldError } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { useUrlDialog } from '@/components/ui/use-url-dialog';
-
-export const NEW_POLL_DIALOG = 'new-poll';
+import { NEW_POLL_DIALOG } from '@/lib/dialogs';
 
 const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 10;

@@ -24,7 +24,8 @@ import { MobileHeader } from '@/components/shell/mobile-header';
 import { CategoryCard } from '@/components/expenses/category-card';
 import { ExpensesTable } from '@/components/expenses/expenses-table';
 import { MonthSwitcher } from '@/components/expenses/month-switcher';
-import { RecordExpenseForm } from '@/components/expenses/record-expense-form';
+import { RecordExpenseDialog } from '@/components/expenses/record-expense-dialog';
+import { DIALOG_PARAM, RECORD_EXPENSE_DIALOG } from '@/lib/dialogs';
 
 export default async function ExpensesPage({
   params,
@@ -52,7 +53,7 @@ export default async function ExpensesPage({
   const month = formatPeriodMonth(period);
   const basePath = workspacePath(workspaceId, 'expenses');
   const link = (changes: Record<string, string | null>) => withParams(basePath, search, changes);
-  const recordHref = `${basePath}#record`;
+  const recordHref = link({ [DIALOG_PARAM]: RECORD_EXPENSE_DIALOG });
 
   return (
     <>
@@ -79,7 +80,7 @@ export default async function ExpensesPage({
             <>
               <MonthSwitcher period={period} current={currentPeriod} />
               {canManage && (
-                <ButtonLink href={recordHref} variant="primary" icon={Plus}>
+                <ButtonLink href={recordHref} variant="primary" icon={Plus} scroll={false}>
                   Record expense
                 </ButtonLink>
               )}
@@ -125,7 +126,7 @@ export default async function ExpensesPage({
               body="Record a bill to see it here and in each unit's statement."
               action={
                 canManage && (
-                  <ButtonLink href={recordHref} size="sm" icon={Plus}>
+                  <ButtonLink href={recordHref} size="sm" icon={Plus} scroll={false}>
                     Record expense
                   </ButtonLink>
                 )
@@ -148,7 +149,7 @@ export default async function ExpensesPage({
       </div>
 
       {canManage && (
-        <RecordExpenseForm workspaceId={workspaceId} units={splitUnits} today={cairoToday()} />
+        <RecordExpenseDialog workspaceId={workspaceId} units={splitUnits} today={cairoToday()} />
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { DIALOG_PARAM, RECORD_EXPENSE_DIALOG } from '@/lib/dialogs';
 export const HOME_PATH = '/';
 export const SIGN_IN_PATH = '/sign-in';
 export const PROFILE_PATH = '/profile';
@@ -44,3 +45,7 @@ export function attachmentPath(workspaceId: string, attachmentId: string) {
 }
 
 export const PROFILE_FROM_PARAM = 'from';
+
+export function recordExpensePath(workspaceId: string) {
+  return `${workspacePath(workspaceId, 'expenses')}?${DIALOG_PARAM}=${RECORD_EXPENSE_DIALOG}`;
+}

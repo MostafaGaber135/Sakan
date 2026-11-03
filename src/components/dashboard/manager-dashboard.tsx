@@ -4,7 +4,7 @@ import type { loadManagerDashboard } from '@/server/dashboard';
 import { can } from '@/lib/permissions';
 import { formatCairoDayMonth, formatCairoTime, formatPeriodMonth } from '@/lib/format';
 import { formatEGP } from '@/lib/money';
-import { unitStatementPath, workspacePath } from '@/lib/paths';
+import { recordExpensePath, unitStatementPath, workspacePath } from '@/lib/paths';
 import { nextMonthlyRun, PAYMENT_REMINDERS_SCHEDULE } from '@/lib/schedule';
 import { ButtonLink } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
@@ -76,11 +76,7 @@ export function ManagerDashboard({ workspaceId, role, data, now }: ManagerDashbo
   return (
     <>
       <div className="flex flex-wrap gap-2 md:hidden">
-        <ButtonLink
-          href={`${workspacePath(workspaceId, 'expenses')}#record`}
-          icon={Receipt}
-          className="flex-1"
-        >
+        <ButtonLink href={recordExpensePath(workspaceId)} icon={Receipt} className="flex-1">
           Record expense
         </ButtonLink>
         <ButtonLink
@@ -148,7 +144,7 @@ export function ManagerDashboard({ workspaceId, role, data, now }: ManagerDashbo
 export function ManagerActions({ workspaceId }: { workspaceId: string }) {
   return (
     <>
-      <ButtonLink href={`${workspacePath(workspaceId, 'expenses')}#record`} icon={Receipt}>
+      <ButtonLink href={recordExpensePath(workspaceId)} icon={Receipt}>
         Record expense
       </ButtonLink>
       <ButtonLink

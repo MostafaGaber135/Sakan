@@ -60,7 +60,8 @@ describe('parseThemePreference', () => {
   it('accepts known themes and falls back to system', () => {
     expect(parseThemePreference('dark')).toBe('dark');
     expect(parseThemePreference('light')).toBe('light');
-    expect(parseThemePreference('neon')).toBe('system');
-    expect(parseThemePreference(undefined)).toBe('system');
+    expect(parseThemePreference('neon')).toBe('light');
+    expect(parseThemePreference(undefined)).toBe('light');
+    expect(parseThemePreference('system')).toBe('system');
   });
 });

@@ -33,20 +33,20 @@ export function Menu({ trigger, align = 'start', className, children }: MenuProp
         'aria-haspopup': 'menu',
         onClick: () => setOpen((value) => !value),
       })}
-      {open && (
-        <div
-          id={menuId}
-          role="menu"
-          onClick={() => setOpen(false)}
-          className={cx(
-            'absolute top-[calc(100%+6px)] z-30 flex min-w-[220px] flex-col rounded-md border border-border bg-surface p-1 shadow-2',
-            align === 'end' ? 'end-0' : 'start-0',
-            className,
-          )}
-        >
-          {children}
-        </div>
-      )}
+      <div
+        id={menuId}
+        role="menu"
+        hidden={!open}
+        onClick={() => setOpen(false)}
+        className={cx(
+          'absolute top-[calc(100%+6px)] z-30 min-w-55 flex-col rounded-md border border-border bg-surface p-1 shadow-2',
+          open ? 'flex' : 'hidden',
+          align === 'end' ? 'inset-e-0' : 'inset-s-0',
+          className,
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 }

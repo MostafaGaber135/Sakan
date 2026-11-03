@@ -10,18 +10,19 @@ import { ROLE_LABELS } from '@/lib/navigation';
 import { countByRole, parseMemberListQuery, shapeMemberList } from '@/lib/members';
 import { workspacePath } from '@/lib/paths';
 import { firstParam, nextSort, withParams } from '@/lib/search-params';
-import { peopleHave, pluralize, shortPlaceName } from '@/lib/text';
+import { peopleHave, shortPlaceName } from '@/lib/text';
 import { ButtonLink } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { FilterChips, Tabs } from '@/components/ui/tabs';
-import { TableFooter } from '@/components/ui/table';
+import { Pagination } from '@/components/ui/pagination';
+import { PAGE_PARAM } from '@/lib/pagination';
 import { MobileHeader } from '@/components/shell/mobile-header';
-import { DIALOG_PARAM } from '@/components/ui/use-url-dialog';
 import { InvitationsTable } from '@/components/members/invitations-table';
-import { INVITE_DIALOG, InviteMemberDialog } from '@/components/members/invite-member-dialog';
+import { InviteMemberDialog } from '@/components/members/invite-member-dialog';
 import { MembersAlert, MembersFeedbackProvider } from '@/components/members/members-feedback';
 import { MembersList, MembersTable, type MemberRow } from '@/components/members/members-table';
+import { DIALOG_PARAM, INVITE_DIALOG } from '@/lib/dialogs';
 
 const ROLE_CHIPS = ['ALL', 'ADMIN', 'TREASURER', 'STAFF', 'RESIDENT'] as const;
 
@@ -69,7 +70,8 @@ export default async function MembersPage({
 
   const query = parseMemberListQuery(search);
   const roleCounts = countByRole(rows);
-  const { visible, total } = shapeMemberList(rows, query);
+  const { visible, page } = shapeMemberList(rows, query);
+  const pageHref = (number: number) => link({ [PAGE_PARAM]: String(number) });
   const basePath = workspacePath(workspaceId, 'members');
   const now = new Date();
   const link = (changes: Record<string, string | null>) => withParams(basePath, search, changes);
@@ -145,7 +147,7 @@ export default async function MembersPage({
             <FilterChips
               label="Filter by role"
               items={ROLE_CHIPS.map((role) => ({
-                href: link({ role: role === 'ALL' ? null : role, show: null }),
+                href: link({ role: role === 'ALL' ? null : role, [PAGE_PARAM]: null }),
                 label: role === 'ALL' ? 'All' : ROLE_LABELS[role],
                 count: roleCounts[role],
                 active: query.role === role,
@@ -167,21 +169,16 @@ export default async function MembersPage({
                 `${workspacePath(workspaceId, 'maintenance')}?assignee=${userId}`
               }
               activityHref={(userId) => `${workspacePath(workspaceId, 'audit')}?actor=${userId}`}
-              footer={
-                <TableFooter>
-                  <span>
-                    Showing {visible.length} of {pluralize(total, 'member')}
-                  </span>
-                  {visible.length < total && (
-                    <ButtonLink href={link({ show: 'all' })} size="sm">
-                      Show all
-                    </ButtonLink>
-                  )}
-                </TableFooter>
-              }
+              footer={<Pagination page={page} hrefFor={pageHref} noun="members" />}
             />
           </div>
           <MembersList rows={visible} />
+          <Pagination
+            page={page}
+            hrefFor={pageHref}
+            noun="members"
+            className="border-t-0 px-0 md:hidden"
+          />
           {canInvite && invitations.length > 0 && (
             <section className="hidden flex-col gap-3 md:flex">
               <h2 className="text-h2">Pending invitations</h2>

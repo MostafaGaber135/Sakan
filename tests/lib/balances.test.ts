@@ -18,7 +18,7 @@ describe('balances', () => {
   it('defaults to every unit, largest balance first', () => {
     const query = parseBalanceQuery({});
 
-    expect(query).toEqual({ status: 'all', sort: 'balance', direction: 'desc', showAll: false });
+    expect(query).toEqual({ status: 'all', sort: 'balance', direction: 'desc', page: 1 });
     expect(shapeBalances(ROWS, query).visible.map((row) => row.number)).toEqual([
       'A-101',
       'B-202',
@@ -42,13 +42,15 @@ describe('balances', () => {
     });
   });
 
-  it('shows one page unless "show all" is on', () => {
+  it('splits the list into pages', () => {
     const many = Array.from({ length: 12 }, (_, index) => ({
       number: `U-${index}`,
       balance: index,
     }));
 
     expect(shapeBalances(many, parseBalanceQuery({})).visible).toHaveLength(BALANCES_PAGE_SIZE);
-    expect(shapeBalances(many, parseBalanceQuery({ show: 'all' })).visible).toHaveLength(12);
+    expect(shapeBalances(many, parseBalanceQuery({ page: '2' })).visible).toHaveLength(
+      12 - BALANCES_PAGE_SIZE,
+    );
   });
 });

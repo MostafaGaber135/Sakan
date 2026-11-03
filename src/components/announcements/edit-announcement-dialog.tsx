@@ -11,9 +11,7 @@ import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
 import { useUrlDialog } from '@/components/ui/use-url-dialog';
-
-export const EDIT_ANNOUNCEMENT_DIALOG = 'edit-announcement';
-export const ANNOUNCEMENT_PARAM = 'announcement';
+import { ANNOUNCEMENT_PARAM, EDIT_ANNOUNCEMENT_DIALOG } from '@/lib/dialogs';
 
 const LINKED_PARAMS = [ANNOUNCEMENT_PARAM];
 const INITIAL_STATE: FormState = {};

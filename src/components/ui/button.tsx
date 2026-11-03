@@ -16,10 +16,10 @@ type ButtonLook = {
 };
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-on-accent hover:bg-accent-hover',
+  primary: 'border-transparent bg-accent text-on-accent hover:bg-accent-hover',
   secondary: 'border-border-strong bg-surface text-text shadow-1 hover:bg-surface-2',
-  ghost: 'text-text-2 hover:bg-surface-2 hover:text-text',
-  destructive: 'bg-danger text-on-danger hover:bg-danger-hover',
+  ghost: 'border-transparent text-text-2 hover:bg-surface-2 hover:text-text',
+  destructive: 'border-transparent bg-danger text-on-danger hover:bg-danger-hover',
   'destructive-soft':
     'border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-surface text-danger-text hover:bg-danger-subtle',
 };
@@ -47,7 +47,7 @@ export function buttonClasses({
   block = false,
 }: ButtonLook) {
   return cx(
-    'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm border border-transparent font-medium whitespace-nowrap no-underline transition-[background-color,border-color,color,box-shadow] duration-100',
+    'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm border font-medium whitespace-nowrap no-underline transition-[background-color,border-color,color,box-shadow] duration-100',
     '[&:disabled:not([aria-busy])]:cursor-not-allowed [&:disabled:not([aria-busy])]:opacity-45 disabled:shadow-none aria-busy:cursor-progress',
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],

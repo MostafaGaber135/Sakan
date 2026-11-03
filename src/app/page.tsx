@@ -6,7 +6,10 @@ import { loadWorkspacesHome, type WorkspaceMoney } from '@/server/home';
 import { formatCairoDateTime } from '@/lib/format';
 import { balanceWord } from '@/lib/balances';
 import { ROLE_LABELS } from '@/lib/navigation';
-import { PROFILE_PATH, workspacePath } from '@/lib/paths';
+import { HOME_PATH, PROFILE_PATH, workspacePath } from '@/lib/paths';
+import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
+import { firstParam, withParams } from '@/lib/search-params';
+import { Pagination } from '@/components/ui/pagination';
 import { pluralize } from '@/lib/text';
 import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
@@ -15,17 +18,16 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Money } from '@/components/ui/money';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pill } from '@/components/ui/pill';
-import { DIALOG_PARAM } from '@/components/ui/use-url-dialog';
 import { WorkspaceMark } from '@/components/shell/brand';
 import { MobileHeader } from '@/components/shell/mobile-header';
 import { Topbar } from '@/components/shell/topbar';
-import {
-  CREATE_WORKSPACE_DIALOG,
-  CreateWorkspaceDialog,
-} from '@/components/workspaces/create-workspace-dialog';
+import { CreateWorkspaceDialog } from '@/components/workspaces/create-workspace-dialog';
 import { InvitationBanner } from '@/components/workspaces/invitation-banner';
+import { CREATE_WORKSPACE_DIALOG, DIALOG_PARAM } from '@/lib/dialogs';
 
 type HomeData = Awaited<ReturnType<typeof loadWorkspacesHome>>;
+const WORKSPACES_PAGE_SIZE = 5;
+
 type WorkspaceRow = HomeData['workspaces'][number];
 
 const CREATE_HREF = `/?${DIALOG_PARAM}=${CREATE_WORKSPACE_DIALOG}`;
@@ -69,7 +71,7 @@ function WorkspaceItem({ row }: { row: WorkspaceRow }) {
     <li className="border-b border-border last:border-b-0">
       <Link
         href={workspacePath(row.id)}
-        className="flex items-center gap-4 px-5 py-[18px] text-text no-underline hover:bg-surface-2"
+        className="flex items-center gap-4 px-5 py-4.5 text-text no-underline hover:bg-surface-2"
       >
         <WorkspaceMark name={row.name} large />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -91,7 +93,8 @@ function WorkspaceItem({ row }: { row: WorkspaceRow }) {
   );
 }
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: PageProps<'/'>) {
+  const search = await searchParams;
   const user = await requireUser();
   const [shell, data] = await Promise.all([loadUserShell(), loadWorkspacesHome(user)]);
   const createButton = (
@@ -100,6 +103,12 @@ export default async function HomePage() {
     </ButtonLink>
   );
   const empty = data.workspaces.length === 0 && data.invitations.length === 0;
+  const workspacePage = paginate(
+    data.workspaces,
+    parsePage(firstParam(search, PAGE_PARAM)),
+    WORKSPACES_PAGE_SIZE,
+  );
+  const pageHref = (page: number) => withParams(HOME_PATH, search, { [PAGE_PARAM]: String(page) });
 
   return (
     <div className="min-h-dvh bg-bg">
@@ -137,10 +146,11 @@ export default async function HomePage() {
                       meta={`As ${ROLE_LABELS[invitation.role].toLowerCase()} · expires ${formatCairoDateTime(invitation.expiresAt)}`}
                     />
                   ))}
-                  {data.workspaces.map((row) => (
+                  {workspacePage.items.map((row) => (
                     <WorkspaceItem key={row.id} row={row} />
                   ))}
                 </ul>
+                <Pagination page={workspacePage} hrefFor={pageHref} noun="workspaces" />
               </Card>
               <ButtonLink href={CREATE_HREF} icon={Plus} block scroll={false} className="md:hidden">
                 Create workspace

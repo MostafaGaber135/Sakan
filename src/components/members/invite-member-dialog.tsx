@@ -15,8 +15,9 @@ import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
 import { useUrlDialog } from '@/components/ui/use-url-dialog';
-
-export const INVITE_DIALOG = 'invite';
+import { INVITE_DIALOG } from '@/lib/dialogs';
+import { useFormValidation } from '@/components/ui/use-form-validation';
+import { createInvitationSchema } from '@/lib/validators/invitation';
 
 const ROLE_HELP: Record<MemberRole, string> = {
   ADMIN: 'Admins manage everything, including members and the activity log.',
@@ -32,6 +33,7 @@ export function InviteMemberDialog({ workspaceId }: { workspaceId: string }) {
   const [role, setRole] = useState<MemberRole>('RESIDENT');
   const showToast = useToast();
   const formRef = useRef<HTMLFormElement>(null);
+  const { formProps, errorFor } = useFormValidation(createInvitationSchema);
   const [state, formAction, pending] = useActionState(
     createInvitationAction.bind(null, workspaceId),
     INITIAL_STATE,
@@ -50,8 +52,8 @@ export function InviteMemberDialog({ workspaceId }: { workspaceId: string }) {
       title="Invite member"
       description={`They'll get an email with a link that expires in ${pluralize(INVITATION_TTL_DAYS, 'day')}.`}
     >
-      <form ref={formRef} action={formAction} className="flex flex-col gap-4">
-        <Field label="Email" error={state.fieldErrors?.email?.[0]}>
+      <form ref={formRef} action={formAction} {...formProps} className="flex flex-col gap-4">
+        <Field label="Email" error={errorFor('email', state.fieldErrors)}>
           <Input
             name="email"
             type="email"

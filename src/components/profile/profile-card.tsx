@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from 'reac
 import { Upload } from 'lucide-react';
 import type { FormState } from '@/lib/form-state';
 import { MAX_IMAGE_BYTES, MAX_IMAGE_MEGABYTES } from '@/lib/files';
+import { cropToSquare } from '@/lib/square-image';
 import { removeAvatarAction, updateNameAction, uploadAvatarAction } from '@/server/actions/profile';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,8 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useFormValidation } from '@/components/ui/use-form-validation';
+import { nameSchema } from '@/lib/validators/profile';
 
 const INITIAL_STATE: FormState = {};
 const NAME_FORM_ID = 'profile-name-form';
@@ -30,11 +33,15 @@ function PhotoControls({ name, photoUrl }: { name: string; photoUrl: string | nu
     }
   }, [state, showToast]);
 
-  function upload(file: File | undefined) {
-    if (!file) {
+  async function upload(file: File | undefined) {
+    if (!file || !inputRef.current) {
       return;
     }
-    if (file.size > MAX_IMAGE_BYTES) {
+    const square = await cropToSquare(file).catch(() => file);
+    const files = new DataTransfer();
+    files.items.add(square);
+    inputRef.current.files = files.files;
+    if (square.size > MAX_IMAGE_BYTES) {
       showToast({
         tone: 'danger',
         title: 'Photo not changed',
@@ -103,6 +110,7 @@ export function ProfileCard({ name, photoUrl }: { name: string; photoUrl: string
   const showToast = useToast();
   const [draft, setDraft] = useState(name);
   const [state, formAction, pending] = useActionState(updateNameAction, INITIAL_STATE);
+  const { formProps, errorFor } = useFormValidation(nameSchema);
 
   useActionSuccess(state, () => showToast({ tone: 'success', title: 'Name saved' }));
 
@@ -111,11 +119,11 @@ export function ProfileCard({ name, photoUrl }: { name: string; photoUrl: string
       <CardHeader title={<span id="profile-heading">Profile</span>} />
       <div className="flex flex-col gap-6 p-5">
         <PhotoControls name={name} photoUrl={photoUrl} />
-        <form id={NAME_FORM_ID} action={formAction} className="max-w-105">
+        <form id={NAME_FORM_ID} action={formAction} {...formProps} className="max-w-105">
           <Field
             label="Full name"
             helper="Shown on payments, comments and the activity log."
-            error={state.fieldErrors?.name?.[0]}
+            error={errorFor('name', state.fieldErrors)}
           >
             <Input
               name="name"

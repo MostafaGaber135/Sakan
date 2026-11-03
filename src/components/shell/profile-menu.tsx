@@ -1,19 +1,20 @@
 'use client';
 
 import { useTransition } from 'react';
-import { LogOut, Moon, User } from 'lucide-react';
+import { Check, LogOut, Monitor, Moon, Sun, User, type LucideIcon } from 'lucide-react';
 import { PROFILE_PATH } from '@/lib/paths';
 import { THEME_LABELS, THEME_PREFERENCES, type ThemePreference } from '@/lib/theme';
 import { signOutAction } from '@/server/actions/auth';
 import { setThemeAction } from '@/server/actions/theme';
 import { Avatar } from '@/components/ui/avatar';
-import { Menu, MenuButton, MenuLink, MenuSeparator } from '@/components/ui/menu';
+import { Menu, MenuButton, MenuLabel, MenuLink, MenuSeparator } from '@/components/ui/menu';
 import type { ShellUser } from './types';
 
-function nextTheme(theme: ThemePreference) {
-  const index = THEME_PREFERENCES.indexOf(theme);
-  return THEME_PREFERENCES[(index + 1) % THEME_PREFERENCES.length];
-}
+const THEME_ICONS: Record<ThemePreference, LucideIcon> = {
+  light: Sun,
+  dark: Moon,
+  system: Monitor,
+};
 
 export function ProfileMenu({
   user,
@@ -45,13 +46,22 @@ export function ProfileMenu({
       <MenuLink href={profileHref} icon={User}>
         Profile and security
       </MenuLink>
-      <MenuButton
-        icon={Moon}
-        onClick={() => startTransition(() => setThemeAction(nextTheme(user.theme)))}
-      >
-        <span className="flex-1">Theme</span>
-        <span className="text-xs text-text-3">{THEME_LABELS[user.theme]}</span>
-      </MenuButton>
+      <MenuSeparator />
+      <MenuLabel>Theme</MenuLabel>
+      {THEME_PREFERENCES.map((theme) => (
+        <MenuButton
+          key={theme}
+          icon={THEME_ICONS[theme]}
+          aria-checked={user.theme === theme}
+          role="menuitemradio"
+          onClick={() => startTransition(() => setThemeAction(theme))}
+        >
+          <span className="flex-1">{THEME_LABELS[theme]}</span>
+          {user.theme === theme && (
+            <Check size={16} strokeWidth={1.75} aria-hidden className="text-accent" />
+          )}
+        </MenuButton>
+      ))}
       <MenuSeparator />
       <form action={signOutAction}>
         <MenuButton type="submit" icon={LogOut} flip>

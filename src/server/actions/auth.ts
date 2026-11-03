@@ -47,7 +47,7 @@ export async function signUpAction(
 
   try {
     await auth.api.signUpEmail({
-      body: input.value,
+      body: { name: input.value.name, email: input.value.email, password: input.value.password },
       headers: await headers(),
     });
   } catch (error) {

@@ -7,15 +7,16 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { useUrlDialog } from '@/components/ui/use-url-dialog';
-
-export const CREATE_WORKSPACE_DIALOG = 'create-workspace';
+import { CREATE_WORKSPACE_DIALOG } from '@/lib/dialogs';
+import { useFormValidation } from '@/components/ui/use-form-validation';
+import { createWorkspaceSchema } from '@/lib/validators/workspace';
 
 const INITIAL_STATE: WorkspaceFormState = {};
 
 export function CreateWorkspaceDialog() {
   const { open, close } = useUrlDialog(CREATE_WORKSPACE_DIALOG);
   const [state, formAction, pending] = useActionState(createWorkspaceAction, INITIAL_STATE);
-  const errors = state.fieldErrors ?? {};
+  const { formProps, errorFor } = useFormValidation(createWorkspaceSchema);
 
   return (
     <Modal
@@ -24,11 +25,11 @@ export function CreateWorkspaceDialog() {
       title="Create workspace"
       description="You'll be its first admin. Add buildings and units next."
     >
-      <form action={formAction} className="flex flex-col gap-4">
+      <form action={formAction} {...formProps} className="flex flex-col gap-4">
         <Field
           label="Name"
           helper="Residents see this name in emails and on every screen."
-          error={errors.name?.[0]}
+          error={errorFor('name', state.fieldErrors)}
         >
           <Input
             name="name"
@@ -37,7 +38,7 @@ export function CreateWorkspaceDialog() {
             required
           />
         </Field>
-        <Field label="Address" optional error={errors.address?.[0]}>
+        <Field label="Address" optional error={errorFor('address', state.fieldErrors)}>
           <Input
             name="address"
             defaultValue={state.values?.address}

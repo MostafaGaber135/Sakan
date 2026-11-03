@@ -8,26 +8,28 @@ import { getAvatarUrl } from '@/server/services/profile';
 import { can } from '@/lib/permissions';
 import { cairoToday } from '@/lib/dates';
 import { unitStatementPath, workspacePath } from '@/lib/paths';
-import { nextSort, withParams } from '@/lib/search-params';
+import { firstParam, nextSort, withParams } from '@/lib/search-params';
+import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
+import { Pagination } from '@/components/ui/pagination';
 import { parseUnitListQuery, sortUnits, unitTotals } from '@/lib/units';
 import { pluralize } from '@/lib/text';
+import { cx } from '@/lib/class-names';
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedControl, Tabs } from '@/components/ui/tabs';
-import { DIALOG_PARAM } from '@/components/ui/use-url-dialog';
 import { MobileHeader } from '@/components/shell/mobile-header';
-import { INVITE_DIALOG } from '@/components/members/invite-member-dialog';
+import { AddBuildingDialog, UnitDialog } from '@/components/units/unit-dialogs';
+import { UnitPanel, type UnitPanelData } from '@/components/units/unit-panel';
+import { UnitsList, UnitsTable } from '@/components/units/units-table';
 import {
   ADD_BUILDING_DIALOG,
   ADD_UNIT_DIALOG,
-  AddBuildingDialog,
+  DIALOG_PARAM,
   EDIT_UNIT_DIALOG,
-  UnitDialog,
-} from '@/components/units/unit-dialogs';
-import { UnitPanel, type UnitPanelData } from '@/components/units/unit-panel';
-import { UnitsList, UnitsTable } from '@/components/units/units-table';
+  INVITE_DIALOG,
+} from '@/lib/dialogs';
 
 type UnitDetails = Awaited<ReturnType<typeof listUnitBalanceDetails>>[number];
 
@@ -85,7 +87,10 @@ export default async function UnitsPage({
   const inBuilding = query.buildingId
     ? units.filter((unit) => unit.building.id === query.buildingId)
     : units;
-  const rows = sortUnits(inBuilding, query.sort, query.direction);
+  const sorted = sortUnits(inBuilding, query.sort, query.direction);
+  const unitPage = paginate(sorted, parsePage(firstParam(search, PAGE_PARAM)));
+  const rows = unitPage.items;
+  const pageHref = (number: number) => link({ [PAGE_PARAM]: String(number) });
   const selected = units.find((unit) => unit.id === query.selectedUnitId);
   const panel = await loadPanel(workspaceId, selected, showBalances);
   const allTotals = unitTotals(units);
@@ -93,13 +98,13 @@ export default async function UnitsPage({
 
   const buildingTabs = [
     {
-      href: link({ building: null }),
+      href: link({ building: null, [PAGE_PARAM]: null }),
       label: 'All buildings',
       count: units.length,
       active: !query.buildingId,
     },
     ...buildings.map((building) => ({
-      href: link({ building: building.id }),
+      href: link({ building: building.id, [PAGE_PARAM]: null }),
       label: building.name,
       count: units.filter((unit) => unit.building.id === building.id).length,
       active: query.buildingId === building.id,
@@ -208,7 +213,9 @@ export default async function UnitsPage({
               <SegmentedControl label="Buildings" items={buildingTabs} />
             </div>
           </div>
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div
+            className={cx('grid items-start gap-6', panel && 'lg:grid-cols-[minmax(0,1fr)_360px]')}
+          >
             <div className={selected ? 'hidden md:block' : undefined}>
               <div className="hidden md:block">
                 <UnitsTable
@@ -221,9 +228,15 @@ export default async function UnitsPage({
                     const next = nextSort(column, { sort: query.sort, direction: query.direction });
                     return link({ sort: next.sort, dir: next.direction });
                   }}
-                  totals={unitTotals(rows)}
+                  totals={unitTotals(sorted)}
                 />
               </div>
+              <Pagination
+                page={unitPage}
+                hrefFor={pageHref}
+                noun="units"
+                className="border-t-0 px-0"
+              />
               <UnitsList rows={rows} showBalances={showBalances} unitHref={unitHref} />
             </div>
             {panel && (

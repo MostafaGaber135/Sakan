@@ -9,8 +9,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
 import { useHrefWith } from '@/components/ui/use-href-with';
-import { DIALOG_PARAM } from '@/components/ui/use-url-dialog';
-import { ANNOUNCEMENT_PARAM, EDIT_ANNOUNCEMENT_DIALOG } from './edit-announcement-dialog';
+import { ANNOUNCEMENT_PARAM, DIALOG_PARAM, EDIT_ANNOUNCEMENT_DIALOG } from '@/lib/dialogs';
 
 type AnnouncementActionsProps = {
   workspaceId: string;

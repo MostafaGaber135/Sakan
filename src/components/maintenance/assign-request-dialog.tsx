@@ -11,9 +11,7 @@ import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
 import { useUrlDialog } from '@/components/ui/use-url-dialog';
-
-export const ASSIGN_DIALOG = 'assign';
-export const ASSIGN_REQUEST_PARAM = 'request';
+import { ASSIGN_DIALOG, ASSIGN_REQUEST_PARAM } from '@/lib/dialogs';
 
 const INITIAL_STATE: FormState = {};
 const LINKED_PARAMS = [ASSIGN_REQUEST_PARAM];

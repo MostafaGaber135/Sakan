@@ -29,7 +29,6 @@ import { ROLE_LABELS } from '@/lib/navigation';
 import { attachmentPath, maintenanceRequestPath, workspacePath } from '@/lib/paths';
 import { firstParam } from '@/lib/search-params';
 import { pluralize } from '@/lib/text';
-import { DIALOG_PARAM } from '@/components/ui/use-url-dialog';
 import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
@@ -40,10 +39,10 @@ import { MobileHeader } from '@/components/shell/mobile-header';
 import { AssignForm } from '@/components/maintenance/assign-form';
 import { CommentForm } from '@/components/maintenance/comment-form';
 import { PhotoUploadButton } from '@/components/maintenance/photo-upload-button';
-import { REPORT_DIALOG } from '@/components/maintenance/report-problem-dialog';
 import { RequestComments, type CommentView } from '@/components/maintenance/request-comments';
 import { PriorityPill, StagePill } from '@/components/maintenance/request-pills';
 import { StatusActions } from '@/components/maintenance/status-actions';
+import { DIALOG_PARAM, REPORT_DIALOG } from '@/lib/dialogs';
 
 type Request = NonNullable<Awaited<ReturnType<typeof getMaintenanceRequest>>>;
 
@@ -217,7 +216,7 @@ export default async function RequestPage({
                     <img
                       src={attachmentPath(workspaceId, photo.id)}
                       alt={`Photo by ${photo.uploadedBy.name}`}
-                      className="aspect-[4/3] w-full object-cover"
+                      className="aspect-4/3 w-full object-cover"
                     />
                   </a>
                   <figcaption className="text-xs text-text-3">

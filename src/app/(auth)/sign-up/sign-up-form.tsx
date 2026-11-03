@@ -3,10 +3,13 @@
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { NEXT_PARAM } from '@/lib/auth-ui';
+import { signUpSchema } from '@/lib/validators/auth';
 import { signUpAction, type AuthFormState } from '@/server/actions/auth';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
+import { useFormValidation } from '@/components/ui/use-form-validation';
 import { StrengthMeter } from '@/components/auth/strength-meter';
 
 const INITIAL_STATE: AuthFormState = {};
@@ -14,15 +17,16 @@ const EMAIL_TAKEN = 'An account with this email already exists.';
 
 export function SignUpForm({ next, signInHref }: { next: string; signInHref: string }) {
   const [state, formAction, pending] = useActionState(signUpAction, INITIAL_STATE);
+  const { formProps, errorFor } = useFormValidation(signUpSchema);
   const [password, setPassword] = useState('');
-  const emailError = state.fieldErrors?.email?.[0];
-  const passwordError = state.fieldErrors?.password?.[0];
+  const emailError = errorFor('email', state.fieldErrors);
+  const passwordError = errorFor('password', state.fieldErrors);
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form action={formAction} {...formProps} className="flex flex-col gap-6">
       <input type="hidden" name={NEXT_PARAM} value={next} />
       <div className="flex flex-col gap-4">
-        <Field label="Full name" error={state.fieldErrors?.name?.[0]}>
+        <Field label="Full name" error={errorFor('name', state.fieldErrors)}>
           <Input name="name" autoComplete="name" defaultValue={state.values?.name} required />
         </Field>
         <div className="flex flex-col gap-1.5">
@@ -50,23 +54,23 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
           <label htmlFor="sign-up-password" className="text-sm font-medium">
             Password
           </label>
-          <Input
+          <PasswordInput
             id="sign-up-password"
             name="password"
-            type="password"
             autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             invalid={Boolean(passwordError)}
+            aria-invalid={Boolean(passwordError) || undefined}
             aria-describedby="sign-up-password-strength"
             required
           />
-          {passwordError ? (
-            <FieldError>{passwordError}</FieldError>
-          ) : (
-            <StrengthMeter password={password} id="sign-up-password-strength" />
-          )}
+          {passwordError && <FieldError>{passwordError}</FieldError>}
+          <StrengthMeter password={password} id="sign-up-password-strength" />
         </div>
+        <Field label="Confirm password" error={errorFor('confirmPassword', state.fieldErrors)}>
+          <PasswordInput name="confirmPassword" autoComplete="new-password" required />
+        </Field>
       </div>
       {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
       <Button type="submit" variant="primary" size="lg" block loading={pending}>

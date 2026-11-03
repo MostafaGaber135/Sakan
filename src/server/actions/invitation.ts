@@ -7,6 +7,7 @@ import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { rateLimitCheck } from '@/lib/rate-limits';
 import { HOME_PATH, invitationPath, workspacePath } from '@/lib/paths';
+import { absoluteUrl } from '@/lib/app-url';
 import { checkRateLimits } from '@/server/rate-limit';
 import {
   acceptInvitation,
@@ -133,7 +134,7 @@ async function sendInvitationEmail(
         workspaceName,
         inviterName,
         role: invitation.role,
-        link: `${process.env.BETTER_AUTH_URL}${invitationPath(invitation.token)}`,
+        link: absoluteUrl(invitationPath(invitation.token)),
       }),
     });
     return true;

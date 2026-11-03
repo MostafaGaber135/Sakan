@@ -56,7 +56,7 @@ export function Td({
   return (
     <td
       className={cx(
-        'border-b border-border px-4 py-[11px] align-middle group-last/row:border-b-0',
+        'border-b border-border px-4 py-2.75 align-middle group-last/row:border-b-0',
         alignClass({ align, numeric }),
         className,
       )}

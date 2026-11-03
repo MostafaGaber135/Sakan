@@ -51,3 +51,7 @@ next-env.d.ts
 /sakan-design/
 
 /AGENTS.md
+
+/docs/screenshots/
+/test-results/
+/playwright-report/

@@ -11,10 +11,10 @@ import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
 import { useUrlDialog } from '@/components/ui/use-url-dialog';
-
-export const ADD_BUILDING_DIALOG = 'add-building';
-export const ADD_UNIT_DIALOG = 'add-unit';
-export const EDIT_UNIT_DIALOG = 'edit-unit';
+import { ADD_BUILDING_DIALOG, ADD_UNIT_DIALOG, EDIT_UNIT_DIALOG } from '@/lib/dialogs';
+import { useFormValidation } from '@/components/ui/use-form-validation';
+import { createBuildingSchema } from '@/lib/validators/building';
+import { unitSchema } from '@/lib/validators/unit';
 
 const INITIAL_STATE: FormState = {};
 
@@ -47,6 +47,7 @@ export function AddBuildingDialog({ workspaceId }: { workspaceId: string }) {
     createBuildingAction.bind(null, workspaceId),
     INITIAL_STATE,
   );
+  const { formProps, errorFor } = useFormValidation(createBuildingSchema);
 
   useActionSuccess(state, () => {
     showToast({ tone: 'success', title: 'Building added' });
@@ -61,8 +62,8 @@ export function AddBuildingDialog({ workspaceId }: { workspaceId: string }) {
       title="Add building"
       description="A compound can have several buildings. Units belong to one building."
     >
-      <form ref={formRef} action={formAction} className="flex flex-col gap-4">
-        <Field label="Name" error={state.fieldErrors?.name?.[0] ?? state.error}>
+      <form ref={formRef} action={formAction} {...formProps} className="flex flex-col gap-4">
+        <Field label="Name" error={errorFor('name', state.fieldErrors) ?? state.error}>
           <Input name="name" placeholder="e.g. Building B" required />
         </Field>
         <DialogFooter onCancel={close} pending={pending} submitLabel="Add building" />
@@ -94,7 +95,8 @@ export function UnitDialog({ workspaceId, buildings, unit }: UnitDialogProps) {
     ? updateUnitAction.bind(null, workspaceId, unit.id)
     : createUnitAction.bind(null, workspaceId);
   const [state, formAction, pending] = useActionState(action, INITIAL_STATE);
-  const errors = state.fieldErrors ?? {};
+  const { formProps, errorFor } = useFormValidation(unitSchema);
+  const errors = state.fieldErrors;
 
   useActionSuccess(state, () => {
     showToast({ tone: 'success', title: editing ? `${unit.number} saved` : 'Unit added' });
@@ -106,8 +108,8 @@ export function UnitDialog({ workspaceId, buildings, unit }: UnitDialogProps) {
 
   return (
     <Modal open={open} onClose={close} title={editing ? `Edit ${unit.number}` : 'Add unit'}>
-      <form ref={formRef} action={formAction} className="flex flex-col gap-4">
-        <Field label="Building" error={errors.buildingId?.[0]}>
+      <form ref={formRef} action={formAction} {...formProps} className="flex flex-col gap-4">
+        <Field label="Building" error={errorFor('buildingId', errors)}>
           <Select name="buildingId" defaultValue={unit?.buildingId ?? buildings[0]?.id}>
             {buildings.map((building) => (
               <option key={building.id} value={building.id}>
@@ -117,10 +119,10 @@ export function UnitDialog({ workspaceId, buildings, unit }: UnitDialogProps) {
           </Select>
         </Field>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Unit number" error={errors.number?.[0]}>
+          <Field label="Unit number" error={errorFor('number', errors)}>
             <Input name="number" defaultValue={unit?.number} placeholder="e.g. A-301" required />
           </Field>
-          <Field label="Floor" error={errors.floor?.[0]}>
+          <Field label="Floor" error={errorFor('floor', errors)}>
             <Input
               name="floor"
               type="number"
@@ -132,7 +134,7 @@ export function UnitDialog({ workspaceId, buildings, unit }: UnitDialogProps) {
           <Field
             label="Area (m²)"
             helper="Used by per-m² fees and area splits."
-            error={errors.areaSqm?.[0]}
+            error={errorFor('areaSqm', errors)}
           >
             <InputGroup
               name="areaSqm"
@@ -146,7 +148,7 @@ export function UnitDialog({ workspaceId, buildings, unit }: UnitDialogProps) {
           <Field
             label="Occupants"
             helper="Used by splits by occupants."
-            error={errors.occupants?.[0]}
+            error={errorFor('occupants', errors)}
           >
             <Input
               name="occupants"

@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useFormValidation } from '@/components/ui/use-form-validation';
+import { changeEmailSchema } from '@/lib/validators/profile';
 import { Pill } from '@/components/ui/pill';
 import { useActionSuccess } from '@/components/ui/use-action-success';
 
@@ -19,6 +21,7 @@ export function EmailCard({ email, confirmed }: { email: string; confirmed: bool
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [state, formAction, pending] = useActionState(changeEmailAction, INITIAL_STATE);
+  const { formProps, errorFor } = useFormValidation(changeEmailSchema);
 
   useActionSuccess(state, () => {
     setPendingEmail(draft.trim().toLowerCase());
@@ -48,11 +51,16 @@ export function EmailCard({ email, confirmed }: { email: string; confirmed: bool
             body={`Until you confirm, keep signing in with ${email}.`}
           />
         )}
-        <form ref={formRef} action={formAction} className="flex flex-wrap items-start gap-2">
+        <form
+          ref={formRef}
+          action={formAction}
+          {...formProps}
+          className="flex flex-wrap items-start gap-2"
+        >
           <Field
             label="New email"
             helper="We'll email a confirmation link to the new address."
-            error={state.fieldErrors?.newEmail?.[0] ?? state.error}
+            error={errorFor('newEmail', state.fieldErrors) ?? state.error}
             className="max-w-105 flex-[1_1_280px]"
           >
             <Input

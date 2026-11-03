@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { cx } from '@/lib/class-names';
 import { Button } from './button';
 
 type ModalProps = {
@@ -12,6 +13,14 @@ type ModalProps = {
   footer?: ReactNode;
   children?: ReactNode;
   showClose?: boolean;
+  size?: ModalSize;
+};
+
+type ModalSize = 'md' | 'lg';
+
+const SIZE_CLASSES: Record<ModalSize, string> = {
+  md: 'sm:w-120',
+  lg: 'sm:w-220',
 };
 
 export function Modal({
@@ -22,6 +31,7 @@ export function Modal({
   footer,
   children,
   showClose = true,
+  size = 'md',
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -47,7 +57,10 @@ export function Modal({
           onClose();
         }
       }}
-      className="m-0 mt-auto w-full max-w-none rounded-t-2xl border-t border-border bg-surface p-0 text-text shadow-3 backdrop:bg-overlay sm:m-auto sm:w-[480px] sm:max-w-[calc(100%-48px)] sm:rounded-lg sm:border"
+      className={cx(
+        'm-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border-t border-border bg-surface p-0 text-text shadow-3 backdrop:bg-overlay sm:m-auto sm:max-w-[calc(100%-48px)] sm:rounded-lg sm:border',
+        SIZE_CLASSES[size],
+      )}
     >
       <div
         aria-hidden

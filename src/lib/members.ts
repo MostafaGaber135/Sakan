@@ -1,6 +1,7 @@
 import type { MemberRole } from '@/generated/prisma/client';
 import { MEMBER_ROLES } from '@/lib/permissions';
 import { firstParam, oneOf, type SearchParams, type SortDirection } from '@/lib/search-params';
+import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
 
 export const MEMBERS_PAGE_SIZE = 8;
 
@@ -16,7 +17,7 @@ export type MemberListQuery = {
   role: RoleFilter;
   sort: MemberSort;
   direction: SortDirection;
-  showAll: boolean;
+  page: number;
 };
 
 export type ListedMember = {
@@ -32,7 +33,7 @@ export function parseMemberListQuery(params: SearchParams): MemberListQuery {
     role: oneOf(firstParam(params, 'role'), ROLE_FILTERS, 'ALL'),
     sort: oneOf(firstParam(params, 'sort'), MEMBER_SORTS, 'name'),
     direction: oneOf(firstParam(params, 'dir'), DIRECTIONS, 'asc'),
-    showAll: firstParam(params, 'show') === 'all',
+    page: parsePage(firstParam(params, PAGE_PARAM)),
   };
 }
 
@@ -74,8 +75,10 @@ export function shapeMemberList<Member extends ListedMember>(
       return query.direction === 'asc' ? order : -order;
     });
 
+  const page = paginate(filtered, query.page, MEMBERS_PAGE_SIZE);
   return {
-    visible: query.showAll ? filtered : filtered.slice(0, MEMBERS_PAGE_SIZE),
+    visible: page.items,
     total: filtered.length,
+    page,
   };
 }

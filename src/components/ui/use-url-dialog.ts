@@ -2,8 +2,7 @@
 
 import { useCallback } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-
-export const DIALOG_PARAM = 'dialog';
+import { DIALOG_PARAM } from '@/lib/dialogs';
 
 export function useUrlDialog(name: string, linkedParams: readonly string[] = []) {
   const router = useRouter();

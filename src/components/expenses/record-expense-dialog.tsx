@@ -12,7 +12,6 @@ import { formatAmount, formatEGP, parseEgpToPiasters } from '@/lib/money';
 import { pluralize } from '@/lib/text';
 import { recordExpenseAction } from '@/server/actions/expense';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader } from '@/components/ui/card';
 import { RadioCard } from '@/components/ui/choice';
 import { DatePicker } from '@/components/ui/date-pickers';
 import { Field } from '@/components/ui/field';
@@ -21,6 +20,11 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { Table, TableWrap, Td, Th, TotalRow } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useFormValidation } from '@/components/ui/use-form-validation';
+import { useUrlDialog } from '@/components/ui/use-url-dialog';
+import { Modal } from '@/components/ui/modal';
+import { expenseSchema } from '@/lib/validators/ledger';
+import { RECORD_EXPENSE_DIALOG } from '@/lib/dialogs';
 
 type SplitUnit = { id: string; number: string; areaSqm: number; occupants: number };
 type SplitChoice = SplitMethod | 'NONE';
@@ -100,13 +104,15 @@ function SharePreview({
   );
 }
 
-type RecordExpenseFormProps = {
+type RecordExpenseDialogProps = {
   workspaceId: string;
   units: SplitUnit[];
   today: CalendarDay;
 };
 
-export function RecordExpenseForm({ workspaceId, units, today }: RecordExpenseFormProps) {
+export function RecordExpenseDialog({ workspaceId, units, today }: RecordExpenseDialogProps) {
+  const { open, close } = useUrlDialog(RECORD_EXPENSE_DIALOG);
+  const { formProps, errorFor, reset } = useFormValidation(expenseSchema);
   const [method, setMethod] = useState<SplitChoice>('NONE');
   const [amount, setAmount] = useState('');
   const [formKey, setFormKey] = useState(0);
@@ -120,26 +126,30 @@ export function RecordExpenseForm({ workspaceId, units, today }: RecordExpenseFo
     setFormKey((key) => key + 1);
     setAmount('');
     setMethod('NONE');
+    reset();
+    close();
   });
 
   const piasters = parseEgpToPiasters(amount);
-  const errors = state.fieldErrors ?? {};
   const descriptions = splitDescriptions(units);
 
   return (
-    <Card id="record" className="scroll-mt-20">
-      <CardHeader
-        title="Record expense"
-        aside="Try the amount and split method — shares update live"
-      />
-      <div className="grid lg:grid-cols-2">
+    <Modal
+      open={open}
+      onClose={close}
+      size="lg"
+      title="Record expense"
+      description="Pick a split method and enter the amount — each unit's share updates as you type."
+    >
+      <div className="grid gap-6 lg:grid-cols-2">
         <form
           key={formKey}
           action={formAction}
-          className="flex flex-col gap-4 border-border p-5 lg:border-e"
+          {...formProps}
+          className="flex flex-col gap-4 border-border lg:border-e lg:pe-6"
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Category" error={errors.category?.[0]}>
+            <Field label="Category" error={errorFor('category', state.fieldErrors)}>
               <Select name="category" defaultValue="MAINTENANCE">
                 {CATEGORIES.map((category) => (
                   <option key={category} value={category}>
@@ -148,18 +158,22 @@ export function RecordExpenseForm({ workspaceId, units, today }: RecordExpenseFo
                 ))}
               </Select>
             </Field>
-            <Field label="Spent on" error={errors.spentOn?.[0]}>
+            <Field label="Spent on" error={errorFor('spentOn', state.fieldErrors)}>
               <DatePicker name="spentOn" today={today} defaultValue={toIsoDate(today)} />
             </Field>
           </div>
-          <Field label="Description" error={errors.description?.[0]}>
+          <Field label="Description" error={errorFor('description', state.fieldErrors)}>
             <Input
               name="description"
               placeholder="e.g. Generator diesel — October"
               maxLength={200}
             />
           </Field>
-          <Field label="Amount" helper="Up to 2 decimals." error={errors.amount?.[0]}>
+          <Field
+            label="Amount"
+            helper="Up to 2 decimals."
+            error={errorFor('amount', state.fieldErrors)}
+          >
             <MoneyInput name="amount" onAmountChange={setAmount} />
           </Field>
           <fieldset className="flex flex-col gap-2">
@@ -180,12 +194,12 @@ export function RecordExpenseForm({ workspaceId, units, today }: RecordExpenseFo
           </fieldset>
           {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
           <div>
-            <Button type="submit" variant="primary" loading={pending} disabled={!piasters}>
+            <Button type="submit" variant="primary" loading={pending}>
               {piasters ? `Record ${formatEGP(piasters)}` : 'Record expense'}
             </Button>
           </div>
         </form>
-        <section className="flex flex-col gap-3 p-5">
+        <section className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between">
             <h3 className="text-h3">Each unit&apos;s share</h3>
             <span className="text-xs text-text-3">
@@ -195,6 +209,6 @@ export function RecordExpenseForm({ workspaceId, units, today }: RecordExpenseFo
           <SharePreview method={method} amount={piasters} units={units} />
         </section>
       </div>
-    </Card>
+    </Modal>
   );
 }

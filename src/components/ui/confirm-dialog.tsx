@@ -5,6 +5,7 @@ import { Button } from './button';
 import { Field } from './field';
 import { Input } from './input';
 import { Modal } from './modal';
+import { PasswordInput } from './password-input';
 
 type ConfirmDialogProps = {
   open: boolean;
@@ -40,8 +41,7 @@ export function ConfirmDialog({
       <form action={formAction} className="flex flex-col gap-4">
         {requirePassword && (
           <Field label="Your password">
-            <Input
-              type="password"
+            <PasswordInput
               name="password"
               autoComplete="current-password"
               value={password}

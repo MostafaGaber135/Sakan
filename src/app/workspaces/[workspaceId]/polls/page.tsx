@@ -11,11 +11,11 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Tabs } from '@/components/ui/tabs';
-import { DIALOG_PARAM } from '@/components/ui/use-url-dialog';
 import { CommunityTabs } from '@/components/shell/community-tabs';
 import { MobileHeader } from '@/components/shell/mobile-header';
-import { NEW_POLL_DIALOG, NewPollDialog } from '@/components/polls/new-poll-dialog';
+import { NewPollDialog } from '@/components/polls/new-poll-dialog';
 import { ClosedPollRow, OpenPollRow, type PollRow } from '@/components/polls/poll-rows';
+import { DIALOG_PARAM, NEW_POLL_DIALOG } from '@/lib/dialogs';
 
 export default async function PollsPage({
   params,

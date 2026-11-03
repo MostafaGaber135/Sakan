@@ -14,6 +14,7 @@ import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_RESET_TTL_HOURS,
 } from '@/lib/auth-policy';
+import { appUrl, PRODUCTION_URL } from '@/lib/app-url';
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@/lib/time';
 
 const SESSION_TTL_SECONDS = 7 * SECONDS_PER_DAY;
@@ -21,6 +22,8 @@ const SESSION_REFRESH_SECONDS = SECONDS_PER_DAY;
 const AUTH_API_RATE_LIMIT = { window: SECONDS_PER_MINUTE, max: 30 };
 
 export const auth = betterAuth({
+  baseURL: appUrl(),
+  trustedOrigins: [appUrl(), PRODUCTION_URL],
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
 
   emailAndPassword: {
