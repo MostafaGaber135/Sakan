@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { formatCairoDate } from '@/lib/format';
 import { formatAmount } from '@/lib/money';
 import { Money } from '@/components/ui/money';
@@ -106,5 +107,46 @@ export function BalancesTable({
       </Table>
       {footer}
     </TableWrap>
+  );
+}
+
+function lastPaidText(row: BalanceRowData) {
+  return row.lastPaymentAt ? `last paid ${formatCairoDate(row.lastPaymentAt)}` : 'no payments yet';
+}
+
+export function BalancesList({
+  rows,
+  statementHref,
+}: {
+  rows: BalanceRowData[];
+  statementHref: (unitId: string) => string;
+}) {
+  return (
+    <ul className="-mx-4 border-y border-border bg-surface md:hidden">
+      {rows.map((row) => (
+        <li key={row.id} className="border-b border-border last:border-b-0">
+          <Link
+            href={statementHref(row.id)}
+            className="flex min-h-14 items-center gap-3 px-4 py-3 text-text no-underline"
+          >
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-semibold">{row.number}</span>
+              <span className="truncate text-xs text-text-3">
+                {[row.representative?.name, lastPaidText(row)].filter(Boolean).join(' · ')}
+              </span>
+            </span>
+            <span className={`font-medium tabular-nums ${balanceTextClass(row.balance)}`}>
+              {formatAmount(Math.abs(row.balance))}
+            </span>
+            <ChevronRight
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden
+              className="icon-flip shrink-0 text-text-3"
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

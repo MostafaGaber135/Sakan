@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { Download } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import { getFeePlan, listChargedUnitIds, listUnitBalanceDetails } from '@/server/services/ledger';
 import { can } from '@/lib/permissions';
@@ -7,7 +7,7 @@ import { balanceTotals, countByStatus, parseBalanceQuery, shapeBalances } from '
 import { chargePreview } from '@/lib/fees';
 import { formatCairoDate, formatCairoTime } from '@/lib/format';
 import { isValidPeriod, periodOf } from '@/lib/money';
-import { workspacePath } from '@/lib/paths';
+import { unitStatementPath, workspacePath } from '@/lib/paths';
 import { MONTHLY_CHARGES_SCHEDULE, nextMonthlyRun } from '@/lib/schedule';
 import { firstParam, nextSort, withParams } from '@/lib/search-params';
 import { pluralize } from '@/lib/text';
@@ -18,7 +18,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { TableFooter } from '@/components/ui/table';
 import { SegmentedControl } from '@/components/ui/tabs';
 import { MobileHeader } from '@/components/shell/mobile-header';
-import { BalancesTable } from '@/components/finance/balances-table';
+import { BalancesList, BalancesTable } from '@/components/finance/balances-table';
 import { FeePlanCard } from '@/components/finance/fee-plan-card';
 import { GenerateChargesCard } from '@/components/finance/generate-charges-card';
 import { RecordPaymentCard } from '@/components/finance/record-payment-card';
@@ -62,6 +62,7 @@ export default async function FinancePage({
   const basePath = workspacePath(workspaceId, 'finance');
   const link = (changes: Record<string, string | null>) => withParams(basePath, search, changes);
   const nextRun = nextMonthlyRun(MONTHLY_CHARGES_SCHEDULE, now);
+  const totals = balanceTotals(units);
 
   return (
     <PageFeedbackProvider>
@@ -78,6 +79,20 @@ export default async function FinancePage({
         />
       </div>
       <PageFeedbackAlert />
+      <dl className="grid grid-cols-2 rounded-md border border-border bg-surface md:hidden">
+        <div className="flex flex-col gap-0.5 border-e border-border px-3 py-2.5">
+          <dt className="text-xs text-text-3">Owed · {pluralize(counts.owes, 'unit')}</dt>
+          <dd>
+            <Money piasters={totals.owedPiasters} tone="owed" className="font-semibold" />
+          </dd>
+        </div>
+        <div className="flex flex-col gap-0.5 px-3 py-2.5">
+          <dt className="text-xs text-text-3">Credit · {pluralize(counts.credit, 'unit')}</dt>
+          <dd>
+            <Money piasters={totals.creditPiasters} tone="credit" className="font-semibold" />
+          </dd>
+        </div>
+      </dl>
 
       {canManageFees && (
         <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -112,32 +127,40 @@ export default async function FinancePage({
               }))}
             />
           </div>
-          <BalancesTable
+          <div className="hidden md:block">
+            <BalancesTable
+              rows={visible}
+              selectedUnitId={selectedUnitId}
+              sort={{ column: query.sort, direction: query.direction }}
+              sortHref={(column) => {
+                const next = nextSort(column, { sort: query.sort, direction: query.direction });
+                return link({ sort: next.sort, dir: next.direction });
+              }}
+              recordHref={(unitId) => `${link({ unit: unitId })}#record-payment`}
+              totals={totals}
+              footer={
+                <TableFooter>
+                  <span>
+                    Showing {visible.length} of {pluralize(total, 'unit')}
+                  </span>
+                  {visible.length < total && (
+                    <ButtonLink href={link({ show: 'all' })} size="sm" scroll={false}>
+                      Show all
+                    </ButtonLink>
+                  )}
+                </TableFooter>
+              }
+            />
+          </div>
+          <BalancesList
             rows={visible}
-            selectedUnitId={selectedUnitId}
-            sort={{ column: query.sort, direction: query.direction }}
-            sortHref={(column) => {
-              const next = nextSort(column, { sort: query.sort, direction: query.direction });
-              return link({ sort: next.sort, dir: next.direction });
-            }}
-            recordHref={(unitId) => `${link({ unit: unitId })}#record-payment`}
-            totals={balanceTotals(units)}
-            footer={
-              <TableFooter>
-                <span>
-                  Showing {visible.length} of {pluralize(total, 'unit')}
-                </span>
-                {visible.length < total && (
-                  <ButtonLink href={link({ show: 'all' })} size="sm" scroll={false}>
-                    Show all
-                  </ButtonLink>
-                )}
-              </TableFooter>
-            }
+            statementHref={(unitId) => unitStatementPath(workspaceId, unitId)}
           />
-          <p className="text-sm text-text-3 md:hidden">
-            Owed <Money piasters={balanceTotals(units).owedPiasters} tone="owed" />
-          </p>
+          {visible.length < total && (
+            <ButtonLink href={link({ show: 'all' })} block className="md:hidden">
+              Show all {pluralize(total, 'unit')}
+            </ButtonLink>
+          )}
         </section>
         {canRecordPayments && units.length > 0 && (
           <RecordPaymentCard
@@ -148,6 +171,16 @@ export default async function FinancePage({
           />
         )}
       </div>
+      {canRecordPayments && units.length > 0 && (
+        <ButtonLink
+          href="#record-payment"
+          variant="primary"
+          icon={Plus}
+          className="fixed end-4 bottom-20 z-20 shadow-2 md:hidden"
+        >
+          Record payment
+        </ButtonLink>
+      )}
     </PageFeedbackProvider>
   );
 }
