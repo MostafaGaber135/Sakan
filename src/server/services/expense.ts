@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { periodRange, splitAmount } from '@/lib/money';
@@ -19,6 +20,52 @@ function getSplitWeight(method: SplitMethod, unit: { areaSqm: number; occupants:
     case 'BY_OCCUPANTS':
       return unit.occupants;
   }
+}
+
+type SplitExpense = {
+  id: string;
+  workspaceId: string;
+  createdById: string;
+  amountPiasters: number;
+  description: string;
+  splitMethod: SplitMethod;
+};
+
+async function listUnitsToSplit(transaction: Prisma.TransactionClient, workspaceId: string) {
+  const units = await transaction.unit.findMany({
+    where: { workspaceId },
+    orderBy: [{ building: { createdAt: 'asc' } }, { number: 'asc' }],
+    select: { id: true, areaSqm: true, occupants: true },
+  });
+  if (units.length === 0) {
+    throw new ExpenseError('Add units before splitting a bill.');
+  }
+  return units;
+}
+
+async function chargeExpenseShares(transaction: Prisma.TransactionClient, expense: SplitExpense) {
+  const units = await listUnitsToSplit(transaction, expense.workspaceId);
+  const weights = units.map((unit) => getSplitWeight(expense.splitMethod, unit));
+  if (weights.every((weight) => weight === 0)) {
+    throw new ExpenseError('No unit has anything to split this bill by.');
+  }
+
+  const shares = splitAmount(expense.amountPiasters, weights);
+
+  await transaction.ledgerEntry.createMany({
+    data: units
+      .map((unit, index) => ({ unit, share: shares[index] }))
+      .filter(({ share }) => share > 0)
+      .map(({ unit, share }) => ({
+        workspaceId: expense.workspaceId,
+        unitId: unit.id,
+        type: 'CHARGE' as const,
+        amountPiasters: share,
+        expenseId: expense.id,
+        description: `Share of: ${expense.description}`,
+        createdById: expense.createdById,
+      })),
+  });
 }
 
 export async function recordExpense(
@@ -43,41 +90,16 @@ export async function recordExpense(
       },
     });
 
-    if (!input.splitMethod) {
-      return expense;
+    if (input.splitMethod) {
+      await chargeExpenseShares(transaction, {
+        id: expense.id,
+        workspaceId,
+        createdById,
+        amountPiasters: input.amountPiasters,
+        description: input.description,
+        splitMethod: input.splitMethod,
+      });
     }
-
-    const units = await transaction.unit.findMany({
-      where: { workspaceId },
-      orderBy: [{ building: { createdAt: 'asc' } }, { number: 'asc' }],
-      select: { id: true, areaSqm: true, occupants: true },
-    });
-    if (units.length === 0) {
-      throw new ExpenseError('Add units before splitting a bill.');
-    }
-
-    const method = input.splitMethod;
-    const weights = units.map((unit) => getSplitWeight(method, unit));
-    if (weights.every((weight) => weight === 0)) {
-      throw new ExpenseError('No unit has anything to split this bill by.');
-    }
-
-    const shares = splitAmount(input.amountPiasters, weights);
-
-    await transaction.ledgerEntry.createMany({
-      data: units
-        .map((unit, index) => ({ unit, share: shares[index] }))
-        .filter(({ share }) => share > 0)
-        .map(({ unit, share }) => ({
-          workspaceId,
-          unitId: unit.id,
-          type: 'CHARGE' as const,
-          amountPiasters: share,
-          expenseId: expense.id,
-          description: `Share of: ${input.description}`,
-          createdById,
-        })),
-    });
 
     return expense;
   });

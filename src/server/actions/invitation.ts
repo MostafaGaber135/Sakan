@@ -50,18 +50,8 @@ export async function createInvitationAction(
 
   revalidatePath(workspacePath(workspaceId));
 
-  try {
-    await sendEmail({
-      to: invitation.email,
-      ...invitationEmail({
-        workspaceName: workspace.name,
-        inviterName: user.name,
-        role: invitation.role,
-        link: `${process.env.BETTER_AUTH_URL}${invitationPath(invitation.token)}`,
-      }),
-    });
-  } catch (error) {
-    console.error(error);
+  const emailed = await sendInvitationEmail(invitation, workspace.name, user.name);
+  if (!emailed) {
     return {
       success: true,
       message:
@@ -70,6 +60,29 @@ export async function createInvitationAction(
   }
 
   return { success: true, message: `Invitation sent to ${invitation.email}.` };
+}
+
+// A failed email must not undo the invitation: the admin can still copy and share the link.
+async function sendInvitationEmail(
+  invitation: { email: string; role: string; token: string },
+  workspaceName: string,
+  inviterName: string,
+) {
+  try {
+    await sendEmail({
+      to: invitation.email,
+      ...invitationEmail({
+        workspaceName,
+        inviterName,
+        role: invitation.role,
+        link: `${process.env.BETTER_AUTH_URL}${invitationPath(invitation.token)}`,
+      }),
+    });
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
 }
 
 export async function acceptInvitationAction(token: string): Promise<FormState> {

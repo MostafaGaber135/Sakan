@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
 import { runSerializable } from '@/server/transactions';
 import { DomainError } from '@/lib/errors';
@@ -125,47 +126,59 @@ export async function revokeUserSession(userId: string, sessionId: string) {
   }
 }
 
+async function assertNotLastAdminAnywhere(transaction: Prisma.TransactionClient, userId: string) {
+  const adminships = await transaction.member.findMany({
+    where: { userId, role: 'ADMIN' },
+    select: { workspaceId: true, workspace: { select: { name: true } } },
+  });
+  for (const adminship of adminships) {
+    const admins = await transaction.member.count({
+      where: { workspaceId: adminship.workspaceId, role: 'ADMIN' },
+    });
+    if (admins <= 1) {
+      throw new ProfileError(
+        `You are the last admin of ${adminship.workspace.name}. Make another member an admin first.`,
+      );
+    }
+  }
+}
+
+// Ends access and memberships only; ledger, votes and comments keep pointing at the user row.
+async function detachUser(
+  transaction: Prisma.TransactionClient,
+  user: { id: string; email: string },
+) {
+  await transaction.unitResident.updateMany({
+    where: { userId: user.id, endDate: null },
+    data: { endDate: new Date(), isRepresentative: false },
+  });
+  await transaction.member.deleteMany({ where: { userId: user.id } });
+  await transaction.invitation.deleteMany({ where: { email: user.email, acceptedAt: null } });
+  await transaction.session.deleteMany({ where: { userId: user.id } });
+  await transaction.account.deleteMany({ where: { userId: user.id } });
+  await transaction.verification.deleteMany({ where: { identifier: user.email } });
+}
+
+async function anonymizeUser(transaction: Prisma.TransactionClient, userId: string) {
+  await transaction.user.update({
+    where: { id: userId },
+    data: {
+      name: DELETED_USER_NAME,
+      email: deletedUserEmail(userId),
+      emailVerified: false,
+      image: null,
+      avatarPathname: null,
+    },
+  });
+}
+
 export async function deleteAccount(userId: string) {
   const avatarPathname = await runSerializable(
     async (transaction) => {
       const user = await transaction.user.findUniqueOrThrow({ where: { id: userId } });
-
-      const adminships = await transaction.member.findMany({
-        where: { userId, role: 'ADMIN' },
-        select: { workspaceId: true, workspace: { select: { name: true } } },
-      });
-      for (const adminship of adminships) {
-        const admins = await transaction.member.count({
-          where: { workspaceId: adminship.workspaceId, role: 'ADMIN' },
-        });
-        if (admins <= 1) {
-          throw new ProfileError(
-            `You are the last admin of ${adminship.workspace.name}. Make another member an admin first.`,
-          );
-        }
-      }
-
-      await transaction.unitResident.updateMany({
-        where: { userId, endDate: null },
-        data: { endDate: new Date(), isRepresentative: false },
-      });
-      await transaction.member.deleteMany({ where: { userId } });
-      await transaction.invitation.deleteMany({ where: { email: user.email, acceptedAt: null } });
-      await transaction.session.deleteMany({ where: { userId } });
-      await transaction.account.deleteMany({ where: { userId } });
-      await transaction.verification.deleteMany({ where: { identifier: user.email } });
-
-      await transaction.user.update({
-        where: { id: userId },
-        data: {
-          name: DELETED_USER_NAME,
-          email: deletedUserEmail(userId),
-          emailVerified: false,
-          image: null,
-          avatarPathname: null,
-        },
-      });
-
+      await assertNotLastAdminAnywhere(transaction, userId);
+      await detachUser(transaction, user);
+      await anonymizeUser(transaction, userId);
       return user.avatarPathname;
     },
     () => new ProfileError('Your account was changed at the same time. Please try again.'),

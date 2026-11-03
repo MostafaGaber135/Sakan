@@ -29,24 +29,40 @@ function visibleToActor(actor: MaintenanceActor) {
   };
 }
 
+async function assertCanReportForUnit(
+  workspaceId: string,
+  actor: MaintenanceActor,
+  unitId: string,
+) {
+  const unit = await prisma.unit.findFirst({
+    where: { id: unitId, workspaceId },
+    select: { id: true },
+  });
+  if (!unit) {
+    throw new MaintenanceError('Unit not found.');
+  }
+
+  const isManager = can(actor.role, 'maintenance:view-all');
+  if (!isManager && !(await isActiveResident(unit.id, actor.userId))) {
+    throw new MaintenanceError('You can only report problems in your own unit.');
+  }
+}
+
+// RESOLVED stamps the time, CLOSED keeps the existing stamp, any other status clears it.
+function resolvedAtFor(status: MaintenanceStatus) {
+  if (status === 'RESOLVED') {
+    return new Date();
+  }
+  return status === 'CLOSED' ? undefined : null;
+}
+
 export async function createMaintenanceRequest(
   workspaceId: string,
   actor: MaintenanceActor,
   input: MaintenanceRequestInput,
 ) {
   if (input.unitId) {
-    const unit = await prisma.unit.findFirst({
-      where: { id: input.unitId, workspaceId },
-      select: { id: true },
-    });
-    if (!unit) {
-      throw new MaintenanceError('Unit not found.');
-    }
-
-    const isManager = can(actor.role, 'maintenance:view-all');
-    if (!isManager && !(await isActiveResident(unit.id, actor.userId))) {
-      throw new MaintenanceError('You can only report problems in your own unit.');
-    }
+    await assertCanReportForUnit(workspaceId, actor, input.unitId);
   }
 
   return prisma.maintenanceRequest.create({
@@ -157,10 +173,7 @@ export async function updateMaintenanceStatus(
   await prisma.$transaction(async (transaction) => {
     const result = await transaction.maintenanceRequest.updateMany({
       where: { id: requestId, status: request.status },
-      data: {
-        status: to,
-        resolvedAt: to === 'RESOLVED' ? new Date() : to === 'CLOSED' ? undefined : null,
-      },
+      data: { status: to, resolvedAt: resolvedAtFor(to) },
     });
     if (result.count === 0) {
       throw new MaintenanceError('Someone else changed this request. Refresh and try again.');

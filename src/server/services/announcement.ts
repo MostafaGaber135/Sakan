@@ -59,17 +59,25 @@ export async function updateAnnouncementPin(
   announcementId: string,
   pinned: boolean,
 ) {
-  if (!pinned) {
-    const result = await prisma.announcement.updateMany({
-      where: { id: announcementId, workspaceId },
-      data: { pinned: false },
-    });
-    if (result.count === 0) {
-      throw new AnnouncementError(NOT_FOUND);
-    }
-    return;
+  if (pinned) {
+    await pinAnnouncement(workspaceId, announcementId);
+  } else {
+    await unpinAnnouncement(workspaceId, announcementId);
   }
+}
 
+async function unpinAnnouncement(workspaceId: string, announcementId: string) {
+  const result = await prisma.announcement.updateMany({
+    where: { id: announcementId, workspaceId },
+    data: { pinned: false },
+  });
+  if (result.count === 0) {
+    throw new AnnouncementError(NOT_FOUND);
+  }
+}
+
+// Serializable so two admins pinning at once cannot push the count past MAX_PINNED.
+async function pinAnnouncement(workspaceId: string, announcementId: string) {
   await runSerializable(
     async (transaction) => {
       const announcement = await transaction.announcement.findFirst({

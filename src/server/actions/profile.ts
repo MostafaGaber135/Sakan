@@ -27,6 +27,8 @@ import {
 } from '@/server/services/profile';
 
 const AVATAR_FIELD = 'avatar';
+const AUTH_COOKIE_MARKER = 'better-auth.';
+const SECURE_COOKIE_PREFIX = '__Secure-';
 
 export async function updateNameAction(
   _prevState: FormState,
@@ -205,16 +207,20 @@ export async function deleteAccountAction(
     return result.state;
   }
 
+  await clearAuthCookies();
+  redirect(`${SIGN_IN_PATH}?deleted=1`);
+}
+
+// The sessions are already deleted in the database; this only removes the stale browser cookies.
+async function clearAuthCookies() {
   const cookieStore = await cookies();
   for (const cookie of cookieStore.getAll()) {
-    if (cookie.name.includes('better-auth.')) {
+    if (cookie.name.includes(AUTH_COOKIE_MARKER)) {
       cookieStore.delete({
         name: cookie.name,
-        path: '/',
-        secure: cookie.name.startsWith('__Secure-'),
+        path: HOME_PATH,
+        secure: cookie.name.startsWith(SECURE_COOKIE_PREFIX),
       });
     }
   }
-
-  redirect(`${SIGN_IN_PATH}?deleted=1`);
 }
