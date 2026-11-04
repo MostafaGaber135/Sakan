@@ -1,4 +1,5 @@
 import 'server-only';
+import { after } from 'next/server';
 import { Resend } from 'resend';
 
 type EmailMessage = {
@@ -14,6 +15,9 @@ const resend = apiKey ? new Resend(apiKey) : null;
 
 export async function sendEmail(message: EmailMessage) {
   if (!resend) {
+    if (process.env.NODE_ENV === 'production') {
+      console.warn('[email] RESEND_API_KEY is not set, so no email was sent.');
+    }
     console.info(`[email] to=${message.to} subject="${message.subject}"\n${message.text}`);
     return;
   }
@@ -28,4 +32,14 @@ export async function sendEmail(message: EmailMessage) {
   if (error) {
     throw new Error(`Email to ${message.to} failed: ${error.message}`);
   }
+}
+
+export function sendEmailAfterResponse(message: EmailMessage) {
+  after(async () => {
+    try {
+      await sendEmail(message);
+    } catch (error) {
+      console.error('[email] send failed', { subject: message.subject, error });
+    }
+  });
 }

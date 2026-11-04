@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Receipt } from 'lucide-react';
 import type { ExpenseCategory } from '@/generated/prisma/client';
 import { EXPENSE_CATEGORY_LABELS } from '@/lib/labels';
 import { formatAmount } from '@/lib/money';
@@ -33,9 +34,14 @@ export function ExpenseCategoriesCard({
           </Link>
         }
       />
-      <div className="flex flex-col gap-5 px-5 pt-5 pb-5">
+      <div className="flex flex-1 flex-col gap-5 p-5">
         {categories.length === 0 ? (
-          <p className="text-sm text-text-3">No expenses recorded this month.</p>
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center">
+            <span className="grid size-10 place-items-center rounded-[10px] border border-border bg-surface-2 text-text-3">
+              <Receipt size={18} strokeWidth={1.75} aria-hidden />
+            </span>
+            <p className="text-sm text-text-3">No expenses recorded this month.</p>
+          </div>
         ) : (
           categories.map((row, index) => (
             <ShareRow

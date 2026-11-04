@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { Download, Plus } from 'lucide-react';
+import { Building2, Download, Plus } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import { getFeePlan, listChargedUnitIds, listUnitBalanceDetails } from '@/server/services/ledger';
 import { can } from '@/lib/permissions';
@@ -12,11 +12,14 @@ import { MONTHLY_CHARGES_SCHEDULE, nextMonthlyRun } from '@/lib/schedule';
 import { firstParam, nextSort, withParams } from '@/lib/search-params';
 import { pluralize } from '@/lib/text';
 import { ButtonLink } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Money } from '@/components/ui/money';
 import { PageFeedbackAlert, PageFeedbackProvider } from '@/components/ui/page-feedback';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pagination } from '@/components/ui/pagination';
 import { PAGE_PARAM } from '@/lib/pagination';
+import { cx } from '@/lib/class-names';
 import { SegmentedControl } from '@/components/ui/tabs';
 import { MobileHeader } from '@/components/shell/mobile-header';
 import { BalancesList, BalancesTable } from '@/components/finance/balances-table';
@@ -60,6 +63,7 @@ export default async function FinancePage({
   const query = parseBalanceQuery(search);
   const counts = countByStatus(units);
   const { visible, page } = shapeBalances(units, query);
+  const showPaymentCard = canRecordPayments && units.length > 0;
   const pageHref = (number: number) => link({ [PAGE_PARAM]: String(number) });
   const basePath = workspacePath(workspaceId, 'finance');
   const link = (changes: Record<string, string | null>) => withParams(basePath, search, changes);
@@ -97,7 +101,7 @@ export default async function FinancePage({
       </dl>
 
       {canManageFees && (
-        <div className="grid gap-6 lg:grid-cols-2 [&>*]:h-full">
+        <div className="grid gap-6 *:h-full lg:grid-cols-2">
           <FeePlanCard
             workspaceId={workspaceId}
             plan={plan}
@@ -115,7 +119,12 @@ export default async function FinancePage({
         </div>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div
+        className={cx(
+          'grid items-start gap-6',
+          showPaymentCard && '2xl:grid-cols-[minmax(0,1fr)_380px]',
+        )}
+      >
         <section className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-h2">Unit balances</h2>
@@ -132,32 +141,49 @@ export default async function FinancePage({
               }))}
             />
           </div>
-          <div className="hidden md:block">
-            <BalancesTable
-              rows={visible}
-              selectedUnitId={selectedUnitId}
-              sort={{ column: query.sort, direction: query.direction }}
-              sortHref={(column) => {
-                const next = nextSort(column, { sort: query.sort, direction: query.direction });
-                return link({ sort: next.sort, dir: next.direction });
-              }}
-              recordHref={(unitId) => `${link({ unit: unitId })}#record-payment`}
-              totals={totals}
-              footer={<Pagination page={page} hrefFor={pageHref} noun="units" />}
-            />
-          </div>
-          <BalancesList
-            rows={visible}
-            statementHref={(unitId) => unitStatementPath(workspaceId, unitId)}
-          />
-          <Pagination
-            page={page}
-            hrefFor={pageHref}
-            noun="units"
-            className="border-t-0 px-0 md:hidden"
-          />
+          {units.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={Building2}
+                title="No units yet"
+                body="Add units first. Their balances, charges and payments show up here."
+                action={
+                  <ButtonLink href={workspacePath(workspaceId, 'units')} size="sm">
+                    Go to Units
+                  </ButtonLink>
+                }
+              />
+            </Card>
+          ) : (
+            <>
+              <div className="hidden md:block">
+                <BalancesTable
+                  rows={visible}
+                  selectedUnitId={selectedUnitId}
+                  sort={{ column: query.sort, direction: query.direction }}
+                  sortHref={(column) => {
+                    const next = nextSort(column, { sort: query.sort, direction: query.direction });
+                    return link({ sort: next.sort, dir: next.direction });
+                  }}
+                  recordHref={(unitId) => `${link({ unit: unitId })}#record-payment`}
+                  totals={totals}
+                  footer={<Pagination page={page} hrefFor={pageHref} noun="units" />}
+                />
+              </div>
+              <BalancesList
+                rows={visible}
+                statementHref={(unitId) => unitStatementPath(workspaceId, unitId)}
+              />
+              <Pagination
+                page={page}
+                hrefFor={pageHref}
+                noun="units"
+                className="border-t-0 px-0 md:hidden"
+              />
+            </>
+          )}
         </section>
-        {canRecordPayments && units.length > 0 && (
+        {showPaymentCard && (
           <RecordPaymentCard
             key={selectedUnitId ?? 'none'}
             workspaceId={workspaceId}
@@ -166,7 +192,7 @@ export default async function FinancePage({
           />
         )}
       </div>
-      {canRecordPayments && units.length > 0 && (
+      {showPaymentCard && (
         <ButtonLink
           href="#record-payment"
           variant="primary"

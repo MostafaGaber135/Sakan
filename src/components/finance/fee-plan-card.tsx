@@ -50,16 +50,19 @@ export function FeePlanCard({ workspaceId, plan, lastChanged, units }: FeePlanCa
       <form action={formAction} className="flex flex-col gap-5 p-5">
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">How fees are calculated</span>
-          <SegmentedChoices<FeeMethod>
-            name="method"
-            label="How fees are calculated"
-            defaultValue={method}
-            onChange={setMethod}
-            options={[
-              { value: 'FIXED', label: 'Fixed per unit' },
-              { value: 'BY_AREA', label: 'Per m²' },
-            ]}
-          />
+          <div className="max-w-80">
+            <SegmentedChoices<FeeMethod>
+              block
+              name="method"
+              label="How fees are calculated"
+              defaultValue={method}
+              onChange={setMethod}
+              options={[
+                { value: 'FIXED', label: 'Fixed per unit' },
+                { value: 'BY_AREA', label: 'Per m²' },
+              ]}
+            />
+          </div>
         </div>
         <Field
           label="Monthly rate"
