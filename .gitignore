@@ -55,3 +55,6 @@ next-env.d.ts
 /docs/screenshots/
 /test-results/
 /playwright-report/
+
+# motion review recordings (local only)
+docs/motion/*.webm
