@@ -1,6 +1,8 @@
 import { cloneElement, useId, type ReactElement, type ReactNode } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { cx } from '@/lib/class-names';
+import { Appear } from '@/components/motion/appear';
+import { ShakeOnError } from '@/components/motion/shake-on-error';
 
 type ControlProps = {
   id?: string;
@@ -34,12 +36,14 @@ export function Field({ label, helper, error, optional, aside, className, childr
         </label>
         {aside}
       </div>
-      {cloneElement(children, {
-        id,
-        invalid: Boolean(error) || children.props.invalid,
-        'aria-invalid': Boolean(error) || undefined,
-        'aria-describedby': hasDescription ? descriptionId : undefined,
-      })}
+      <ShakeOnError error={error}>
+        {cloneElement(children, {
+          id,
+          invalid: Boolean(error) || children.props.invalid,
+          'aria-invalid': Boolean(error) || undefined,
+          'aria-describedby': hasDescription ? descriptionId : undefined,
+        })}
+      </ShakeOnError>
       {error ? (
         <FieldError id={descriptionId}>{error}</FieldError>
       ) : (
@@ -55,9 +59,9 @@ export function Field({ label, helper, error, optional, aside, className, childr
 
 export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <p id={id} className="flex items-start gap-1.5 text-xs text-danger-text">
+    <Appear id={id} className="flex items-start gap-1.5 text-xs text-danger-text">
       <AlertCircle size={14} strokeWidth={1.75} className="mt-px shrink-0" aria-hidden />
       <span>{children}</span>
-    </p>
+    </Appear>
   );
 }
