@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import { formatAmount } from '@/lib/money';
 import { Avatar } from '@/components/ui/avatar';
 import { Money } from '@/components/ui/money';
@@ -9,7 +10,6 @@ import {
   Td,
   Th,
   TotalRow,
-  Tr,
   type SortDirection,
 } from '@/components/ui/table';
 import { cx } from '@/lib/class-names';
@@ -113,35 +113,37 @@ export function UnitsTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((unit) => (
-            <Tr key={unit.id} selected={unit.id === selectedUnitId}>
-              <Td className="font-medium">
-                <Link
-                  href={unitHref(unit.id)}
-                  scroll={false}
-                  className="text-text no-underline hover:underline"
-                >
-                  {unit.number}
-                </Link>
-              </Td>
-              <Td numeric>{unit.floor}</Td>
-              <Td numeric>{unit.areaSqm}</Td>
-              <Td numeric>{unit.occupants}</Td>
-              <Td>
-                <ResidentsCell unit={unit} />
-              </Td>
-              {showBalances && (
-                <>
-                  <Td align="end">
-                    <BalancePill balance={unit.balance} />
-                  </Td>
-                  <Td numeric className={balanceTextClass(unit.balance)}>
-                    {formatAmount(Math.abs(unit.balance))}
-                  </Td>
-                </>
-              )}
-            </Tr>
-          ))}
+          <MotionRows>
+            {rows.map((unit) => (
+              <MotionTr key={unit.id} selected={unit.id === selectedUnitId}>
+                <Td className="font-medium">
+                  <Link
+                    href={unitHref(unit.id)}
+                    scroll={false}
+                    className="text-text no-underline hover:underline"
+                  >
+                    {unit.number}
+                  </Link>
+                </Td>
+                <Td numeric>{unit.floor}</Td>
+                <Td numeric>{unit.areaSqm}</Td>
+                <Td numeric>{unit.occupants}</Td>
+                <Td>
+                  <ResidentsCell unit={unit} />
+                </Td>
+                {showBalances && (
+                  <>
+                    <Td align="end">
+                      <BalancePill balance={unit.balance} />
+                    </Td>
+                    <Td numeric className={balanceTextClass(unit.balance)}>
+                      {formatAmount(Math.abs(unit.balance))}
+                    </Td>
+                  </>
+                )}
+              </MotionTr>
+            ))}
+          </MotionRows>
         </tbody>
         <TotalRow>
           <Td>{totals.count} units</Td>
