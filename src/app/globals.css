@@ -247,8 +247,7 @@
     cursor: not-allowed;
   }
 
-  table,
-  .tabular-nums {
+  table {
     font-variant-numeric: tabular-nums;
   }
 
