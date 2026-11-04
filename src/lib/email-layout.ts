@@ -1,4 +1,8 @@
+import { absoluteUrl } from '@/lib/app-url';
 import { BRAND_BACKGROUND, BRAND_COLOR } from '@/lib/brand';
+
+const LOGO_PATH = '/icon/192';
+const LOGO_SIZE = 32;
 
 export type EmailParts = {
   subject: string;
@@ -69,8 +73,8 @@ function toHtml(parts: EmailParts) {
 
   const heading = escapeHtml(parts.heading ?? parts.subject);
   const logo = `<table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td style="width:28px;height:28px;border-radius:7px;background:${BRAND_COLOR};text-align:center;vertical-align:middle;"><div style="display:inline-block;width:9px;height:11px;border:2px solid #ffffff;border-bottom:0;border-radius:6px 6px 0 0;margin-top:6px;"></div></td>
-<td style="padding-left:10px;font-size:17px;font-weight:600;color:${TEXT_COLOR};">Sakan</td>
+<td style="vertical-align:middle;"><img src="${escapeHtml(absoluteUrl(LOGO_PATH))}" width="${LOGO_SIZE}" height="${LOGO_SIZE}" alt="Sakan" style="display:block;width:${LOGO_SIZE}px;height:${LOGO_SIZE}px;border:0;border-radius:8px;"></td>
+<td style="padding-left:10px;font-size:17px;font-weight:600;color:${TEXT_COLOR};vertical-align:middle;">Sakan</td>
 </tr></table>`;
 
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${heading}</title></head>

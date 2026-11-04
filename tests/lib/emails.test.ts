@@ -111,3 +111,13 @@ describe('email html', () => {
     expect(email.text).toContain('https://sakan.app/sign-in');
   });
 });
+
+describe('email logo', () => {
+  it('shows the Sakan logo as an image from the app url', () => {
+    const email = passwordResetEmail({ name: 'Laila', link: 'https://sakan.app/reset' });
+
+    expect(email.html).toMatch(
+      /<img src="https?:\/\/[^"]+\/icon\/192" width="32" height="32" alt="Sakan"/,
+    );
+  });
+});
