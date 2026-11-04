@@ -3,6 +3,7 @@ import {
   announcementEmail,
   changeEmailConfirmationEmail,
   invitationEmail,
+  passwordChangedEmail,
   passwordResetEmail,
   paymentReminderEmail,
 } from '@/lib/emails';
@@ -84,5 +85,29 @@ describe('announcementEmail', () => {
     expect(email.subject).toBe('Nile Tower: Water cut on Tuesday');
     expect(email.text).toContain('Fill your tanks.\nThe pump will be off.');
     expect(email.text).toContain('Mostafa Gaber posted an announcement in Nile Tower:');
+  });
+});
+
+describe('email html', () => {
+  it('escapes user text and links the action button', () => {
+    const email = announcementEmail({
+      name: 'Laila',
+      workspaceName: 'Nile Tower',
+      authorName: 'Mostafa',
+      title: 'Hello',
+      body: '<script>alert(1)</script>',
+      link: 'https://sakan.app/announcements',
+    });
+
+    expect(email.html).not.toContain('<script>alert(1)</script>');
+    expect(email.html).toContain('&lt;script&gt;');
+    expect(email.html).toContain('href="https://sakan.app/announcements"');
+  });
+
+  it('tells the owner when the password changes', () => {
+    const email = passwordChangedEmail({ name: 'Laila', link: 'https://sakan.app/sign-in' });
+
+    expect(email.subject).toBe('Your Sakan password was changed');
+    expect(email.text).toContain('https://sakan.app/sign-in');
   });
 });

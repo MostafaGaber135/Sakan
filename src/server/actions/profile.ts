@@ -12,6 +12,9 @@ import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import { readUploadedBytes } from '@/lib/uploads';
 import { rateLimitCheck } from '@/lib/rate-limits';
 import { checkRateLimits } from '@/server/rate-limit';
+import { sendEmail } from '@/server/email';
+import { passwordChangedEmail } from '@/lib/emails';
+import { absoluteUrl } from '@/lib/app-url';
 import {
   changeEmailSchema,
   changePasswordSchema,
@@ -108,6 +111,11 @@ export async function changePasswordAction(
     }
     throw error;
   }
+
+  void sendEmail({
+    to: user.email,
+    ...passwordChangedEmail({ name: user.name, link: absoluteUrl(SIGN_IN_PATH) }),
+  }).catch(console.error);
 
   revalidatePath(PROFILE_PATH);
   return { success: true, message: 'Password changed. You were signed out on every other device.' };

@@ -16,7 +16,7 @@ import { SearchInput } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { FilterChips, Tabs } from '@/components/ui/tabs';
 import { Pagination } from '@/components/ui/pagination';
-import { PAGE_PARAM } from '@/lib/pagination';
+import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
 import { MobileHeader } from '@/components/shell/mobile-header';
 import { InvitationsTable } from '@/components/members/invitations-table';
 import { InviteMemberDialog } from '@/components/members/invite-member-dialog';
@@ -72,6 +72,7 @@ export default async function MembersPage({
   const roleCounts = countByRole(rows);
   const { visible, page } = shapeMemberList(rows, query);
   const pageHref = (number: number) => link({ [PAGE_PARAM]: String(number) });
+  const invitationPage = paginate(invitations, parsePage(firstParam(search, PAGE_PARAM)));
   const basePath = workspacePath(workspaceId, 'members');
   const now = new Date();
   const link = (changes: Record<string, string | null>) => withParams(basePath, search, changes);
@@ -115,13 +116,13 @@ export default async function MembersPage({
           label="Members views"
           items={[
             {
-              href: link({ view: null }),
+              href: link({ view: null, [PAGE_PARAM]: null }),
               label: 'Members',
               count: members.length,
               active: !showInvitations,
             },
             {
-              href: link({ view: 'invitations' }),
+              href: link({ view: 'invitations', [PAGE_PARAM]: null }),
               label: 'Pending invitations',
               count: invitations.length,
               active: showInvitations,
@@ -131,7 +132,19 @@ export default async function MembersPage({
       )}
 
       {showInvitations ? (
-        <InvitationsTable invitations={invitations} workspaceId={workspaceId} now={now} />
+        <>
+          <InvitationsTable
+            invitations={invitationPage.items}
+            workspaceId={workspaceId}
+            now={now}
+          />
+          <Pagination
+            page={invitationPage}
+            hrefFor={pageHref}
+            noun="invitations"
+            className="border-t-0 px-0"
+          />
+        </>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">

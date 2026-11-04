@@ -23,7 +23,9 @@ type PasswordCardProps = { changedOn: string | null; otherDevices: number };
 export function PasswordCard({ changedOn, otherDevices }: PasswordCardProps) {
   const showToast = useToast();
   const formRef = useRef<HTMLFormElement>(null);
+  const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
+  const [repeat, setRepeat] = useState('');
   const [state, formAction, pending] = useActionState(changePasswordAction, INITIAL_STATE);
   const { formProps, errorFor, reset } = useFormValidation(changePasswordSchema);
   const errors = state.fieldErrors;
@@ -31,7 +33,9 @@ export function PasswordCard({ changedOn, otherDevices }: PasswordCardProps) {
   useActionSuccess(state, (result) => {
     showToast({ tone: 'success', title: 'Password changed', body: result.message });
     formRef.current?.reset();
+    setCurrent('');
     setNext('');
+    setRepeat('');
     reset();
   });
 
@@ -48,7 +52,13 @@ export function PasswordCard({ changedOn, otherDevices }: PasswordCardProps) {
         className="flex max-w-115 flex-col gap-4 p-5"
       >
         <Field label="Current password" error={errorFor('currentPassword', errors) ?? state.error}>
-          <PasswordInput name="currentPassword" autoComplete="current-password" required />
+          <PasswordInput
+            name="currentPassword"
+            autoComplete="current-password"
+            value={current}
+            onChange={(event) => setCurrent(event.target.value)}
+            required
+          />
         </Field>
         <div className="flex flex-col gap-2">
           <Field label="New password" error={errorFor('newPassword', errors)}>
@@ -63,7 +73,13 @@ export function PasswordCard({ changedOn, otherDevices }: PasswordCardProps) {
           <StrengthMeter password={next} />
         </div>
         <Field label="Repeat new password" error={errorFor('confirmPassword', errors)}>
-          <PasswordInput name="confirmPassword" autoComplete="new-password" required />
+          <PasswordInput
+            name="confirmPassword"
+            autoComplete="new-password"
+            value={repeat}
+            onChange={(event) => setRepeat(event.target.value)}
+            required
+          />
         </Field>
         {otherDevices > 0 && (
           <Alert

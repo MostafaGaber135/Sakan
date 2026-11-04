@@ -13,6 +13,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Tabs } from '@/components/ui/tabs';
 import { CommunityTabs } from '@/components/shell/community-tabs';
 import { MobileHeader } from '@/components/shell/mobile-header';
+import { Pagination } from '@/components/ui/pagination';
+import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
 import { NewPollDialog } from '@/components/polls/new-poll-dialog';
 import { ClosedPollRow, OpenPollRow, type PollRow } from '@/components/polls/poll-rows';
 import { DIALOG_PARAM, NEW_POLL_DIALOG } from '@/lib/dialogs';
@@ -43,6 +45,7 @@ export default async function PollsPage({
   }));
   const open = rows.filter((poll) => poll.isOpen).map((poll) => poll.row);
   const closed = rows.filter((poll) => !poll.isOpen).map((poll) => poll.row);
+  const closedPage = paginate(closed, parsePage(firstParam(search, PAGE_PARAM)));
   const showClosedOnly = firstParam(search, 'view') === 'closed';
   const basePath = workspacePath(workspaceId, 'polls');
   const eligibleUnits = summaries[0]?.tally.eligibleUnits ?? 0;
@@ -145,10 +148,15 @@ export default async function PollsPage({
           )}
           <Card aria-labelledby={showClosedOnly ? undefined : 'closed-heading'}>
             <ul>
-              {closed.map((row) => (
+              {closedPage.items.map((row) => (
                 <ClosedPollRow key={row.id} row={row} />
               ))}
             </ul>
+            <Pagination
+              page={closedPage}
+              hrefFor={(number) => withParams(basePath, search, { [PAGE_PARAM]: String(number) })}
+              noun="closed polls"
+            />
           </Card>
           <p className="text-sm text-text-3">
             Majority = more than half of all {eligibleUnits} units chose it. Plurality = most votes,

@@ -9,17 +9,17 @@ const earlier = Array.from({ length: EARLIER_PAGE_SIZE + 2 }, (_, index) => ({
 
 describe('splitAnnouncements', () => {
   it('keeps every pinned one and pages the earlier ones', () => {
-    const view = splitAnnouncements([pinned, ...earlier], false);
+    const view = splitAnnouncements([pinned, ...earlier], 1);
 
     expect(view.pinned).toEqual([pinned]);
-    expect(view.earlier).toHaveLength(EARLIER_PAGE_SIZE);
-    expect(view.hiddenCount).toBe(2);
+    expect(view.earlier.items).toHaveLength(EARLIER_PAGE_SIZE);
+    expect(view.earlier.pageCount).toBe(2);
   });
 
-  it('shows everything when asked', () => {
-    const view = splitAnnouncements([pinned, ...earlier], true);
+  it('shows the rest on the next page', () => {
+    const view = splitAnnouncements([pinned, ...earlier], 2);
 
-    expect(view.earlier).toHaveLength(EARLIER_PAGE_SIZE + 2);
-    expect(view.hiddenCount).toBe(0);
+    expect(view.earlier.items).toHaveLength(2);
+    expect(view.pinned).toEqual([pinned]);
   });
 });

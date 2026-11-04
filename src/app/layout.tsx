@@ -1,9 +1,11 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { getThemePreference } from '@/server/theme';
 import { SYSTEM_THEME_SCRIPT } from '@/lib/theme';
 import { ThemeSync } from '@/components/shell/theme-sync';
 import { ToastProvider } from '@/components/ui/toast';
+import { ServiceWorker } from '@/components/shell/service-worker';
+import { BRAND_COLOR } from '@/lib/brand';
 import './globals.css';
 
 const plexSans = localFont({
@@ -38,6 +40,12 @@ const plexMono = localFont({
 export const metadata: Metadata = {
   title: 'Sakan',
   description: 'Building & compound management platform',
+  applicationName: 'Sakan',
+  appleWebApp: { capable: true, title: 'Sakan', statusBarStyle: 'default' },
+};
+
+export const viewport: Viewport = {
+  themeColor: BRAND_COLOR,
 };
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
@@ -57,6 +65,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       </head>
       <body className="flex min-h-full flex-col">
         <ThemeSync preference={theme} />
+        <ServiceWorker />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

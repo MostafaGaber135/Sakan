@@ -19,6 +19,7 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
   const [state, formAction, pending] = useActionState(signUpAction, INITIAL_STATE);
   const { formProps, errorFor } = useFormValidation(signUpSchema);
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const emailError = errorFor('email', state.fieldErrors);
   const passwordError = errorFor('password', state.fieldErrors);
 
@@ -69,7 +70,13 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
           <StrengthMeter password={password} id="sign-up-password-strength" />
         </div>
         <Field label="Confirm password" error={errorFor('confirmPassword', state.fieldErrors)}>
-          <PasswordInput name="confirmPassword" autoComplete="new-password" required />
+          <PasswordInput
+            name="confirmPassword"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            required
+          />
         </Field>
       </div>
       {state.error && <p className="text-sm text-danger-text">{state.error}</p>}

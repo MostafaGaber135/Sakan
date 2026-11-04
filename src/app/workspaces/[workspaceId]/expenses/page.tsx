@@ -24,6 +24,8 @@ import { MobileHeader } from '@/components/shell/mobile-header';
 import { CategoryCard } from '@/components/expenses/category-card';
 import { ExpensesTable } from '@/components/expenses/expenses-table';
 import { MonthSwitcher } from '@/components/expenses/month-switcher';
+import { Pagination } from '@/components/ui/pagination';
+import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
 import { RecordExpenseDialog } from '@/components/expenses/record-expense-dialog';
 import { DIALOG_PARAM, RECORD_EXPENSE_DIALOG } from '@/lib/dialogs';
 
@@ -49,6 +51,10 @@ export default async function ExpensesPage({
   ]);
 
   const query = parseExpenseQuery(search);
+  const expensePage = paginate(
+    sortExpenses(expenses, query),
+    parsePage(firstParam(search, PAGE_PARAM)),
+  );
   const totals = expenseTotals(expenses);
   const month = formatPeriodMonth(period);
   const basePath = workspacePath(workspaceId, 'expenses');
@@ -117,36 +123,41 @@ export default async function ExpensesPage({
         ]}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        {expenses.length === 0 ? (
-          <Card>
-            <EmptyState
-              icon={Receipt}
-              title={`No expenses in ${formatPeriod(period)}`}
-              body="Record a bill to see it here and in each unit's statement."
-              action={
-                canManage && (
-                  <ButtonLink href={recordHref} size="sm" icon={Plus} scroll={false}>
-                    Record expense
-                  </ButtonLink>
-                )
-              }
-            />
-          </Card>
-        ) : (
-          <ExpensesTable
-            rows={sortExpenses(expenses, query)}
-            sort={{ column: query.sort, direction: query.direction }}
-            sortHref={(column) => {
-              const next = nextSort(column, { sort: query.sort, direction: query.direction });
-              return link({ sort: next.sort, dir: next.direction });
-            }}
-            totalLabel={`${pluralize(totals.count, 'expense')} in ${formatPeriod(period)}`}
-            totalPiasters={totals.totalPiasters}
+      {expenses.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={Receipt}
+            title={`No expenses in ${formatPeriod(period)}`}
+            body={
+              canManage
+                ? "Use Record expense at the top to add a bill. It shows here and on each unit's statement."
+                : 'Bills recorded by the building management will show here.'
+            }
           />
-        )}
-        <CategoryCard rows={categoryRows(summary.byCategory)} />
-      </div>
+        </Card>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="flex min-w-0 flex-col">
+            <ExpensesTable
+              rows={expensePage.items}
+              sort={{ column: query.sort, direction: query.direction }}
+              sortHref={(column) => {
+                const next = nextSort(column, { sort: query.sort, direction: query.direction });
+                return link({ sort: next.sort, dir: next.direction, [PAGE_PARAM]: null });
+              }}
+              totalLabel={`${pluralize(totals.count, 'expense')} in ${formatPeriod(period)}`}
+              totalPiasters={totals.totalPiasters}
+            />
+            <Pagination
+              page={expensePage}
+              hrefFor={(number) => link({ [PAGE_PARAM]: String(number) })}
+              noun="expenses"
+              className="border-t-0 px-0"
+            />
+          </div>
+          <CategoryCard rows={categoryRows(summary.byCategory)} />
+        </div>
+      )}
 
       {canManage && (
         <RecordExpenseDialog workspaceId={workspaceId} units={splitUnits} today={cairoToday()} />
