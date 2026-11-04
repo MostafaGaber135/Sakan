@@ -1,5 +1,6 @@
 import { Check, Wrench, X } from 'lucide-react';
 import { cx } from '@/lib/class-names';
+import { TimelineConnector, TimelineDot } from '@/components/motion/timeline-motion';
 
 export type TimelineState = 'done' | 'current' | 'todo' | 'cancelled';
 
@@ -30,20 +31,22 @@ function StepIcon({ state }: { state: TimelineState }) {
 export function Timeline({ steps }: { steps: TimelineStep[] }) {
   return (
     <ol className="flex flex-col">
-      {steps.map((step) => (
+      {steps.map((step, index) => (
         <li
           key={step.label}
           aria-current={step.state === 'current' ? 'step' : undefined}
-          className="relative grid grid-cols-[20px_1fr] gap-x-3 pb-[18px] last:pb-0 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:start-[9.5px] [&:not(:last-child)]:before:top-[22px] [&:not(:last-child)]:before:bottom-0.5 [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-border-strong [&:not(:last-child)]:before:content-['']"
+          className="relative grid grid-cols-[20px_1fr] gap-x-3 pb-[18px] last:pb-0"
         >
-          <span
+          {index < steps.length - 1 && <TimelineConnector filled={step.state === 'done'} />}
+          <TimelineDot
+            state={step.state}
             className={cx(
-              'grid size-5 place-items-center rounded-full border',
+              'relative grid size-5 place-items-center rounded-full border',
               DOT_CLASSES[step.state],
             )}
           >
             <StepIcon state={step.state} />
-          </span>
+          </TimelineDot>
           <div>
             <p className={cx('text-base', step.state === 'todo' ? 'text-text-3' : 'font-semibold')}>
               {step.label}
