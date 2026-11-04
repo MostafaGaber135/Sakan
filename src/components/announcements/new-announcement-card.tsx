@@ -74,9 +74,9 @@ export function NewAnnouncementCard({
           />
         )}
         {state.error && !pinsFull && <p className="text-sm text-danger-text">{state.error}</p>}
-        <div className="flex justify-end gap-2">
+        <div className="grid grid-cols-[auto_1fr] gap-2">
           <Button
-            variant="ghost"
+            variant="secondary"
             onClick={() => {
               formRef.current?.reset();
               setPin(false);
@@ -84,8 +84,14 @@ export function NewAnnouncementCard({
           >
             Discard
           </Button>
-          <Button type="submit" variant="primary" loading={pending} disabled={pinsFull}>
-            Post to {placeName}
+          <Button
+            type="submit"
+            variant="primary"
+            loading={pending}
+            disabled={pinsFull}
+            className="min-w-0"
+          >
+            <span className="truncate">Post to {placeName}</span>
           </Button>
         </div>
         <p className="text-xs text-text-3">

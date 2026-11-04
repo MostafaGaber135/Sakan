@@ -116,7 +116,7 @@ export function ManagerDashboard({ workspaceId, role, data, now }: ManagerDashbo
           },
         ]}
       />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*]:h-full">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] *:h-full">
         <ExpenseCategoriesCard
           title={`${month} expenses by category`}
           categories={data.summary.byCategory}
@@ -130,7 +130,7 @@ export function ManagerDashboard({ workspaceId, role, data, now }: ManagerDashbo
           reminderNote={`Reminders go out automatically on ${formatCairoDayMonth(nextReminder)} at ${formatCairoTime(nextReminder)}.`}
         />
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*]:h-full">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] *:h-full">
         <PinnedAnnouncementsCard
           announcements={data.pinned}
           allHref={workspacePath(workspaceId, 'announcements')}

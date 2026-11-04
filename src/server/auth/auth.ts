@@ -3,7 +3,7 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { prisma } from '@/server/db';
-import { sendEmail } from '@/server/email';
+import { sendEmailAfterResponse } from '@/server/email';
 import {
   changeEmailConfirmationEmail,
   passwordChangedEmail,
@@ -35,16 +35,16 @@ export const auth = betterAuth({
     resetPasswordTokenExpiresIn: PASSWORD_RESET_TTL_HOURS * SECONDS_PER_HOUR,
     revokeSessionsOnPasswordReset: true,
     onPasswordReset: async ({ user }) => {
-      void sendEmail({
+      sendEmailAfterResponse({
         to: user.email,
         ...passwordChangedEmail({ name: user.name, link: absoluteUrl(SIGN_IN_PATH) }),
-      }).catch(console.error);
+      });
     },
     sendResetPassword: async ({ user, url }) => {
-      void sendEmail({
+      sendEmailAfterResponse({
         to: user.email,
         ...passwordResetEmail({ name: user.name, link: url }),
-      }).catch(console.error);
+      });
     },
   },
 
@@ -52,10 +52,10 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      void sendEmail({
+      sendEmailAfterResponse({
         to: user.email,
         ...emailVerificationEmail({ name: user.name, link: url }),
-      }).catch(console.error);
+      });
     },
   },
 
@@ -63,10 +63,10 @@ export const auth = betterAuth({
     changeEmail: {
       enabled: true,
       sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
-        void sendEmail({
+        sendEmailAfterResponse({
           to: user.email,
           ...changeEmailConfirmationEmail({ name: user.name, newEmail, link: url }),
-        }).catch(console.error);
+        });
       },
     },
   },
