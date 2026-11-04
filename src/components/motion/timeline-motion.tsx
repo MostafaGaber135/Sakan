@@ -1,13 +1,13 @@
 'use client';
 
-import { useRef, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import * as m from 'motion/react-m';
 import { cx } from '@/lib/class-names';
 import { DOT_START_SCALE, DURATION, EASE, SPRING } from '@/lib/motion';
 
 function useChangedSinceMount<Value>(value: Value) {
-  const first = useRef(value);
-  return first.current !== value;
+  const [first] = useState(value);
+  return first !== value;
 }
 
 export function TimelineDot({

@@ -1,4 +1,5 @@
 import { PageReveal } from '@/components/motion/page-reveal';
+import { MotionArticle, MotionList } from '@/components/motion/motion-list';
 import { Megaphone, Pin } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import { listAnnouncements, MAX_PINNED } from '@/server/services/announcement';
@@ -33,7 +34,10 @@ function AnnouncementItem({
   canManage: boolean;
 }) {
   return (
-    <article className="flex items-start gap-3 border-b border-border px-5 py-4 last:border-b-0">
+    <MotionArticle
+      layoutId={`announcement-${announcement.id}`}
+      className="flex items-start gap-3 border-b border-border bg-surface px-5 py-4 last:border-b-0"
+    >
       {!canManage && (
         <span className="mt-1 w-4 shrink-0 text-text-3">
           {announcement.pinned && <Pin size={14} strokeWidth={1.75} aria-label="Pinned" />}
@@ -54,7 +58,7 @@ function AnnouncementItem({
           pinned={announcement.pinned}
         />
       )}
-    </article>
+    </MotionArticle>
   );
 }
 
@@ -134,7 +138,9 @@ export default async function AnnouncementsPage({
                 <Pin size={14} strokeWidth={1.75} aria-hidden />
                 Pinned · {view.pinned.length} of {MAX_PINNED}
               </h2>
-              <Card>{view.pinned.map(item)}</Card>
+              <Card>
+                <MotionList>{view.pinned.map(item)}</MotionList>
+              </Card>
             </section>
           )}
           {view.earlier.total > 0 && (
@@ -143,7 +149,7 @@ export default async function AnnouncementsPage({
                 {view.pinned.length > 0 ? 'Earlier' : 'All announcements'}
               </h2>
               <Card>
-                {view.earlier.items.map(item)}
+                <MotionList>{view.earlier.items.map(item)}</MotionList>
                 <Pagination
                   page={view.earlier}
                   hrefFor={(number) =>

@@ -64,7 +64,7 @@ export function Switch({ label, description, className, ...props }: ChoiceProps)
         type="checkbox"
         role="switch"
         className={cx(
-          "relative mt-px h-[18px] w-8 shrink-0 cursor-pointer appearance-none rounded-full border border-border-strong bg-surface-3 after:absolute after:start-0.5 after:top-0.5 after:size-3 after:rounded-full after:bg-surface after:shadow-1 after:transition-[inset-inline-start] after:content-[''] checked:border-accent checked:bg-accent checked:after:start-4 focus-visible:shadow-focus",
+          "relative mt-px h-4.5 w-8 shrink-0 cursor-pointer appearance-none rounded-full border border-border-strong bg-surface-3 after:absolute after:inset-s-0.5 after:top-0.5 after:size-3 after:rounded-full after:bg-surface after:shadow-1 after:transition-[inset-inline-start] after:content-[''] checked:border-accent checked:bg-accent checked:after:inset-s-4 focus-visible:shadow-focus",
           className,
         )}
         {...props}
@@ -73,7 +73,7 @@ export function Switch({ label, description, className, ...props }: ChoiceProps)
   );
 }
 
-type RadioCardProps = ChoiceProps & { indicatorId?: string };
+type RadioCardProps = ChoiceProps & { indicatorId?: string; highlight?: boolean };
 
 const CHECKED_CARD = 'rounded-md bg-accent-subtle shadow-[inset_0_0_0_1px_var(--accent)]';
 
@@ -82,6 +82,7 @@ export function RadioCard({
   description,
   className,
   indicatorId,
+  highlight = false,
   ...props
 }: RadioCardProps) {
   return (
@@ -96,7 +97,11 @@ export function RadioCard({
       )}
     >
       {indicatorId && props.checked && (
-        <ActiveIndicator layoutId={indicatorId} className={cx('-inset-px', CHECKED_CARD)} />
+        <ActiveIndicator
+          layoutId={indicatorId}
+          pulse={highlight}
+          className={cx('-inset-px', CHECKED_CARD)}
+        />
       )}
       <input
         type="radio"
