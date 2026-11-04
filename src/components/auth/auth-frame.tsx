@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { cx } from '@/lib/class-names';
 import { Brand } from '@/components/shell/brand';
 import { AuthShowcase } from './auth-showcase';
+import { PageReveal } from '@/components/motion/page-reveal';
 
 export function AuthFrame({ children }: { children: ReactNode }) {
   return (
@@ -12,7 +13,9 @@ export function AuthFrame({ children }: { children: ReactNode }) {
           <Brand />
         </header>
         <main className="flex flex-1 items-start justify-center px-4 py-6 md:items-center">
-          <div className="flex w-full max-w-100 flex-col gap-6">{children}</div>
+          <div className="flex w-full max-w-100 flex-col gap-6">
+            <PageReveal>{children}</PageReveal>
+          </div>
         </main>
         <footer className="px-8 py-5 text-center text-xs text-text-3">
           © {new Date().getFullYear()} Sakan
