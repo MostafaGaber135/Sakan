@@ -1,8 +1,12 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import { useDragControls, type PanInfo } from 'motion/react';
+import * as m from 'motion/react-m';
 import { X } from 'lucide-react';
 import { cx } from '@/lib/class-names';
+import { SHEET_DISMISS_OFFSET_PX, SHEET_DISMISS_VELOCITY } from '@/lib/motion';
+import { useDialogMotion } from '@/components/motion/use-dialog-motion';
 import { Button } from './button';
 
 type ModalProps = {
@@ -17,6 +21,9 @@ type ModalProps = {
 };
 
 type ModalSize = 'md' | 'lg';
+
+const SHEET_DRAG_CONSTRAINTS = { top: 0, bottom: 0 };
+const SHEET_DRAG_ELASTIC = { top: 0, bottom: 1 };
 
 const SIZE_CLASSES: Record<ModalSize, string> = {
   md: 'sm:w-120',
@@ -35,22 +42,29 @@ export function Modal({
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) {
-      return;
+  const { y, opacity, scale } = useDialogMotion(dialogRef, open);
+  const dragControls = useDragControls();
+
+  function onDragEnd(_event: PointerEvent, info: PanInfo) {
+    if (info.offset.y > SHEET_DISMISS_OFFSET_PX || info.velocity.y > SHEET_DISMISS_VELOCITY) {
+      onClose();
     }
-    if (open && !dialog.open) {
-      dialog.showModal();
-    }
-    if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
+  }
 
   return (
-    <dialog
+    <m.dialog
       ref={dialogRef}
+      style={{ y, opacity, scale }}
+      drag="y"
+      dragControls={dragControls}
+      dragListener={false}
+      dragConstraints={SHEET_DRAG_CONSTRAINTS}
+      dragElastic={SHEET_DRAG_ELASTIC}
+      onDragEnd={onDragEnd}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClose={onClose}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -64,8 +78,11 @@ export function Modal({
     >
       <div
         aria-hidden
-        className="mx-auto mt-2 mb-1 h-1 w-9 rounded-sm bg-border-strong sm:hidden"
-      />
+        onPointerDown={(event) => dragControls.start(event)}
+        className="flex cursor-grab touch-none justify-center pt-2 pb-1 sm:hidden"
+      >
+        <span className="h-1 w-9 rounded-sm bg-border-strong" />
+      </div>
       <header className="flex items-start gap-3 px-6 pt-5 pb-1">
         <div className="min-w-0 flex-1">
           <h2 className="text-h2">{title}</h2>
@@ -88,6 +105,6 @@ export function Modal({
           {footer}
         </footer>
       )}
-    </dialog>
+    </m.dialog>
   );
 }

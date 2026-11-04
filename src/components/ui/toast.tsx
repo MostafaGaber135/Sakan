@@ -2,6 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
+import { endDirection, slideFromEnd } from '@/lib/motion';
 import { Button } from './button';
 
 const TOAST_DURATION_MS = 5000;
@@ -74,11 +77,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={show}>
       {children}
       <div className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:end-6 sm:bottom-6">
-        {toasts.map((toast) => (
-          <div key={toast.id} className="pointer-events-auto">
-            <ToastItem toast={toast} dismiss={dismiss} />
-          </div>
-        ))}
+        <AnimatePresence initial={false}>
+          {toasts.map((toast) => (
+            <m.div
+              key={toast.id}
+              layout
+              custom={endDirection()}
+              variants={slideFromEnd}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="pointer-events-auto"
+            >
+              <ToastItem toast={toast} dismiss={dismiss} />
+            </m.div>
+          ))}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

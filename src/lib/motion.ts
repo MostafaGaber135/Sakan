@@ -17,6 +17,7 @@ export const EXIT: Transition = { duration: DURATION.fast, ease: EASE.exit };
 
 export const STAGGER_SECONDS = 0.04;
 export const RISE_PX = 10;
+export const SLIDE_PX = 24;
 export const DIALOG_START_SCALE = 0.96;
 export const PRESS_SCALE = 0.97;
 export const COUNT_SECONDS = 0.6;
@@ -39,9 +40,9 @@ export const fadeScale: Variants = {
 };
 
 export const slideFromEnd: Variants = {
-  hidden: (direction: number = 1) => ({ opacity: 0, x: 24 * direction }),
+  hidden: (direction: number = 1) => ({ opacity: 0, x: SLIDE_PX * direction }),
   visible: { opacity: 1, x: 0, transition: SPRING.soft },
-  exit: (direction: number = 1) => ({ opacity: 0, x: 24 * direction, transition: EXIT }),
+  exit: (direction: number = 1) => ({ opacity: 0, x: SLIDE_PX * direction, transition: EXIT }),
 };
 
 export const listContainer: Variants = {
@@ -55,6 +56,6 @@ export const listItem: Variants = {
   exit: { opacity: 0, transition: EXIT },
 };
 
-export function endDirection(element: Element | null) {
-  return element?.closest('[dir="rtl"]') ? -1 : 1;
+export function endDirection() {
+  return typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? -1 : 1;
 }
