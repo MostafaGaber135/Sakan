@@ -1,5 +1,6 @@
 import { cx } from '@/lib/class-names';
 import { formatAmount } from '@/lib/money';
+import { AnimatedAmount } from '@/components/motion/animated-amount';
 
 export type MoneyTone = 'auto' | 'neutral' | 'owed' | 'credit';
 
@@ -9,6 +10,7 @@ type MoneyProps = {
   currency?: boolean;
   suffix?: string;
   className?: string;
+  animated?: boolean;
 };
 
 function resolveTone(piasters: number, tone: MoneyTone) {
@@ -33,6 +35,7 @@ export function Money({
   currency = true,
   suffix,
   className,
+  animated = false,
 }: MoneyProps) {
   const resolved = resolveTone(piasters, tone);
   const shown = tone === 'auto' ? Math.abs(piasters) : piasters;
@@ -49,7 +52,7 @@ export function Money({
           EGP
         </span>
       )}
-      {formatAmount(shown)}
+      {animated ? <AnimatedAmount piasters={shown} /> : formatAmount(shown)}
       {suffix && <span className="ms-1 text-xs font-normal text-text-3">{suffix}</span>}
     </span>
   );

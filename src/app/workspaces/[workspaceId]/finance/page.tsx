@@ -91,13 +91,23 @@ export default async function FinancePage({
           <div className="flex flex-col gap-0.5 border-e border-border px-3 py-2.5">
             <dt className="text-xs text-text-3">Owed · {pluralize(counts.owes, 'unit')}</dt>
             <dd>
-              <Money piasters={totals.owedPiasters} tone="owed" className="font-semibold" />
+              <Money
+                animated
+                piasters={totals.owedPiasters}
+                tone="owed"
+                className="font-semibold"
+              />
             </dd>
           </div>
           <div className="flex flex-col gap-0.5 px-3 py-2.5">
             <dt className="text-xs text-text-3">Credit · {pluralize(counts.credit, 'unit')}</dt>
             <dd>
-              <Money piasters={totals.creditPiasters} tone="credit" className="font-semibold" />
+              <Money
+                animated
+                piasters={totals.creditPiasters}
+                tone="credit"
+                className="font-semibold"
+              />
             </dd>
           </div>
         </dl>

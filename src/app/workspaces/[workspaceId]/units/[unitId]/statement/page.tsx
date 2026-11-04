@@ -109,18 +109,19 @@ export default async function StatementPage({
         items={[
           {
             label: 'Balance',
-            value: <Money piasters={view.closingBalance} tone="auto" />,
+            value: <Money animated piasters={view.closingBalance} tone="auto" />,
             meta: balanceWord(view.closingBalance),
           },
           {
             label: `Charges · ${since}`,
-            value: <Money piasters={view.chargesPiasters} />,
+            value: <Money animated piasters={view.chargesPiasters} />,
             meta: `${pluralize(view.monthlyFees, 'monthly fee')}, ${pluralize(view.sharedBills, 'shared bill')}`,
           },
           {
             label: `Payments · ${since}`,
             value: (
               <Money
+                animated
                 piasters={view.paymentsPiasters}
                 tone={view.paymentsPiasters > 0 ? 'credit' : 'neutral'}
               />

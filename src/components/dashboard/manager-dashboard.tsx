@@ -91,13 +91,14 @@ export function ManagerDashboard({ workspaceId, role, data, now }: ManagerDashbo
         items={[
           {
             label: 'Fund balance',
-            value: <Money piasters={data.fund.balancePiasters} />,
+            value: <Money animated piasters={data.fund.balancePiasters} />,
             meta: `After ${previousMonth} expenses`,
           },
           {
             label: 'Owed by units',
             value: (
               <Money
+                animated
                 piasters={data.owedPiasters}
                 tone={data.owedPiasters > 0 ? 'owed' : 'neutral'}
               />
@@ -106,17 +107,17 @@ export function ManagerDashboard({ workspaceId, role, data, now }: ManagerDashbo
           },
           {
             label: `Expenses · ${month}`,
-            value: <Money piasters={data.summary.totalPiasters} />,
+            value: <Money animated piasters={data.summary.totalPiasters} />,
             meta: spentChangeNote(data.spentChange, previousMonth),
           },
           {
             label: `Collected · ${month}`,
-            value: <Money piasters={data.collected.collectedPiasters} />,
+            value: <Money animated piasters={data.collected.collectedPiasters} />,
             meta: `From ${data.collected.payments} payment${data.collected.payments === 1 ? '' : 's'}`,
           },
         ]}
       />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] *:h-full">
+      <div className="grid gap-6 *:h-full *:card-lift lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <ExpenseCategoriesCard
           title={`${month} expenses by category`}
           categories={data.summary.byCategory}
@@ -130,7 +131,7 @@ export function ManagerDashboard({ workspaceId, role, data, now }: ManagerDashbo
           reminderNote={`Reminders go out automatically on ${formatCairoDayMonth(nextReminder)} at ${formatCairoTime(nextReminder)}.`}
         />
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] *:h-full">
+      <div className="grid gap-6 *:h-full *:card-lift lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <PinnedAnnouncementsCard
           announcements={data.pinned}
           allHref={workspacePath(workspaceId, 'announcements')}
