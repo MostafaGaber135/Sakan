@@ -6,6 +6,7 @@ import { prisma } from '@/server/db';
 import { sendEmail } from '@/server/email';
 import {
   changeEmailConfirmationEmail,
+  passwordChangedEmail,
   passwordResetEmail,
   emailVerificationEmail,
 } from '@/lib/emails';
@@ -14,7 +15,8 @@ import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_RESET_TTL_HOURS,
 } from '@/lib/auth-policy';
-import { appUrl, PRODUCTION_URL } from '@/lib/app-url';
+import { absoluteUrl, appUrl, PRODUCTION_URL } from '@/lib/app-url';
+import { SIGN_IN_PATH } from '@/lib/paths';
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@/lib/time';
 
 const SESSION_TTL_SECONDS = 7 * SECONDS_PER_DAY;
@@ -32,6 +34,12 @@ export const auth = betterAuth({
     maxPasswordLength: MAX_PASSWORD_LENGTH,
     resetPasswordTokenExpiresIn: PASSWORD_RESET_TTL_HOURS * SECONDS_PER_HOUR,
     revokeSessionsOnPasswordReset: true,
+    onPasswordReset: async ({ user }) => {
+      void sendEmail({
+        to: user.email,
+        ...passwordChangedEmail({ name: user.name, link: absoluteUrl(SIGN_IN_PATH) }),
+      }).catch(console.error);
+    },
     sendResetPassword: async ({ user, url }) => {
       void sendEmail({
         to: user.email,

@@ -189,6 +189,57 @@
     background: var(--bg);
   }
 
+  html,
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: var(--border-strong) padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--text-3) padding-box;
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  button,
+  [role='button'],
+  [role='menuitem'],
+  [role='menuitemradio'],
+  [role='tab'],
+  select,
+  summary,
+  label:has(input[type='radio']),
+  label:has(input[type='checkbox']),
+  input[type='file'],
+  input[type='radio'],
+  input[type='checkbox'] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled='true'],
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
   table,
   .tabular-nums {
     font-variant-numeric: tabular-nums;

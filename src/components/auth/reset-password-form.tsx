@@ -16,6 +16,7 @@ const INITIAL_STATE: FormState = {};
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [state, formAction, pending] = useActionState(
     resetPasswordAction.bind(null, token),
     INITIAL_STATE,
@@ -38,7 +39,13 @@ export function ResetPasswordForm({ token }: { token: string }) {
           <StrengthMeter password={password} />
         </div>
         <Field label="Repeat new password" error={errorFor('confirmPassword', state.fieldErrors)}>
-          <PasswordInput name="confirmPassword" autoComplete="new-password" required />
+          <PasswordInput
+            name="confirmPassword"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            required
+          />
         </Field>
       </div>
       <Alert tone="neutral" icon={Info} title="You'll be signed out on every other device." />

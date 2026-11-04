@@ -8,12 +8,12 @@ import { formatCairoDateTime } from '@/lib/format';
 import { can } from '@/lib/permissions';
 import { workspacePath } from '@/lib/paths';
 import { firstParam, withParams } from '@/lib/search-params';
-import { pluralize, shortPlaceName } from '@/lib/text';
-import { Button, ButtonLink } from '@/components/ui/button';
+import { shortPlaceName } from '@/lib/text';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
-import { TableFooter } from '@/components/ui/table';
+import { Pagination } from '@/components/ui/pagination';
+import { PAGE_PARAM, parsePage } from '@/lib/pagination';
 import { CommunityTabs } from '@/components/shell/community-tabs';
 import { MobileHeader } from '@/components/shell/mobile-header';
 import { AnnouncementActions } from '@/components/announcements/announcement-actions';
@@ -74,7 +74,7 @@ export default async function AnnouncementsPage({
   ]);
 
   const basePath = workspacePath(workspaceId, 'announcements');
-  const view = splitAnnouncements(announcements, firstParam(search, 'show') === 'all');
+  const view = splitAnnouncements(announcements, parsePage(firstParam(search, PAGE_PARAM)));
   const placeName = shortPlaceName(workspace.name);
   const item = (announcement: Announcement) => (
     <AnnouncementItem
@@ -136,25 +136,20 @@ export default async function AnnouncementsPage({
               <Card>{view.pinned.map(item)}</Card>
             </section>
           )}
-          {view.earlier.length > 0 && (
+          {view.earlier.total > 0 && (
             <section aria-labelledby="earlier-heading" className="flex flex-col gap-3">
               <h2 id="earlier-heading" className="text-sm font-semibold text-text-2">
                 {view.pinned.length > 0 ? 'Earlier' : 'All announcements'}
               </h2>
               <Card>
-                {view.earlier.map(item)}
-                <TableFooter>
-                  <span>{pluralize(announcements.length, 'announcement')}</span>
-                  {view.hiddenCount > 0 ? (
-                    <ButtonLink href={withParams(basePath, search, { show: 'all' })} size="sm">
-                      Older entries
-                    </ButtonLink>
-                  ) : (
-                    <Button size="sm" disabled>
-                      Older entries
-                    </Button>
-                  )}
-                </TableFooter>
+                {view.earlier.items.map(item)}
+                <Pagination
+                  page={view.earlier}
+                  hrefFor={(number) =>
+                    withParams(basePath, search, { [PAGE_PARAM]: String(number) })
+                  }
+                  noun="announcements"
+                />
               </Card>
             </section>
           )}

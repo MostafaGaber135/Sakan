@@ -24,6 +24,14 @@ const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
 ];
 
+const CLIENT_CACHE_SECONDS = { dynamic: 30, static: 300 };
+
+const serviceWorkerHeaders = [
+  { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+  { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+  { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self'" },
+];
+
 const nextConfig: NextConfig = {
   reactCompiler: true,
   poweredByHeader: false,
@@ -39,9 +47,13 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: '5mb',
     },
+    staleTimes: CLIENT_CACHE_SECONDS,
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      { source: '/sw.js', headers: serviceWorkerHeaders },
+    ];
   },
 };
 

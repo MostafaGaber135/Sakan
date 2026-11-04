@@ -25,10 +25,7 @@ export function SignInForm({ next }: { next: string }) {
     if (!validate(form)) {
       return;
     }
-    const formData = new FormData(form);
-    const password = form.elements.namedItem('password') as HTMLInputElement;
-    password.value = '';
-    startTransition(() => formAction(formData));
+    startTransition(() => formAction(new FormData(form)));
   }
 
   return (

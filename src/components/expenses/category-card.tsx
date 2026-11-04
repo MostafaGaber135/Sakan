@@ -9,34 +9,34 @@ type CategoryCardProps = {
 };
 
 export function CategoryCard({ rows }: CategoryCardProps) {
-  const largest = rows[0]?.totalPiasters ?? 0;
+  const spent = rows.filter((row) => row.totalPiasters > 0);
+  const unused = rows.filter((row) => row.totalPiasters === 0);
+  const largest = spent[0]?.totalPiasters ?? 0;
 
   return (
     <Card>
       <CardHeader title="By category" aside="Largest first" />
       <ul className="flex flex-col gap-4 p-5">
-        {rows.map((row, index) =>
-          row.totalPiasters === 0 ? (
-            <li key={row.category} className="flex justify-between text-base text-text-3">
+        {spent.map((row, index) => (
+          <li key={row.category} className="flex flex-col gap-2">
+            <div className="flex justify-between text-base">
               <span>{EXPENSE_CATEGORY_LABELS[row.category]}</span>
-              <span className="tabular-nums">{formatAmount(0)}</span>
-            </li>
-          ) : (
-            <li key={row.category} className="flex flex-col gap-2">
-              <div className="flex justify-between text-base">
-                <span>{EXPENSE_CATEGORY_LABELS[row.category]}</span>
-                <span className="tabular-nums">{formatAmount(row.totalPiasters)}</span>
-              </div>
-              <Bar
-                value={row.totalPiasters}
-                total={largest}
-                lead={index === 0}
-                label={EXPENSE_CATEGORY_LABELS[row.category]}
-              />
-            </li>
-          ),
-        )}
+              <span className="tabular-nums">{formatAmount(row.totalPiasters)}</span>
+            </div>
+            <Bar
+              value={row.totalPiasters}
+              total={largest}
+              lead={index === 0}
+              label={EXPENSE_CATEGORY_LABELS[row.category]}
+            />
+          </li>
+        ))}
       </ul>
+      {unused.length > 0 && (
+        <p className="mt-auto border-t border-border px-5 py-3 text-xs text-text-3">
+          Nothing spent on {unused.map((row) => EXPENSE_CATEGORY_LABELS[row.category]).join(', ')}.
+        </p>
+      )}
     </Card>
   );
 }

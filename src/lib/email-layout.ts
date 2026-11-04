@@ -1,5 +1,8 @@
+import { BRAND_BACKGROUND, BRAND_COLOR } from '@/lib/brand';
+
 export type EmailParts = {
   subject: string;
+  heading?: string;
   greeting?: string;
   paragraphs: string[];
   action?: { label: string; url: string };
@@ -12,9 +15,10 @@ export type EmailContent = {
   html: string;
 };
 
-const BRAND_COLOR = '#2f8f8b';
-const TEXT_COLOR = '#1f2328';
-const MUTED_COLOR = '#6b7280';
+const TEXT_COLOR = '#1c1b19';
+const MUTED_COLOR = '#6b675f';
+const PAGE_COLOR = BRAND_BACKGROUND;
+const BORDER_COLOR = '#e4e2dd';
 
 const HTML_ESCAPES: Record<string, string> = {
   '&': '&amp;',
@@ -63,13 +67,27 @@ function toHtml(parts: EmailParts) {
     parts.footnote && paragraphHtml(parts.footnote, MUTED_COLOR, 13),
   ].join('');
 
-  return `<!doctype html><html><body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:32px 16px;"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;">
-<tr><td style="padding:24px 32px;border-bottom:1px solid #e5e7eb;font-size:18px;font-weight:700;color:${BRAND_COLOR};">Sakan</td></tr>
-<tr><td style="padding:28px 32px 12px;">${content}</td></tr>
+  const heading = escapeHtml(parts.heading ?? parts.subject);
+  const logo = `<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td style="width:28px;height:28px;border-radius:7px;background:${BRAND_COLOR};text-align:center;vertical-align:middle;"><div style="display:inline-block;width:9px;height:11px;border:2px solid #ffffff;border-bottom:0;border-radius:6px 6px 0 0;margin-top:6px;"></div></td>
+<td style="padding-left:10px;font-size:17px;font-weight:600;color:${TEXT_COLOR};">Sakan</td>
+</tr></table>`;
+
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${heading}</title></head>
+<body style="margin:0;padding:0;background:${PAGE_COLOR};font-family:'IBM Plex Sans',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(parts.paragraphs[0] ?? '')}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE_COLOR};padding:40px 16px;"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
+<tr><td style="padding:0 4px 20px;">${logo}</td></tr>
+<tr><td style="background:#ffffff;border:1px solid ${BORDER_COLOR};border-radius:12px;overflow:hidden;">
+<div style="height:4px;background:${BRAND_COLOR};"></div>
+<div style="padding:32px 32px 16px;">
+<h1 style="margin:0 0 20px;font-size:21px;line-height:1.35;font-weight:600;color:${TEXT_COLOR};">${heading}</h1>
+${content}
+</div>
+</td></tr>
+<tr><td style="padding:20px 4px 0;font-size:12px;line-height:1.6;color:${MUTED_COLOR};">You received this email because of your account on Sakan, the app your building uses for fees, expenses and announcements.</td></tr>
 </table>
-<p style="margin:16px 0 0;font-size:12px;color:${MUTED_COLOR};">Sakan · Building management</p>
 </td></tr></table></body></html>`;
 }
 

@@ -4,7 +4,7 @@ import { cx } from '@/lib/class-names';
 export function Card({ className, ...props }: ComponentProps<'section'>) {
   return (
     <section
-      className={cx('min-w-0 rounded-md border border-border bg-surface', className)}
+      className={cx('flex min-w-0 flex-col rounded-md border border-border bg-surface', className)}
       {...props}
     />
   );
@@ -37,7 +37,7 @@ export function CardBody({ className, ...props }: ComponentProps<'div'>) {
 export function CardFooter({ className, ...props }: ComponentProps<'footer'>) {
   return (
     <footer
-      className={cx('flex items-center gap-2 border-t border-border px-5 py-3', className)}
+      className={cx('mt-auto flex items-center gap-2 border-t border-border px-5 py-3', className)}
       {...props}
     />
   );
