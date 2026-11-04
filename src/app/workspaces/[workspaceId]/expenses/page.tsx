@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import { Plus, Receipt } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import {
@@ -62,7 +63,7 @@ export default async function ExpensesPage({
   const recordHref = link({ [DIALOG_PARAM]: RECORD_EXPENSE_DIALOG });
 
   return (
-    <>
+    <PageReveal>
       <MobileHeader
         title="Expenses"
         backHref={workspacePath(workspaceId)}
@@ -162,6 +163,6 @@ export default async function ExpensesPage({
       {canManage && (
         <RecordExpenseDialog workspaceId={workspaceId} units={splitUnits} today={cairoToday()} />
       )}
-    </>
+    </PageReveal>
   );
 }

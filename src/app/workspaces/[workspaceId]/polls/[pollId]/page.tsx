@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import { notFound } from 'next/navigation';
 import { Lock } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
@@ -72,7 +73,7 @@ export default async function PollPage({
   }
 
   return (
-    <>
+    <PageReveal>
       {isOpen && <LiveRefresh />}
       <MobileHeader title="Poll" backHref={listPath} />
       <PageHeader
@@ -166,6 +167,6 @@ export default async function PollPage({
           />
         </aside>
       </div>
-    </>
+    </PageReveal>
   );
 }

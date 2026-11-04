@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import { requireMember } from '@/server/auth/permissions';
 import { loadManagerDashboard, loadResidentHome, loadStaffHome } from '@/server/dashboard';
 import { formatCairoLongDate, greetingFor } from '@/lib/format';
@@ -21,7 +22,7 @@ export default async function WorkspaceDashboardPage({
   const isManager = MANAGER_ROLES.has(membership.role);
 
   return (
-    <>
+    <PageReveal>
       <PageHeader
         eyebrow={formatCairoLongDate(now)}
         title={`${greetingFor(now)}, ${firstName(user.name)}`}
@@ -34,7 +35,7 @@ export default async function WorkspaceDashboardPage({
         }
       />
       <DashboardBody workspaceId={workspaceId} membership={membership} now={now} />
-    </>
+    </PageReveal>
   );
 }
 
@@ -58,8 +59,16 @@ async function DashboardBody({
       userId: membership.userId,
       role: membership.role,
     });
-    return <StaffHome workspaceId={workspaceId} data={data} />;
+    return (
+      <PageReveal>
+        <StaffHome workspaceId={workspaceId} data={data} />
+      </PageReveal>
+    );
   }
   const data = await loadResidentHome(workspaceId, membership.userId, now);
-  return <ResidentHome workspaceId={workspaceId} data={data} />;
+  return (
+    <PageReveal>
+      <ResidentHome workspaceId={workspaceId} data={data} />
+    </PageReveal>
+  );
 }

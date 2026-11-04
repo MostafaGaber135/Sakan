@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import { Building2, Plus } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import { listBuildings } from '@/server/services/building';
@@ -113,7 +114,7 @@ export default async function UnitsPage({
   const unitHref = (unitId: string) => link({ unit: unitId });
 
   return (
-    <>
+    <PageReveal>
       <MobileHeader
         title={selected ? selected.number : 'Units'}
         backHref={selected ? link({ unit: null }) : workspacePath(workspaceId)}
@@ -261,6 +262,6 @@ export default async function UnitsPage({
           </div>
         </>
       )}
-    </>
+    </PageReveal>
   );
 }

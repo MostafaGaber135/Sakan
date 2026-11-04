@@ -1,6 +1,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { cx } from '@/lib/class-names';
+import { ActiveIndicator } from '@/components/motion/active-indicator';
+
+export { SegmentedChoices } from './segmented-choices';
+import { SEGMENT_CLASSES, SEGMENT_PILL_CLASSES } from './segment-styles';
 
 export type NavOption = {
   href: string;
@@ -28,12 +32,16 @@ export function Tabs({ items, label }: { items: NavOption[]; label: string }) {
           href={item.href}
           aria-current={item.active ? 'page' : undefined}
           className={cx(
-            'inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-2.5 text-base font-medium whitespace-nowrap no-underline',
-            item.active
-              ? 'border-text text-text'
-              : 'border-transparent text-text-3 hover:text-text',
+            'relative isolate inline-flex h-10 shrink-0 items-center gap-2 px-2.5 text-base font-medium whitespace-nowrap no-underline transition-colors duration-150',
+            item.active ? 'text-text' : 'text-text-3 hover:text-text',
           )}
         >
+          {item.active && (
+            <ActiveIndicator
+              layoutId={`tabs-${label}`}
+              className="inset-x-0 bottom-0 h-0.5 bg-text"
+            />
+          )}
           {item.label}
           <Count value={item.count} />
         </Link>
@@ -42,10 +50,7 @@ export function Tabs({ items, label }: { items: NavOption[]; label: string }) {
   );
 }
 
-const SEGMENT_CLASSES =
-  'inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium whitespace-nowrap text-text-2 no-underline';
-
-const ACTIVE_SEGMENT_CLASSES = 'bg-surface text-text shadow-1';
+const ACTIVE_SEGMENT_CLASSES = 'text-text';
 
 export function SegmentedControl({ items, label }: { items: NavOption[]; label: string }) {
   return (
@@ -60,65 +65,14 @@ export function SegmentedControl({ items, label }: { items: NavOption[]; label: 
           aria-current={item.active ? 'page' : undefined}
           className={cx(SEGMENT_CLASSES, item.active && ACTIVE_SEGMENT_CLASSES)}
         >
+          {item.active && (
+            <ActiveIndicator layoutId={`segment-${label}`} className={SEGMENT_PILL_CLASSES} />
+          )}
           {item.label}
           <Count value={item.count} />
         </Link>
       ))}
     </nav>
-  );
-}
-
-type SegmentedChoice<Value extends string> = {
-  value: Value;
-  label: ReactNode;
-};
-
-type SegmentedChoicesProps<Value extends string> = {
-  name: string;
-  label: string;
-  options: SegmentedChoice<Value>[];
-  defaultValue: Value;
-  onChange?: (value: Value) => void;
-  block?: boolean;
-};
-
-export function SegmentedChoices<Value extends string>({
-  name,
-  label,
-  options,
-  defaultValue,
-  onChange,
-  block = false,
-}: SegmentedChoicesProps<Value>) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className={cx(
-        'gap-0.5 rounded-md border border-border bg-surface-2 p-0.5',
-        block ? 'grid auto-cols-fr grid-flow-col' : 'inline-flex',
-      )}
-    >
-      {options.map((option) => (
-        <label
-          key={option.value}
-          className={cx(
-            SEGMENT_CLASSES,
-            'cursor-pointer justify-center has-checked:bg-surface has-checked:text-text has-checked:shadow-1 has-focus-visible:shadow-focus',
-          )}
-        >
-          <input
-            type="radio"
-            name={name}
-            value={option.value}
-            defaultChecked={option.value === defaultValue}
-            onChange={() => onChange?.(option.value)}
-            className="sr-only"
-          />
-          {option.label}
-        </label>
-      ))}
-    </div>
   );
 }
 
@@ -131,12 +85,18 @@ export function FilterChips({ items, label }: { items: NavOption[]; label: strin
           href={item.href}
           aria-current={item.active ? 'page' : undefined}
           className={cx(
-            'inline-flex h-7.5 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium whitespace-nowrap no-underline',
+            'relative isolate inline-flex h-7.5 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium whitespace-nowrap no-underline transition-colors duration-150',
             item.active
-              ? 'border-text bg-text text-bg'
+              ? 'border-text text-bg'
               : 'border-border-strong bg-surface text-text-2 hover:bg-surface-2',
           )}
         >
+          {item.active && (
+            <ActiveIndicator
+              layoutId={`chips-${label}`}
+              className="-inset-px rounded-full bg-text"
+            />
+          )}
           {item.label}
           {item.count !== undefined && (
             <span className="tabular-nums opacity-70">{item.count}</span>

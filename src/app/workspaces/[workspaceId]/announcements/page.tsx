@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import { Megaphone, Pin } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import { listAnnouncements, MAX_PINNED } from '@/server/services/announcement';
@@ -86,7 +87,7 @@ export default async function AnnouncementsPage({
   );
 
   return (
-    <>
+    <PageReveal>
       <MobileHeader title={seesPolls ? 'Community' : 'News'} />
       {seesPolls && (
         <CommunityTabs workspaceId={workspaceId} active="announcements" openPolls={openPolls} />
@@ -167,6 +168,6 @@ export default async function AnnouncementsPage({
           </div>
         )}
       </div>
-    </>
+    </PageReveal>
   );
 }

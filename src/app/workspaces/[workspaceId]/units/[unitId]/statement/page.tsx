@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import { ChevronDown, Plus } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import { loadUnitStatement } from '@/server/statement';
@@ -83,7 +84,7 @@ export default async function StatementPage({
   const recordPaymentHref = `${withParams(workspacePath(workspaceId, 'finance'), {}, { unit: unit.id })}#record-payment`;
 
   return (
-    <>
+    <PageReveal>
       <MobileHeader title={unit.number} backHref={workspacePath(workspaceId)} />
       <div className="hidden md:block">
         <PageHeader
@@ -196,6 +197,6 @@ export default async function StatementPage({
         Charges add to the balance and payments reduce it. A balance below zero is credit and is
         used by the next charge.
       </p>
-    </>
+    </PageReveal>
   );
 }

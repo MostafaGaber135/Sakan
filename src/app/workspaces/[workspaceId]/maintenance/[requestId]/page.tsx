@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import { notFound } from 'next/navigation';
 import { Lock, X } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
@@ -137,7 +138,7 @@ export default async function RequestPage({
   const assigneeRole = request.assignedTo?.memberships[0]?.role;
 
   return (
-    <>
+    <PageReveal>
       <MobileHeader title="Request" backHref={listPath} />
       <PageHeader
         crumbs={[{ label: 'Maintenance', href: listPath }, { label: request.title }]}
@@ -308,6 +309,6 @@ export default async function RequestPage({
           </Card>
         </aside>
       </div>
-    </>
+    </PageReveal>
   );
 }
