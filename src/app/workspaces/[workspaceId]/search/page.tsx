@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ChevronRight, Search } from 'lucide-react';
@@ -84,7 +85,7 @@ export default async function SearchPage({
     : 0;
 
   return (
-    <>
+    <PageReveal>
       <MobileHeader title="Search" backHref={workspacePath(workspaceId)} />
       <div className="hidden md:block">
         <PageHeader title={query ? `Results for “${query}”` : 'Search'} />
@@ -176,6 +177,6 @@ export default async function SearchPage({
           ))}
         </ResultGroup>
       )}
-    </>
+    </PageReveal>
   );
 }

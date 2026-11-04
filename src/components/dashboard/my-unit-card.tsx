@@ -40,7 +40,7 @@ export function MyUnitCard({
         </div>
         <p className="mt-2 text-sm text-text-3">Balance</p>
         <p className="text-num">
-          <Money piasters={balance} tone="auto" />
+          <Money animated piasters={balance} tone="auto" />
         </p>
         <p className={`text-xs ${note.className}`}>{note.text}</p>
       </div>

@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import { notFound } from 'next/navigation';
 import { ChevronDown, Download, History } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
@@ -78,7 +79,7 @@ export default async function AuditPage({
   const oldest = rows.at(-1);
 
   return (
-    <>
+    <PageReveal>
       <MobileHeader title="Activity" backHref={workspacePath(workspaceId)} />
       <div className="hidden md:block">
         <PageHeader
@@ -157,6 +158,6 @@ export default async function AuditPage({
           </TableFooter>
         </TableWrap>
       )}
-    </>
+    </PageReveal>
   );
 }

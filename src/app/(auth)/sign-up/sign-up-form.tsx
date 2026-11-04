@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useFormValidation } from '@/components/ui/use-form-validation';
 import { StrengthMeter } from '@/components/auth/strength-meter';
+import { ShakeOnError } from '@/components/motion/shake-on-error';
 
 const INITIAL_STATE: AuthFormState = {};
 const EMAIL_TAKEN = 'An account with this email already exists.';
@@ -34,16 +35,18 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
           <label htmlFor="sign-up-email" className="text-sm font-medium">
             Email
           </label>
-          <Input
-            id="sign-up-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            defaultValue={state.values?.email}
-            invalid={Boolean(emailError)}
-            aria-invalid={Boolean(emailError) || undefined}
-            required
-          />
+          <ShakeOnError error={emailError}>
+            <Input
+              id="sign-up-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              defaultValue={state.values?.email}
+              invalid={Boolean(emailError)}
+              aria-invalid={Boolean(emailError) || undefined}
+              required
+            />
+          </ShakeOnError>
           {emailError && (
             <FieldError>
               {emailError}{' '}
@@ -55,17 +58,19 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
           <label htmlFor="sign-up-password" className="text-sm font-medium">
             Password
           </label>
-          <PasswordInput
-            id="sign-up-password"
-            name="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            invalid={Boolean(passwordError)}
-            aria-invalid={Boolean(passwordError) || undefined}
-            aria-describedby="sign-up-password-strength"
-            required
-          />
+          <ShakeOnError error={passwordError}>
+            <PasswordInput
+              id="sign-up-password"
+              name="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              invalid={Boolean(passwordError)}
+              aria-invalid={Boolean(passwordError) || undefined}
+              aria-describedby="sign-up-password-strength"
+              required
+            />
+          </ShakeOnError>
           {passwordError && <FieldError>{passwordError}</FieldError>}
           <StrengthMeter password={password} id="sign-up-password-strength" />
         </div>

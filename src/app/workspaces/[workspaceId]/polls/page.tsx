@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import { Plus, Vote } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import { listPollSummaries } from '@/server/services/poll';
@@ -52,7 +53,7 @@ export default async function PollsPage({
   const newPollHref = withParams(basePath, search, { [DIALOG_PARAM]: NEW_POLL_DIALOG });
 
   return (
-    <>
+    <PageReveal>
       <MobileHeader
         title="Community"
         action={
@@ -169,6 +170,6 @@ export default async function PollsPage({
           <EmptyState icon={Vote} title="No closed polls yet" />
         </Card>
       )}
-    </>
+    </PageReveal>
   );
 }

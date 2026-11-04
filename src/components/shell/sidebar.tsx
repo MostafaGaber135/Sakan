@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cx } from '@/lib/class-names';
 import { activeNavKey, type NavGroup } from '@/lib/navigation';
+import { ActiveIndicator } from '@/components/motion/active-indicator';
 import { DIRECTIONAL_NAV_KEYS, NAV_ICONS } from './nav-icons';
 
 type SidebarProps = {
@@ -38,12 +39,16 @@ export function Sidebar({ groups, roleLabel, workspaceSummary }: SidebarProps) {
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
                 className={cx(
-                  'flex h-[34px] items-center gap-2.5 rounded-sm px-2.5 text-base font-medium no-underline',
-                  isActive
-                    ? 'bg-surface text-text shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]'
-                    : 'text-text-2 hover:bg-surface-2 hover:text-text',
+                  'relative isolate flex h-8.5 items-center gap-2.5 rounded-sm px-2.5 text-base font-medium no-underline transition-colors duration-150',
+                  isActive ? 'text-text' : 'text-text-2 hover:bg-surface-2 hover:text-text',
                 )}
               >
+                {isActive && (
+                  <ActiveIndicator
+                    layoutId="sidebar-active"
+                    className="inset-0 rounded-sm bg-surface shadow-[inset_0_0_0_1px_var(--border),var(--shadow-1)]"
+                  />
+                )}
                 <Icon
                   size={18}
                   strokeWidth={1.75}

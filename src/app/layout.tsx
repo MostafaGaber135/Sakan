@@ -4,6 +4,7 @@ import { getThemePreference } from '@/server/theme';
 import { SYSTEM_THEME_SCRIPT } from '@/lib/theme';
 import { ThemeSync } from '@/components/shell/theme-sync';
 import { ToastProvider } from '@/components/ui/toast';
+import { MotionProvider } from '@/components/motion/motion-provider';
 import { ServiceWorker } from '@/components/shell/service-worker';
 import { BRAND_COLOR } from '@/lib/brand';
 import './globals.css';
@@ -66,7 +67,9 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="flex min-h-full flex-col">
         <ThemeSync preference={theme} />
         <ServiceWorker />
-        <ToastProvider>{children}</ToastProvider>
+        <MotionProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </MotionProvider>
       </body>
     </html>
   );

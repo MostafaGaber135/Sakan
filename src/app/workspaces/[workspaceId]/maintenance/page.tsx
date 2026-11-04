@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import { Plus, Wrench } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import { getAvatarUrl } from '@/server/services/profile';
@@ -160,7 +161,7 @@ export default async function MaintenancePage({
   );
 
   return (
-    <>
+    <PageReveal>
       <MobileHeader title="Requests" />
       <div className="hidden md:block">
         <PageHeader title={title} description={attentionSummary(myRows)} actions={reportButton} />
@@ -303,6 +304,6 @@ export default async function MaintenancePage({
       >
         Report a problem
       </ButtonLink>
-    </>
+    </PageReveal>
   );
 }

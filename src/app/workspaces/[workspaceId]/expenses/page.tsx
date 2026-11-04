@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import { Plus, Receipt } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import {
@@ -62,7 +63,7 @@ export default async function ExpensesPage({
   const recordHref = link({ [DIALOG_PARAM]: RECORD_EXPENSE_DIALOG });
 
   return (
-    <>
+    <PageReveal>
       <MobileHeader
         title="Expenses"
         backHref={workspacePath(workspaceId)}
@@ -102,22 +103,22 @@ export default async function ExpensesPage({
         items={[
           {
             label: 'Fund balance',
-            value: <Money piasters={fund.balancePiasters} />,
+            value: <Money animated piasters={fund.balancePiasters} />,
             meta: `Today, ${formatCairoDate(now)}`,
           },
           {
             label: `Spent in ${month}`,
-            value: <Money piasters={totals.totalPiasters} />,
+            value: <Money animated piasters={totals.totalPiasters} />,
             meta: pluralize(totals.count, 'expense'),
           },
           {
             label: 'Paid from the fund',
-            value: <Money piasters={totals.fundOnlyPiasters} />,
+            value: <Money animated piasters={totals.fundOnlyPiasters} />,
             meta: 'No split',
           },
           {
             label: 'Billed to units',
-            value: <Money piasters={totals.sharedPiasters} />,
+            value: <Money animated piasters={totals.sharedPiasters} />,
             meta: pluralize(totals.sharedCount, 'shared bill'),
           },
         ]}
@@ -162,6 +163,6 @@ export default async function ExpensesPage({
       {canManage && (
         <RecordExpenseDialog workspaceId={workspaceId} units={splitUnits} today={cairoToday()} />
       )}
-    </>
+    </PageReveal>
   );
 }

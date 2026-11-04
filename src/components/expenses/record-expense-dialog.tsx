@@ -13,6 +13,7 @@ import { pluralize } from '@/lib/text';
 import { recordExpenseAction } from '@/server/actions/expense';
 import { Button } from '@/components/ui/button';
 import { RadioCard } from '@/components/ui/choice';
+import { FadeValue } from '@/components/motion/fade-value';
 import { DatePicker } from '@/components/ui/date-pickers';
 import { Field } from '@/components/ui/field';
 import { Input, Select } from '@/components/ui/input';
@@ -85,14 +86,16 @@ function SharePreview({
                 <Td className="py-2 font-medium">{unit.number}</Td>
                 <Td className="py-2 text-text-3">{basisLabel(method, unit, total)}</Td>
                 <Td numeric className="py-2">
-                  {formatAmount(shares[index])}
+                  <FadeValue value={formatAmount(shares[index])} />
                 </Td>
               </tr>
             ))}
           </tbody>
           <TotalRow>
             <Td colSpan={2}>{pluralize(units.length, 'unit')}</Td>
-            <Td numeric>{formatAmount(shares.reduce((sum, share) => sum + share, 0))}</Td>
+            <Td numeric>
+              <FadeValue value={formatAmount(shares.reduce((sum, share) => sum + share, 0))} />
+            </Td>
           </TotalRow>
         </Table>
       </TableWrap>
@@ -186,6 +189,7 @@ export function RecordExpenseDialog({ workspaceId, units, today }: RecordExpense
                   value={choice}
                   label={choice === 'NONE' ? 'No split' : SPLIT_METHOD_LABELS[choice]}
                   description={descriptions[choice]}
+                  indicatorId="split-method"
                   checked={method === choice}
                   onChange={() => setMethod(choice)}
                 />

@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cx } from '@/lib/class-names';
+import { PressableButton, PressableLink } from '@/components/motion/pressable';
 import { Spinner } from './spinner';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'destructive-soft';
@@ -56,27 +57,8 @@ export function buttonClasses({
   );
 }
 
-function ButtonContent({
-  icon: Icon,
-  size = 'md',
-  loading,
-  children,
-}: {
-  icon?: LucideIcon;
-  size?: ButtonSize;
-  loading?: boolean;
-  children?: ReactNode;
-}) {
-  return (
-    <>
-      {loading ? (
-        <Spinner />
-      ) : (
-        Icon && <Icon size={ICON_SIZES[size]} strokeWidth={1.75} aria-hidden />
-      )}
-      {children}
-    </>
-  );
+function ButtonIcon({ icon: Icon, size = 'md' }: { icon?: LucideIcon; size?: ButtonSize }) {
+  return Icon ? <Icon size={ICON_SIZES[size]} strokeWidth={1.75} aria-hidden /> : null;
 }
 
 type ButtonProps = ComponentProps<'button'> & ButtonLook & { loading?: boolean };
@@ -95,17 +77,18 @@ export function Button({
   ...props
 }: ButtonProps) {
   return (
-    <button
+    <PressableButton
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cx(buttonClasses({ variant, size, iconOnly, block }), className)}
+      loading={loading}
+      spinner={<Spinner />}
+      className={cx('relative', buttonClasses({ variant, size, iconOnly, block }), className)}
       {...props}
     >
-      <ButtonContent icon={icon} size={size} loading={loading}>
-        {children}
-      </ButtonContent>
-    </button>
+      <ButtonIcon icon={icon} size={size} />
+      {children}
+    </PressableButton>
   );
 }
 
@@ -122,10 +105,12 @@ export function ButtonLink({
   ...props
 }: ButtonLinkProps) {
   return (
-    <Link className={cx(buttonClasses({ variant, size, iconOnly, block }), className)} {...props}>
-      <ButtonContent icon={icon} size={size}>
-        {children}
-      </ButtonContent>
-    </Link>
+    <PressableLink
+      className={cx(buttonClasses({ variant, size, iconOnly, block }), className)}
+      {...props}
+    >
+      <ButtonIcon icon={icon} size={size} />
+      {children}
+    </PressableLink>
   );
 }

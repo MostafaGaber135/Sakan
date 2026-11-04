@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cx } from '@/lib/class-names';
+import { ActiveIndicator } from '@/components/motion/active-indicator';
 
 type ChoiceProps = Omit<ComponentProps<'input'>, 'type'> & {
   label: ReactNode;
@@ -63,7 +64,7 @@ export function Switch({ label, description, className, ...props }: ChoiceProps)
         type="checkbox"
         role="switch"
         className={cx(
-          "relative mt-px h-[18px] w-8 shrink-0 cursor-pointer appearance-none rounded-full border border-border-strong bg-surface-3 after:absolute after:start-0.5 after:top-0.5 after:size-3 after:rounded-full after:bg-surface after:shadow-1 after:transition-[inset-inline-start] after:content-[''] checked:border-accent checked:bg-accent checked:after:start-4 focus-visible:shadow-focus",
+          "relative mt-px h-4.5 w-8 shrink-0 cursor-pointer appearance-none rounded-full border border-border-strong bg-surface-3 after:absolute after:inset-s-0.5 after:top-0.5 after:size-3 after:rounded-full after:bg-surface after:shadow-1 after:transition-[inset-inline-start] after:content-[''] checked:border-accent checked:bg-accent checked:after:inset-s-4 focus-visible:shadow-focus",
           className,
         )}
         {...props}
@@ -72,15 +73,36 @@ export function Switch({ label, description, className, ...props }: ChoiceProps)
   );
 }
 
-export function RadioCard({ label, description, className, ...props }: ChoiceProps) {
+type RadioCardProps = ChoiceProps & { indicatorId?: string; highlight?: boolean };
+
+const CHECKED_CARD = 'rounded-md bg-accent-subtle shadow-[inset_0_0_0_1px_var(--accent)]';
+
+export function RadioCard({
+  label,
+  description,
+  className,
+  indicatorId,
+  highlight = false,
+  ...props
+}: RadioCardProps) {
   return (
     <label
       className={cx(
-        'flex cursor-pointer items-start gap-3 rounded-md border border-border-strong bg-surface px-3.5 py-3',
-        'has-checked:border-accent has-checked:bg-accent-subtle has-checked:shadow-[inset_0_0_0_1px_var(--accent)]',
+        'relative isolate flex cursor-pointer items-start gap-3 rounded-md border border-border-strong bg-surface px-3.5 py-3 transition-colors duration-150',
+        'has-checked:border-accent',
+        indicatorId
+          ? undefined
+          : 'has-checked:bg-accent-subtle has-checked:shadow-[inset_0_0_0_1px_var(--accent)]',
         className,
       )}
     >
+      {indicatorId && props.checked && (
+        <ActiveIndicator
+          layoutId={indicatorId}
+          pulse={highlight}
+          className={cx('-inset-px', CHECKED_CARD)}
+        />
+      )}
       <input
         type="radio"
         className={cx(BOX, 'rounded-full checked:border-[5px] checked:border-accent')}

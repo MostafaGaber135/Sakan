@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, type LucideIcon } from 'lucide-react';
 import { cx } from '@/lib/class-names';
+import { Appear } from '@/components/motion/appear';
 
 export type AlertTone = 'danger' | 'success' | 'warning' | 'info' | 'neutral';
 
@@ -46,7 +47,7 @@ export function Alert({ tone, title, body, action, icon, className }: AlertProps
   const Icon = icon ?? DefaultIcon;
 
   return (
-    <div
+    <Appear
       role={tone === 'danger' ? 'alert' : 'status'}
       className={cx(
         'flex items-start gap-3 rounded-md border px-3.5 py-3 text-base',
@@ -60,6 +61,6 @@ export function Alert({ tone, title, body, action, icon, className }: AlertProps
         {body && <div className="text-text-2">{body}</div>}
       </div>
       {action}
-    </div>
+    </Appear>
   );
 }

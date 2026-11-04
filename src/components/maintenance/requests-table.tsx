@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import type { ReactNode } from 'react';
 import { ChevronRight, Image as ImageIcon, MessageSquare, UserPlus } from 'lucide-react';
 import { cx } from '@/lib/class-names';
@@ -6,15 +7,7 @@ import { formatCairoDayMonthTime } from '@/lib/format';
 import { isActiveStage, type ListedRequest, type RequestStage } from '@/lib/maintenance-list';
 import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
-import {
-  SortHeader,
-  Table,
-  TableWrap,
-  Td,
-  Th,
-  Tr,
-  type SortDirection,
-} from '@/components/ui/table';
+import { SortHeader, Table, TableWrap, Td, Th, type SortDirection } from '@/components/ui/table';
 import { PriorityPill, StagePill } from './request-pills';
 
 export type RequestRow = ListedRequest & {
@@ -103,39 +96,44 @@ export function RequestsTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => {
-            const active = isActiveStage(row.stage);
-            const canAssign = assignHref && row.stage === 'OPEN';
-            return (
-              <Tr key={row.id}>
-                <Td>
-                  <Link
-                    href={row.href}
-                    className={cx(
-                      'no-underline hover:underline',
-                      active ? 'font-medium text-text' : 'text-text-2',
-                    )}
-                  >
-                    {row.title}
-                  </Link>
-                  <ActivityCounts row={row} />
-                </Td>
-                <Td className={active ? 'text-text-2' : 'text-text-3'}>{locationLabel(row)}</Td>
-                <Td>
-                  <PriorityPill priority={row.priority} />
-                </Td>
-                <Td>
-                  <StagePill stage={row.stage} />
-                </Td>
-                <Td className="py-2">
-                  <AssigneeCell row={row} assignHref={canAssign ? assignHref(row.id) : undefined} />
-                </Td>
-                <Td className={cx('whitespace-nowrap', active ? 'text-text-2' : 'text-text-3')}>
-                  {formatCairoDayMonthTime(row.updatedAt)}
-                </Td>
-              </Tr>
-            );
-          })}
+          <MotionRows>
+            {rows.map((row) => {
+              const active = isActiveStage(row.stage);
+              const canAssign = assignHref && row.stage === 'OPEN';
+              return (
+                <MotionTr key={row.id}>
+                  <Td>
+                    <Link
+                      href={row.href}
+                      className={cx(
+                        'no-underline hover:underline',
+                        active ? 'font-medium text-text' : 'text-text-2',
+                      )}
+                    >
+                      {row.title}
+                    </Link>
+                    <ActivityCounts row={row} />
+                  </Td>
+                  <Td className={active ? 'text-text-2' : 'text-text-3'}>{locationLabel(row)}</Td>
+                  <Td>
+                    <PriorityPill priority={row.priority} />
+                  </Td>
+                  <Td>
+                    <StagePill stage={row.stage} />
+                  </Td>
+                  <Td className="py-2">
+                    <AssigneeCell
+                      row={row}
+                      assignHref={canAssign ? assignHref(row.id) : undefined}
+                    />
+                  </Td>
+                  <Td className={cx('whitespace-nowrap', active ? 'text-text-2' : 'text-text-3')}>
+                    {formatCairoDayMonthTime(row.updatedAt)}
+                  </Td>
+                </MotionTr>
+              );
+            })}
+          </MotionRows>
         </tbody>
       </Table>
       {footer}

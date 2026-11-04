@@ -1,18 +1,11 @@
 import type { ReactNode } from 'react';
+import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import type { MemberRole } from '@/generated/prisma/client';
 import { formatCairoDate } from '@/lib/format';
 import { ROLE_LABELS } from '@/lib/navigation';
 import { Avatar } from '@/components/ui/avatar';
 import { Pill } from '@/components/ui/pill';
-import {
-  SortHeader,
-  Table,
-  TableWrap,
-  Td,
-  Th,
-  Tr,
-  type SortDirection,
-} from '@/components/ui/table';
+import { SortHeader, Table, TableWrap, Td, Th, type SortDirection } from '@/components/ui/table';
 import { MemberMenu } from './member-menu';
 import { RoleSelect } from './role-select';
 
@@ -86,49 +79,51 @@ export function MembersTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <Tr key={row.memberId}>
-              <Td className="py-2.5">
-                <NameCell row={row} showEmail={canManage} />
-              </Td>
-              <Td className="py-2.5">
-                {canManage ? (
-                  <RoleSelect
-                    workspaceId={workspaceId}
-                    memberId={row.memberId}
-                    memberName={row.name}
-                    role={row.role}
-                  />
-                ) : (
-                  <Pill tone={row.role === 'ADMIN' ? 'solid' : 'outline'}>
-                    {ROLE_LABELS[row.role]}
-                  </Pill>
-                )}
-              </Td>
-              <Td>
-                {row.units.length > 0 ? (
-                  row.units.join(', ')
-                ) : (
-                  <span className="text-text-3">—</span>
-                )}
-              </Td>
-              <Td className="whitespace-nowrap">{formatCairoDate(row.joinedAt)}</Td>
-              {canManage && (
-                <Td align="end">
-                  <MemberMenu
-                    workspaceId={workspaceId}
-                    workspaceName={workspaceName}
-                    memberId={row.memberId}
-                    memberName={row.name}
-                    assignedRequestsHref={
-                      row.role === 'STAFF' ? assignedRequestsHref(row.userId) : undefined
-                    }
-                    activityHref={activityHref(row.userId)}
-                  />
+          <MotionRows>
+            {rows.map((row) => (
+              <MotionTr key={row.memberId}>
+                <Td className="py-2.5">
+                  <NameCell row={row} showEmail={canManage} />
                 </Td>
-              )}
-            </Tr>
-          ))}
+                <Td className="py-2.5">
+                  {canManage ? (
+                    <RoleSelect
+                      workspaceId={workspaceId}
+                      memberId={row.memberId}
+                      memberName={row.name}
+                      role={row.role}
+                    />
+                  ) : (
+                    <Pill tone={row.role === 'ADMIN' ? 'solid' : 'outline'}>
+                      {ROLE_LABELS[row.role]}
+                    </Pill>
+                  )}
+                </Td>
+                <Td>
+                  {row.units.length > 0 ? (
+                    row.units.join(', ')
+                  ) : (
+                    <span className="text-text-3">—</span>
+                  )}
+                </Td>
+                <Td className="whitespace-nowrap">{formatCairoDate(row.joinedAt)}</Td>
+                {canManage && (
+                  <Td align="end">
+                    <MemberMenu
+                      workspaceId={workspaceId}
+                      workspaceName={workspaceName}
+                      memberId={row.memberId}
+                      memberName={row.name}
+                      assignedRequestsHref={
+                        row.role === 'STAFF' ? assignedRequestsHref(row.userId) : undefined
+                      }
+                      activityHref={activityHref(row.userId)}
+                    />
+                  </Td>
+                )}
+              </MotionTr>
+            ))}
+          </MotionRows>
         </tbody>
       </Table>
       {footer}

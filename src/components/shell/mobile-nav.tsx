@@ -1,5 +1,6 @@
 'use client';
 
+import { StaggerItem, StaggerList } from '@/components/motion/stagger-list';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
@@ -74,7 +75,12 @@ export function MobileNav({ tabs, moreGroups, allItems, user }: MobileNavProps) 
         </button>
       </nav>
       <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
-        <MoreList groups={moreGroups} user={user} onNavigate={() => setMoreOpen(false)} />
+        <MoreList
+          groups={moreGroups}
+          user={user}
+          open={moreOpen}
+          onNavigate={() => setMoreOpen(false)}
+        />
       </Modal>
     </>
   );
@@ -104,16 +110,18 @@ function MoreRow({
 function MoreList({
   groups,
   user,
+  open,
   onNavigate,
 }: {
   groups: NavGroup[];
   user: ShellUser;
+  open: boolean;
   onNavigate: () => void;
 }) {
   return (
-    <div className="flex flex-col">
+    <StaggerList show={open} className="flex flex-col">
       {groups.map((group) => (
-        <section key={group.label ?? 'main'}>
+        <StaggerItem key={group.label ?? 'main'}>
           {group.label && (
             <p className="pt-4 pb-1 text-xs font-medium text-text-3">{group.label}</p>
           )}
@@ -129,9 +137,9 @@ function MoreList({
               </MoreRow>
             );
           })}
-        </section>
+        </StaggerItem>
       ))}
-      <section>
+      <StaggerItem>
         <p className="pt-4 pb-1 text-xs font-medium text-text-3">Account</p>
         <MoreRow href={PROFILE_PATH} onNavigate={onNavigate}>
           <Avatar name={user.name} src={user.avatarUrl} size="sm" />
@@ -150,7 +158,7 @@ function MoreList({
             Sign out
           </button>
         </form>
-      </section>
-    </div>
+      </StaggerItem>
+    </StaggerList>
   );
 }

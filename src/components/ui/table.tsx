@@ -65,6 +65,16 @@ export function Td({
   );
 }
 
+export function trClasses(selected: boolean, className?: string) {
+  return cx(
+    'group/row',
+    selected
+      ? '[&>td]:bg-accent-subtle'
+      : 'hover:[&>td]:bg-[color-mix(in_srgb,var(--surface-2)_60%,var(--surface))]',
+    className,
+  );
+}
+
 export function Tr({
   selected = false,
   className,
@@ -73,13 +83,7 @@ export function Tr({
   return (
     <tr
       aria-selected={selected || undefined}
-      className={cx(
-        'group/row',
-        selected
-          ? '[&>td]:bg-accent-subtle'
-          : 'hover:[&>td]:bg-[color-mix(in_srgb,var(--surface-2)_60%,var(--surface))]',
-        className,
-      )}
+      className={trClasses(selected, className)}
       {...props}
     />
   );

@@ -1,3 +1,4 @@
+import { PageReveal } from '@/components/motion/page-reveal';
 import { UserPlus } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import { listMembers } from '@/server/services/member';
@@ -80,126 +81,128 @@ export default async function MembersPage({
 
   return (
     <MembersFeedbackProvider>
-      <MobileHeader
-        title="Members"
-        backHref={workspacePath(workspaceId)}
-        action={
-          canInvite && (
-            <ButtonLink
-              href={inviteHref}
-              variant="ghost"
-              iconOnly
-              icon={UserPlus}
-              aria-label="Invite member"
-            />
-          )
-        }
-      />
-      <div className="hidden md:block">
-        <PageHeader
+      <PageReveal>
+        <MobileHeader
           title="Members"
-          description={`${peopleHave(members.length)} access to ${placeName}. Residents are linked to units from Units.`}
-          actions={
+          backHref={workspacePath(workspaceId)}
+          action={
             canInvite && (
-              <ButtonLink href={inviteHref} variant="primary" icon={UserPlus} scroll={false}>
-                Invite member
-              </ButtonLink>
+              <ButtonLink
+                href={inviteHref}
+                variant="ghost"
+                iconOnly
+                icon={UserPlus}
+                aria-label="Invite member"
+              />
             )
           }
         />
-      </div>
-      {canInvite && <InviteMemberDialog workspaceId={workspaceId} />}
-      <MembersAlert workspaceName={placeName} />
-
-      {canInvite && (
-        <Tabs
-          label="Members views"
-          items={[
-            {
-              href: link({ view: null, [PAGE_PARAM]: null }),
-              label: 'Members',
-              count: members.length,
-              active: !showInvitations,
-            },
-            {
-              href: link({ view: 'invitations', [PAGE_PARAM]: null }),
-              label: 'Pending invitations',
-              count: invitations.length,
-              active: showInvitations,
-            },
-          ]}
-        />
-      )}
-
-      {showInvitations ? (
-        <>
-          <InvitationsTable
-            invitations={invitationPage.items}
-            workspaceId={workspaceId}
-            now={now}
+        <div className="hidden md:block">
+          <PageHeader
+            title="Members"
+            description={`${peopleHave(members.length)} access to ${placeName}. Residents are linked to units from Units.`}
+            actions={
+              canInvite && (
+                <ButtonLink href={inviteHref} variant="primary" icon={UserPlus} scroll={false}>
+                  Invite member
+                </ButtonLink>
+              )
+            }
           />
-          <Pagination
-            page={invitationPage}
-            hrefFor={pageHref}
-            noun="invitations"
-            className="border-t-0 px-0"
+        </div>
+        {canInvite && <InviteMemberDialog workspaceId={workspaceId} />}
+        <MembersAlert workspaceName={placeName} />
+
+        {canInvite && (
+          <Tabs
+            label="Members views"
+            items={[
+              {
+                href: link({ view: null, [PAGE_PARAM]: null }),
+                label: 'Members',
+                count: members.length,
+                active: !showInvitations,
+              },
+              {
+                href: link({ view: 'invitations', [PAGE_PARAM]: null }),
+                label: 'Pending invitations',
+                count: invitations.length,
+                active: showInvitations,
+              },
+            ]}
           />
-        </>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            <form action={basePath} className="w-full sm:w-70">
-              {query.role !== 'ALL' && <input type="hidden" name="role" value={query.role} />}
-              <SearchInput
-                name="q"
-                defaultValue={query.search}
-                placeholder="Search by name or email"
-                aria-label="Search members"
-              />
-            </form>
-            <FilterChips
-              label="Filter by role"
-              items={ROLE_CHIPS.map((role) => ({
-                href: link({ role: role === 'ALL' ? null : role, [PAGE_PARAM]: null }),
-                label: role === 'ALL' ? 'All' : ROLE_LABELS[role],
-                count: roleCounts[role],
-                active: query.role === role,
-              }))}
-            />
-          </div>
-          <div className="hidden md:block">
-            <MembersTable
-              rows={visible}
-              canManage={canManage}
+        )}
+
+        {showInvitations ? (
+          <>
+            <InvitationsTable
+              invitations={invitationPage.items}
               workspaceId={workspaceId}
-              workspaceName={placeName}
-              sort={{ column: query.sort, direction: query.direction }}
-              sortHref={(column) => {
-                const next = nextSort(column, { sort: query.sort, direction: query.direction });
-                return link({ sort: next.sort, dir: next.direction });
-              }}
-              assignedRequestsHref={(userId) =>
-                `${workspacePath(workspaceId, 'maintenance')}?assignee=${userId}`
-              }
-              activityHref={(userId) => `${workspacePath(workspaceId, 'audit')}?actor=${userId}`}
-              footer={<Pagination page={page} hrefFor={pageHref} noun="members" />}
+              now={now}
             />
-          </div>
-          <MembersList rows={visible} />
-          <Pagination
-            page={page}
-            hrefFor={pageHref}
-            noun="members"
-            className="border-t-0 px-0 md:hidden"
-          />
-          {canInvite && invitations.length > 0 && (
-            <section className="hidden flex-col gap-3 md:flex">
-              <h2 className="text-h2">Pending invitations</h2>
-              <InvitationsTable invitations={invitations} workspaceId={workspaceId} now={now} />
-            </section>
-          )}
-        </>
-      )}
+            <Pagination
+              page={invitationPage}
+              hrefFor={pageHref}
+              noun="invitations"
+              className="border-t-0 px-0"
+            />
+          </>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <form action={basePath} className="w-full sm:w-70">
+                {query.role !== 'ALL' && <input type="hidden" name="role" value={query.role} />}
+                <SearchInput
+                  name="q"
+                  defaultValue={query.search}
+                  placeholder="Search by name or email"
+                  aria-label="Search members"
+                />
+              </form>
+              <FilterChips
+                label="Filter by role"
+                items={ROLE_CHIPS.map((role) => ({
+                  href: link({ role: role === 'ALL' ? null : role, [PAGE_PARAM]: null }),
+                  label: role === 'ALL' ? 'All' : ROLE_LABELS[role],
+                  count: roleCounts[role],
+                  active: query.role === role,
+                }))}
+              />
+            </div>
+            <div className="hidden md:block">
+              <MembersTable
+                rows={visible}
+                canManage={canManage}
+                workspaceId={workspaceId}
+                workspaceName={placeName}
+                sort={{ column: query.sort, direction: query.direction }}
+                sortHref={(column) => {
+                  const next = nextSort(column, { sort: query.sort, direction: query.direction });
+                  return link({ sort: next.sort, dir: next.direction });
+                }}
+                assignedRequestsHref={(userId) =>
+                  `${workspacePath(workspaceId, 'maintenance')}?assignee=${userId}`
+                }
+                activityHref={(userId) => `${workspacePath(workspaceId, 'audit')}?actor=${userId}`}
+                footer={<Pagination page={page} hrefFor={pageHref} noun="members" />}
+              />
+            </div>
+            <MembersList rows={visible} />
+            <Pagination
+              page={page}
+              hrefFor={pageHref}
+              noun="members"
+              className="border-t-0 px-0 md:hidden"
+            />
+            {canInvite && invitations.length > 0 && (
+              <section className="hidden flex-col gap-3 md:flex">
+                <h2 className="text-h2">Pending invitations</h2>
+                <InvitationsTable invitations={invitations} workspaceId={workspaceId} now={now} />
+              </section>
+            )}
+          </>
+        )}
+      </PageReveal>
     </MembersFeedbackProvider>
   );
 }

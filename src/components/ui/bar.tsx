@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cx } from '@/lib/class-names';
+import { AnimatedBar } from '@/components/motion/animated-bar';
 
 const PERCENT = 100;
 
@@ -32,10 +33,7 @@ export function Bar({ value, total, lead = false, tone, large = false, label }: 
       aria-valuenow={value}
       className={cx('overflow-hidden bg-surface-3', large ? 'h-3 rounded-md' : 'h-2 rounded-[4px]')}
     >
-      <span
-        className={cx('block h-full rounded-[inherit]', fill)}
-        style={{ width: `${percent}%` }}
-      />
+      <AnimatedBar fraction={percent / PERCENT} className={cx('rounded-[inherit]', fill)} />
     </div>
   );
 }
