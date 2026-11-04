@@ -1,11 +1,12 @@
 import Link from 'next/link';
+import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import type { ReactNode } from 'react';
 import { Paperclip } from 'lucide-react';
 import { cx } from '@/lib/class-names';
 import { formatCairoDateTime } from '@/lib/format';
 import { formatAmount } from '@/lib/money';
 import { Money } from '@/components/ui/money';
-import { Table, TableWrap, Td, Th, TotalRow, Tr } from '@/components/ui/table';
+import { Table, TableWrap, Td, Th, TotalRow } from '@/components/ui/table';
 import { balanceTextClass } from '@/components/money/balance-pill';
 import { AttachReceiptButton } from './attach-receipt-button';
 import { RecordedBy } from './recorded-by';
@@ -77,24 +78,26 @@ export function StatementTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <Tr key={row.id}>
-              <Td className="whitespace-nowrap">{formatCairoDateTime(row.createdAt)}</Td>
-              <Td>
-                <DescriptionCell row={row} workspaceId={workspaceId} />
-              </Td>
-              <Td>
-                <RecordedBy user={row.recordedBy} deletedName={deletedName} />
-              </Td>
-              <Td numeric>{row.amountPiasters > 0 ? formatAmount(row.amountPiasters) : EMPTY}</Td>
-              <Td numeric className="text-success-text">
-                {row.amountPiasters < 0 ? formatAmount(-row.amountPiasters) : EMPTY}
-              </Td>
-              <Td numeric className={balanceTextClass(row.balanceAfter)}>
-                {formatAmount(Math.abs(row.balanceAfter))}
-              </Td>
-            </Tr>
-          ))}
+          <MotionRows>
+            {rows.map((row) => (
+              <MotionTr key={row.id}>
+                <Td className="whitespace-nowrap">{formatCairoDateTime(row.createdAt)}</Td>
+                <Td>
+                  <DescriptionCell row={row} workspaceId={workspaceId} />
+                </Td>
+                <Td>
+                  <RecordedBy user={row.recordedBy} deletedName={deletedName} />
+                </Td>
+                <Td numeric>{row.amountPiasters > 0 ? formatAmount(row.amountPiasters) : EMPTY}</Td>
+                <Td numeric className="text-success-text">
+                  {row.amountPiasters < 0 ? formatAmount(-row.amountPiasters) : EMPTY}
+                </Td>
+                <Td numeric className={balanceTextClass(row.balanceAfter)}>
+                  {formatAmount(Math.abs(row.balanceAfter))}
+                </Td>
+              </MotionTr>
+            ))}
+          </MotionRows>
         </tbody>
         <TotalRow>
           <Td colSpan={3}>{openingLabel}</Td>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { formatCairoDate } from '@/lib/format';
@@ -11,7 +12,6 @@ import {
   Td,
   Th,
   TotalRow,
-  Tr,
   type SortDirection,
 } from '@/components/ui/table';
 import { BalancePill, balanceTextClass } from '@/components/money/balance-pill';
@@ -65,34 +65,36 @@ export function BalancesTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <Tr key={row.id} selected={row.id === selectedUnitId}>
-              <Td className="font-medium">{row.number}</Td>
-              <Td>{row.representative?.name ?? <span className="text-text-3">—</span>}</Td>
-              <Td className="whitespace-nowrap">
-                {row.lastPaymentAt ? (
-                  formatCairoDate(row.lastPaymentAt)
-                ) : (
-                  <span className="text-text-3">Never</span>
-                )}
-              </Td>
-              <Td>
-                <BalancePill balance={row.balance} />
-              </Td>
-              <Td numeric className={balanceTextClass(row.balance)}>
-                {formatAmount(Math.abs(row.balance))}
-              </Td>
-              <Td align="end">
-                <Link
-                  href={recordHref(row.id)}
-                  scroll={false}
-                  className="text-sm font-medium text-text no-underline hover:underline"
-                >
-                  Record payment
-                </Link>
-              </Td>
-            </Tr>
-          ))}
+          <MotionRows>
+            {rows.map((row) => (
+              <MotionTr key={row.id} selected={row.id === selectedUnitId}>
+                <Td className="font-medium">{row.number}</Td>
+                <Td>{row.representative?.name ?? <span className="text-text-3">—</span>}</Td>
+                <Td className="whitespace-nowrap">
+                  {row.lastPaymentAt ? (
+                    formatCairoDate(row.lastPaymentAt)
+                  ) : (
+                    <span className="text-text-3">Never</span>
+                  )}
+                </Td>
+                <Td>
+                  <BalancePill balance={row.balance} />
+                </Td>
+                <Td numeric className={balanceTextClass(row.balance)}>
+                  {formatAmount(Math.abs(row.balance))}
+                </Td>
+                <Td align="end">
+                  <Link
+                    href={recordHref(row.id)}
+                    scroll={false}
+                    className="text-sm font-medium text-text no-underline hover:underline"
+                  >
+                    Record payment
+                  </Link>
+                </Td>
+              </MotionTr>
+            ))}
+          </MotionRows>
         </tbody>
         <TotalRow>
           <Td colSpan={4}>

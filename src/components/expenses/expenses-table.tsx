@@ -1,4 +1,5 @@
 import type { ExpenseCategory, SplitMethod } from '@/generated/prisma/client';
+import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import { formatCairoDayMonth } from '@/lib/format';
 import { EXPENSE_CATEGORY_LABELS, SPLIT_METHOD_LABELS } from '@/lib/labels';
 import { formatAmount } from '@/lib/money';
@@ -11,7 +12,6 @@ import {
   Td,
   Th,
   TotalRow,
-  Tr,
   type SortDirection,
 } from '@/components/ui/table';
 
@@ -68,20 +68,22 @@ export function ExpensesTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((expense) => (
-            <Tr key={expense.id}>
-              <Td className="whitespace-nowrap">{formatCairoDayMonth(expense.spentOn)}</Td>
-              <Td>
-                <p className="font-medium">{expense.description}</p>
-                <p className="text-xs text-text-3">{expense.createdBy.name}</p>
-              </Td>
-              <Td>{EXPENSE_CATEGORY_LABELS[expense.category]}</Td>
-              <Td>
-                <SplitPill method={expense.splitMethod} />
-              </Td>
-              <Td numeric>{formatAmount(expense.amountPiasters)}</Td>
-            </Tr>
-          ))}
+          <MotionRows>
+            {rows.map((expense) => (
+              <MotionTr key={expense.id}>
+                <Td className="whitespace-nowrap">{formatCairoDayMonth(expense.spentOn)}</Td>
+                <Td>
+                  <p className="font-medium">{expense.description}</p>
+                  <p className="text-xs text-text-3">{expense.createdBy.name}</p>
+                </Td>
+                <Td>{EXPENSE_CATEGORY_LABELS[expense.category]}</Td>
+                <Td>
+                  <SplitPill method={expense.splitMethod} />
+                </Td>
+                <Td numeric>{formatAmount(expense.amountPiasters)}</Td>
+              </MotionTr>
+            ))}
+          </MotionRows>
         </tbody>
         <TotalRow>
           <Td colSpan={4}>{totalLabel}</Td>
