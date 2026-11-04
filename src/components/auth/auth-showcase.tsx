@@ -26,7 +26,16 @@ function BuildingIllustration() {
     <svg viewBox="0 0 360 260" aria-hidden className="w-full max-w-90" fill="none">
       <rect x="20" y="236" width="320" height="2" rx="1" fill="currentColor" opacity="0.25" />
       <rect x="70" y="40" width="130" height="196" rx="6" fill="currentColor" opacity="0.16" />
-      <rect x="70" y="40" width="130" height="196" rx="6" stroke="currentColor" strokeOpacity="0.4" strokeWidth="2" />
+      <rect
+        x="70"
+        y="40"
+        width="130"
+        height="196"
+        rx="6"
+        stroke="currentColor"
+        strokeOpacity="0.4"
+        strokeWidth="2"
+      />
       {WINDOW_ROWS.map((row) =>
         WINDOW_COLUMNS.map((column) => (
           <rect
@@ -43,7 +52,16 @@ function BuildingIllustration() {
       )}
       <path d="M122 236v-26a13 13 0 0 1 26 0v26" fill="currentColor" opacity="0.55" />
       <rect x="214" y="110" width="80" height="126" rx="6" fill="currentColor" opacity="0.1" />
-      <rect x="214" y="110" width="80" height="126" rx="6" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2" />
+      <rect
+        x="214"
+        y="110"
+        width="80"
+        height="126"
+        rx="6"
+        stroke="currentColor"
+        strokeOpacity="0.3"
+        strokeWidth="2"
+      />
       {[0, 1, 2].map((row) =>
         [0, 1].map((column) => (
           <rect
@@ -66,7 +84,13 @@ function BuildingIllustration() {
       </g>
       <g transform="translate(24 150)">
         <rect width="64" height="40" rx="10" fill="currentColor" opacity="0.95" />
-        <path d="m22 21 7 7 14-14" className="stroke-accent" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="m22 21 7 7 14-14"
+          className="stroke-accent"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </g>
     </svg>
   );

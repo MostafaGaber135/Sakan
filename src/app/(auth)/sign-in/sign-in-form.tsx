@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { startTransition, useActionState, type FormEvent } from 'react';
-import { Lock } from 'lucide-react';
+import { Lock, MailCheck } from 'lucide-react';
 import { NEXT_PARAM } from '@/lib/auth-ui';
 import { signInSchema } from '@/lib/validators/auth';
 import { signInAction, type AuthFormState } from '@/server/actions/auth';
@@ -36,6 +36,14 @@ export function SignInForm({ next }: { next: string }) {
           icon={Lock}
           title={state.error}
           body="For your security we paused sign-in for a while."
+        />
+      )}
+      {state.verifyEmail && (
+        <Alert
+          tone="info"
+          icon={MailCheck}
+          title="Confirm your email first"
+          body={`Your account isn't activated yet. We just sent a new activation link to ${state.verifyEmail} — open it, then you're in.`}
         />
       )}
       <input type="hidden" name={NEXT_PARAM} value={next} />

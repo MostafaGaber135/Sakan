@@ -14,6 +14,7 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   PASSWORD_RESET_TTL_HOURS,
+  VERIFICATION_TTL_HOURS,
 } from '@/lib/auth-policy';
 import { absoluteUrl, appUrl, PRODUCTION_URL } from '@/lib/app-url';
 import { SIGN_IN_PATH } from '@/lib/paths';
@@ -30,6 +31,7 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
+    requireEmailVerification: true,
     minPasswordLength: MIN_PASSWORD_LENGTH,
     maxPasswordLength: MAX_PASSWORD_LENGTH,
     resetPasswordTokenExpiresIn: PASSWORD_RESET_TTL_HOURS * SECONDS_PER_HOUR,
@@ -50,7 +52,9 @@ export const auth = betterAuth({
 
   emailVerification: {
     sendOnSignUp: true,
+    sendOnSignIn: true,
     autoSignInAfterVerification: true,
+    expiresIn: VERIFICATION_TTL_HOURS * SECONDS_PER_HOUR,
     sendVerificationEmail: async ({ user, url }) => {
       sendEmailAfterResponse({
         to: user.email,

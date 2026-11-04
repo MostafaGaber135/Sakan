@@ -16,6 +16,7 @@ export const RATE_LIMITS = {
   passwordResetByEmail: { limit: 3, windowSeconds: SECONDS_PER_HOUR },
   passwordCheck: { limit: 5, windowSeconds: TEN_MINUTES },
   changeEmail: { limit: 3, windowSeconds: SECONDS_PER_HOUR },
+  verificationEmail: { limit: 3, windowSeconds: SECONDS_PER_HOUR },
   invite: { limit: 20, windowSeconds: SECONDS_PER_HOUR },
   upload: { limit: 30, windowSeconds: SECONDS_PER_HOUR },
 } as const satisfies Record<string, RateLimitRule>;
@@ -30,6 +31,7 @@ const KEY_SCOPES: Record<RateLimitName, string> = {
   passwordResetByEmail: 'password-reset:email',
   passwordCheck: 'password-check:user',
   changeEmail: 'change-email:user',
+  verificationEmail: 'verification-email:email',
   invite: 'invite:user',
   upload: 'upload:user',
 };

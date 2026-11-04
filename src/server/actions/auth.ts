@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { APIError } from 'better-auth/api';
 import { auth } from '@/server/auth/auth';
-import { signInSchema, signUpSchema } from '@/lib/validators/auth';
+import { requestPasswordResetSchema, signInSchema, signUpSchema } from '@/lib/validators/auth';
 import { SIGN_IN_PATH } from '@/lib/paths';
 import { NEXT_PARAM, safeNextPath } from '@/lib/auth-ui';
 import { rateLimitCheck } from '@/lib/rate-limits';
@@ -13,17 +13,19 @@ import { getClientIp } from '@/server/request';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData } from '@/lib/action-result';
 
-export type AuthFormState = FormState<{ name?: string; email?: string }>;
+export type AuthFormState = FormState<{ name?: string; email?: string }> & {
+  verifyEmail?: string;
+};
 
 const WRONG_CREDENTIALS = 'Email or password is incorrect.';
-const EMAIL_TAKEN = 'An account with this email already exists.';
+const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED';
 
 function nextPathOf(formData: FormData) {
   return safeNextPath(String(formData.get(NEXT_PARAM) ?? ''));
 }
 
-function isEmailTaken(error: APIError) {
-  return /already exists/i.test(error.message);
+function isUnverified(error: APIError) {
+  return error.body?.code === EMAIL_NOT_VERIFIED_CODE;
 }
 
 export async function signUpAction(
@@ -47,19 +49,22 @@ export async function signUpAction(
 
   try {
     await auth.api.signUpEmail({
-      body: { name: input.value.name, email: input.value.email, password: input.value.password },
+      body: {
+        name: input.value.name,
+        email: input.value.email,
+        password: input.value.password,
+        callbackURL: nextPathOf(formData),
+      },
       headers: await headers(),
     });
   } catch (error) {
     if (error instanceof APIError) {
-      return isEmailTaken(error)
-        ? { fieldErrors: { email: [EMAIL_TAKEN] }, values }
-        : { error: error.message, values };
+      return { error: error.message, values };
     }
     throw error;
   }
 
-  redirect(nextPathOf(formData));
+  return { verifyEmail: input.value.email, values };
 }
 
 export async function signInAction(
@@ -83,10 +88,13 @@ export async function signInAction(
 
   try {
     await auth.api.signInEmail({
-      body: input.value,
+      body: { ...input.value, callbackURL: nextPathOf(formData) },
       headers: await headers(),
     });
   } catch (error) {
+    if (error instanceof APIError && isUnverified(error)) {
+      return { verifyEmail: input.value.email, values };
+    }
     if (error instanceof APIError) {
       return { fieldErrors: { password: [WRONG_CREDENTIALS] }, values };
     }
@@ -94,6 +102,36 @@ export async function signInAction(
   }
 
   redirect(nextPathOf(formData));
+}
+
+export async function resendVerificationAction(
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const input = parseFormData(requestPasswordResetSchema, formData);
+  if (!input.ok) {
+    return input.state;
+  }
+
+  const limited = await checkRateLimits([
+    rateLimitCheck('verificationEmail', input.value.email.toLowerCase()),
+  ]);
+  if (limited) {
+    return { error: limited };
+  }
+
+  try {
+    await auth.api.sendVerificationEmail({
+      body: { email: input.value.email, callbackURL: nextPathOf(formData) },
+      headers: await headers(),
+    });
+  } catch (error) {
+    if (!(error instanceof APIError)) {
+      throw error;
+    }
+  }
+
+  return { success: true, message: 'If the account still needs it, a new link is on its way.' };
 }
 
 export async function signOutAction() {
