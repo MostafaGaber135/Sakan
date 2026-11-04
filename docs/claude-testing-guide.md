@@ -90,20 +90,21 @@ It doesn't meet the new password rules, which is fine: the rules apply only to n
 
 | Person             | Email                     | Role in Nile Tower | Unit                                              |
 | ------------------ | ------------------------- | ------------------ | ------------------------------------------------- |
-| Mostafa Gaber      | mostafa.gaber@gmail.com   | ADMIN              | A-301 owner, **representative**                   |
-| Mariam Adel        | mariam.adel@gmail.com     | TREASURER          | B-201 owner, representative                       |
-| Ahmed Samir        | ahmed.samir@gmail.com     | STAFF              | —                                                 |
-| Hassan Fathy       | hassan.fathy.nt@gmail.com | STAFF              | —                                                 |
-| Laila Gaber        | laila.gaber@gmail.com     | RESIDENT           | A-301 owner, **not** representative — cannot vote |
-| Karim Mansour      | karim.mansour@yahoo.com   | RESIDENT           | A-101 owner, representative                       |
-| Nour El-Sayed      | nour.elsayed@gmail.com    | RESIDENT           | A-101 tenant                                      |
+<!-- trunk-ignore(markdownlint/MD060) -->
+| Mostafa Gaber      | `mostafa.gaber@gmail.com`   | ADMIN              | A-301 owner, **representative**                   |
+| Mariam Adel        | `mariam.adel@gmail.com`     | TREASURER          | B-201 owner, representative                       |
+| Ahmed Samir        | `ahmed.samir@gmail.com`     | STAFF              | —                                                 |
+| Hassan Fathy       | `hassan.fathy.nt@gmail.com` | STAFF              | —                                                 |
+| Laila Gaber        | `laila.gaber@gmail.com`     | RESIDENT           | A-301 owner, **not** representative — cannot vote |
+| Karim Mansour      | `karim.mansour@yahoo.com`   | RESIDENT           | A-101 owner, representative                       |
+| Nour El-Sayed      | `nour.elsayed@gmail.com`    | RESIDENT           | A-101 tenant                                      |
 | + 9 more residents | see seed file             | RESIDENT           | A-102 … B-302                                     |
 
 - Workspaces: **Nile Tower, Zamalek** (2 buildings, 12 units, fee plan 12.50 EGP/m², charges
   2026-06…2026-11, payments, expenses, 3 pinned announcements, maintenance requests with
   comments, two open polls and one closed). **Block 14, Madinaty**: Mostafa is only a RESIDENT
   there, which makes it handy for permission checks.
-- Invitations: `/invitations/seed-token-1` (valid, youssef.hany@gmail.com) and
+- Invitations: `/invitations/seed-token-1` (valid, `youssef.hany@gmail.com`) and
   `/invitations/seed-token-2` (expired).
 - The app's "today" is in Cairo time. The data is built around November 2026.
 
@@ -208,7 +209,7 @@ Dialogs open through the URL (`?dialog=…`, keys in `src/lib/dialogs.ts`): `inv
 Tick each box only after you've seen it in a browser (or the test named next to it passed). The
 `regression` spec in `e2e/regression.spec.ts` covers the items marked **[auto]**.
 
-**Bugs**
+### Bugs
 
 - [ ] Invite member, Add building, Add unit open their dialogs (was: server pages imported client constants → crash) **[auto]**
 - [ ] Sign out works from the account menu **[auto]**
@@ -217,7 +218,7 @@ Tick each box only after you've seen it in a browser (or the test named next to 
 - [ ] Avatar: a new upload shows up (square crop); a broken image falls back to initials
 - [ ] Forgot-password email arrives in production (needs `RESEND_API_KEY` + verified `EMAIL_FROM` domain; check Resend → Logs)
 
-**Auth**
+### Auth
 
 - [ ] Eye toggle on every password field (sign in/up, reset, profile, delete dialog) **[auto: sign-up]**
 - [ ] Password rules shown as a live checklist and enforced on the server **[auto]**
@@ -226,7 +227,7 @@ Tick each box only after you've seen it in a browser (or the test named next to 
 - [ ] Account must be activated by email before first sign-in **[auto: sign-up screen]**
 - [ ] Auth pages: illustration panel on desktop, hidden on mobile **[auto]**
 
-**Layout and UI**
+### Layout and UI
 
 - [ ] Units table full width **[auto]**; Finance balances table full width, payment card below it under 1536px
 - [ ] Equal-height cards and aligned columns on the dashboard and Finance
@@ -239,7 +240,7 @@ Tick each box only after you've seen it in a browser (or the test named next to 
 - [ ] `cursor: pointer` on buttons, links, menu items, radios/checkboxes; themed scrollbar
 - [ ] Browser tab icon is the Sakan logo (not the Next.js "N")
 
-**Platform**
+### Platform
 
 - [ ] Email links use `https://sakan-woad.vercel.app` in production
 - [ ] HTML email template with logo image, for activation, forgot password, password changed, change email, invitation, reminders, announcements
