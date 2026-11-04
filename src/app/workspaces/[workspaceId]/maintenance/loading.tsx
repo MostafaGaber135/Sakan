@@ -10,7 +10,11 @@ const ROW_WIDTHS = [
 
 export default function MaintenanceLoading() {
   return (
-    <div aria-busy="true" aria-label="Loading requests" className="flex flex-col gap-6">
+    <div
+      aria-busy="true"
+      aria-label="Loading requests"
+      className="flex animate-fade-in-late flex-col gap-6"
+    >
       <div className="flex flex-col gap-2">
         <Skeleton className="h-7 w-44" />
         <Skeleton className="h-4 w-36" />

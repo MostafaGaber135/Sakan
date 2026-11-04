@@ -167,6 +167,13 @@
 
   --animate-spin-fast: spin 0.7s linear infinite;
   --animate-skeleton: skeleton-pulse 1.4s ease-in-out infinite;
+  --animate-fade-in-late: fade-in 220ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
 
   @keyframes skeleton-pulse {
     50% {
