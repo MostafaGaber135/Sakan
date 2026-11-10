@@ -14,6 +14,7 @@ import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 type AddResidentFormProps = {
   workspaceId: string;
@@ -38,38 +39,40 @@ export function AddResidentForm({
 }: AddResidentFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const showToast = useToast();
+  const dictionary = useDictionary();
+  const text = dictionary.units.addResident;
   const [state, formAction, pending] = useActionState(
     addResidentAction.bind(null, workspaceId),
     INITIAL_STATE,
   );
 
   useActionSuccess(state, () => {
-    showToast({ tone: 'success', title: `Resident added to ${unitNumber}` });
+    showToast({ tone: 'success', title: text.added(unitNumber) });
     formRef.current?.reset();
   });
 
   return (
     <form ref={formRef} action={formAction} className="flex flex-col gap-4">
-      <h3 className="text-h3">Add resident</h3>
+      <h3 className="text-h3">{text.title}</h3>
       <input type="hidden" name="unitId" value={unitId} />
       <Field
-        label="Member"
+        label={text.member}
         error={state.fieldErrors?.userId?.[0]}
         helper={
           <>
-            Only workspace members can be residents.{' '}
+            {text.onlyMembers}{' '}
             <Link
               href={inviteHref}
               className="font-medium text-accent-text no-underline hover:underline"
             >
-              Invite someone
+              {text.inviteSomeone}
             </Link>
           </>
         }
       >
         <Select name="userId" defaultValue="">
           <option value="" disabled>
-            Choose a member
+            {text.chooseMember}
           </option>
           {members.map((member) => (
             <option key={member.userId} value={member.userId}>
@@ -79,29 +82,34 @@ export function AddResidentForm({
         </Select>
       </Field>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-medium">Type</legend>
+        <legend className="mb-1.5 text-sm font-medium">{text.type}</legend>
         <div className="flex gap-6">
-          <Radio name="type" value="OWNER" label="Owner" defaultChecked />
-          <Radio name="type" value="TENANT" label="Tenant" />
+          <Radio
+            name="type"
+            value="OWNER"
+            label={dictionary.labels.residentTypes.OWNER}
+            defaultChecked
+          />
+          <Radio name="type" value="TENANT" label={dictionary.labels.residentTypes.TENANT} />
         </div>
       </fieldset>
-      <Field label="Moved in" error={state.fieldErrors?.movedIn?.[0]}>
+      <Field label={text.movedIn} error={state.fieldErrors?.movedIn?.[0]}>
         <DatePicker name="movedIn" today={today} defaultValue={toIsoDate(today)} />
       </Field>
       <Checkbox
         name="isRepresentative"
         value="true"
-        label="Make representative"
-        description={
-          representativeName
-            ? `Replaces ${representativeName} as the unit's voter.`
-            : 'The representative casts the unit’s single vote in polls.'
-        }
+        label={text.makeRepresentative}
+        description={representativeName ? text.replaces(representativeName) : text.singleVote}
       />
-      {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
+      {state.error && (
+        <p className="text-sm text-danger-text">
+          <Message text={state.error} />
+        </p>
+      )}
       <div>
         <Button type="submit" loading={pending}>
-          Add resident
+          {text.submit}
         </Button>
       </div>
     </form>

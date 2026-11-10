@@ -4,6 +4,8 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { useDictionary } from '@/components/i18n/locale-provider';
+import { Message } from '@/components/i18n/message';
 
 type Failure = { memberId: string; message: string };
 
@@ -31,6 +33,7 @@ const LAST_ADMIN_MESSAGE = 'A workspace needs at least one admin.';
 
 export function MembersAlert({ workspaceName }: { workspaceName: string }) {
   const { failure, report } = useMembersFeedback();
+  const dictionary = useDictionary();
   if (!failure) {
     return null;
   }
@@ -39,19 +42,15 @@ export function MembersAlert({ workspaceName }: { workspaceName: string }) {
   return (
     <Alert
       tone="danger"
-      title={failure.message}
-      body={
-        isLastAdmin
-          ? `You're the only admin of ${workspaceName}. Make someone else an admin before changing your own role.`
-          : undefined
-      }
+      title={<Message text={failure.message} />}
+      body={isLastAdmin ? dictionary.members.lastAdminBody(workspaceName) : undefined}
       action={
         <Button
           variant="ghost"
           size="xs"
           iconOnly
           icon={X}
-          aria-label="Dismiss"
+          aria-label={dictionary.common.dismiss}
           onClick={() => report(null)}
         />
       }

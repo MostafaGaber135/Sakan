@@ -36,6 +36,7 @@ export const labels = {
     MaintenancePriority,
     string
   >,
+  balancePills: { owes: 'Owes', paid: 'Paid up', credit: 'Credit' },
   residentTypes: { OWNER: 'Owner', TENANT: 'Tenant' } as Record<ResidentType, string>,
   roleWithArticle: {
     ADMIN: 'an admin',

@@ -6,12 +6,12 @@ import { listActiveResidents } from '@/server/services/resident';
 import { listOpenInvitations } from '@/server/services/invitation';
 import { getAvatarUrl } from '@/server/services/profile';
 import { can } from '@/lib/permissions';
-import { RESIDENT_TYPE_LABELS } from '@/lib/labels';
-import { ROLE_LABELS } from '@/lib/navigation';
+import type { Dictionary } from '@/lib/i18n';
+import { getDictionary } from '@/server/i18n';
 import { countByRole, parseMemberListQuery, shapeMemberList } from '@/lib/members';
 import { workspacePath } from '@/lib/paths';
 import { firstParam, nextSort, withParams } from '@/lib/search-params';
-import { peopleHave, shortPlaceName } from '@/lib/text';
+import { shortPlaceName } from '@/lib/text';
 import { ButtonLink } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
@@ -29,10 +29,11 @@ const ROLE_CHIPS = ['ALL', 'ADMIN', 'TREASURER', 'STAFF', 'RESIDENT'] as const;
 
 type Residency = Awaited<ReturnType<typeof listActiveResidents>>[number];
 
-function unitLabelsByUser(residencies: Residency[]) {
+function unitLabelsByUser(residencies: Residency[], dictionary: Dictionary) {
   const labels = new Map<string, string[]>();
   for (const residency of residencies) {
-    const label = `${residency.unit.number} · ${RESIDENT_TYPE_LABELS[residency.type].toLowerCase()}`;
+    const type = dictionary.labels.residentTypes[residency.type];
+    const label = dictionary.members.unitLabel(residency.unit.number, type);
     labels.set(residency.userId, [...(labels.get(residency.userId) ?? []), label]);
   }
   return labels;
@@ -50,13 +51,15 @@ export default async function MembersPage({
   const showInvitations = canInvite && firstParam(search, 'view') === 'invitations';
   const placeName = shortPlaceName(workspace.name);
 
-  const [members, residencies, invitations] = await Promise.all([
+  const [members, residencies, invitations, dictionary] = await Promise.all([
     listMembers(workspaceId),
     listActiveResidents(workspaceId),
     canInvite ? listOpenInvitations(workspaceId) : Promise.resolve([]),
+    getDictionary(),
   ]);
+  const text = dictionary.members;
 
-  const unitLabels = unitLabelsByUser(residencies);
+  const unitLabels = unitLabelsByUser(residencies, dictionary);
   const rows: MemberRow[] = members.map((member) => ({
     memberId: member.id,
     userId: member.userId,
@@ -83,7 +86,7 @@ export default async function MembersPage({
     <MembersFeedbackProvider>
       <PageReveal>
         <MobileHeader
-          title="Members"
+          title={text.title}
           backHref={workspacePath(workspaceId)}
           action={
             canInvite && (
@@ -92,19 +95,19 @@ export default async function MembersPage({
                 variant="ghost"
                 iconOnly
                 icon={UserPlus}
-                aria-label="Invite member"
+                aria-label={text.invite}
               />
             )
           }
         />
         <div className="hidden md:block">
           <PageHeader
-            title="Members"
-            description={`${peopleHave(members.length)} access to ${placeName}. Residents are linked to units from Units.`}
+            title={text.title}
+            description={text.description(members.length, placeName)}
             actions={
               canInvite && (
                 <ButtonLink href={inviteHref} variant="primary" icon={UserPlus} scroll={false}>
-                  Invite member
+                  {text.invite}
                 </ButtonLink>
               )
             }
@@ -115,17 +118,17 @@ export default async function MembersPage({
 
         {canInvite && (
           <Tabs
-            label="Members views"
+            label={text.viewsLabel}
             items={[
               {
                 href: link({ view: null, [PAGE_PARAM]: null }),
-                label: 'Members',
+                label: text.membersTab,
                 count: members.length,
                 active: !showInvitations,
               },
               {
                 href: link({ view: 'invitations', [PAGE_PARAM]: null }),
-                label: 'Pending invitations',
+                label: text.invitationsTab,
                 count: invitations.length,
                 active: showInvitations,
               },
@@ -143,7 +146,7 @@ export default async function MembersPage({
             <Pagination
               page={invitationPage}
               hrefFor={pageHref}
-              noun="invitations"
+              noun={text.nounInvitations}
               className="border-t-0 px-0"
             />
           </>
@@ -155,15 +158,15 @@ export default async function MembersPage({
                 <SearchInput
                   name="q"
                   defaultValue={query.search}
-                  placeholder="Search by name or email"
-                  aria-label="Search members"
+                  placeholder={text.searchPlaceholder}
+                  aria-label={text.searchLabel}
                 />
               </form>
               <FilterChips
-                label="Filter by role"
+                label={text.filterByRole}
                 items={ROLE_CHIPS.map((role) => ({
                   href: link({ role: role === 'ALL' ? null : role, [PAGE_PARAM]: null }),
-                  label: role === 'ALL' ? 'All' : ROLE_LABELS[role],
+                  label: role === 'ALL' ? text.all : dictionary.roles[role],
                   count: roleCounts[role],
                   active: query.role === role,
                 }))}
@@ -184,19 +187,19 @@ export default async function MembersPage({
                   `${workspacePath(workspaceId, 'maintenance')}?assignee=${userId}`
                 }
                 activityHref={(userId) => `${workspacePath(workspaceId, 'audit')}?actor=${userId}`}
-                footer={<Pagination page={page} hrefFor={pageHref} noun="members" />}
+                footer={<Pagination page={page} hrefFor={pageHref} noun={text.nounMembers} />}
               />
             </div>
             <MembersList rows={visible} />
             <Pagination
               page={page}
               hrefFor={pageHref}
-              noun="members"
+              noun={text.nounMembers}
               className="border-t-0 px-0 md:hidden"
             />
             {canInvite && invitations.length > 0 && (
               <section className="hidden flex-col gap-3 md:flex">
-                <h2 className="text-h2">Pending invitations</h2>
+                <h2 className="text-h2">{text.invitationsTab}</h2>
                 <InvitationsTable invitations={invitations} workspaceId={workspaceId} now={now} />
               </section>
             )}

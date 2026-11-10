@@ -5,6 +5,8 @@ import { auth } from './ar/auth';
 import { workspaces } from './ar/workspaces';
 import { profile } from './ar/profile';
 import { dashboard } from './ar/dashboard';
+import { members } from './ar/members';
+import { units } from './ar/units';
 
 export const ar: Dictionary = {
   ...core,
@@ -13,4 +15,6 @@ export const ar: Dictionary = {
   workspaces,
   profile,
   dashboard,
+  members,
+  units,
 };

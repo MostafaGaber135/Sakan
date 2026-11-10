@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import type { MemberRole } from '@/generated/prisma/client';
 import { formatCairoDate } from '@/lib/format';
-import { ROLE_LABELS } from '@/lib/navigation';
+import type { Dictionary } from '@/lib/i18n';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { Avatar } from '@/components/ui/avatar';
 import { Pill } from '@/components/ui/pill';
 import { SortHeader, Table, TableWrap, Td, Th, type SortDirection } from '@/components/ui/table';
@@ -33,14 +34,14 @@ type MembersTableProps = {
   footer: ReactNode;
 };
 
-function NameCell({ row, showEmail }: { row: MemberRow; showEmail: boolean }) {
+function NameCell({ row, showEmail, you }: { row: MemberRow; showEmail: boolean; you: string }) {
   return (
     <div className="flex items-center gap-3">
       <Avatar name={row.name} src={row.avatarUrl} />
       <div className="min-w-0">
         <p className="truncate">
           {row.name}
-          {row.isYou && <span className="text-sm text-text-3"> (you)</span>}
+          {row.isYou && <span className="text-sm text-text-3">{you}</span>}
         </p>
         {showEmail && <p className="truncate text-sm text-text-3">{row.email}</p>}
       </div>
@@ -48,7 +49,7 @@ function NameCell({ row, showEmail }: { row: MemberRow; showEmail: boolean }) {
   );
 }
 
-export function MembersTable({
+export async function MembersTable({
   rows,
   canManage,
   workspaceId,
@@ -59,6 +60,8 @@ export function MembersTable({
   activityHref,
   footer,
 }: MembersTableProps) {
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.members.table;
   const directionOf = (column: 'name' | 'joined') =>
     sort.column === column ? sort.direction : undefined;
 
@@ -67,15 +70,15 @@ export function MembersTable({
       <Table>
         <thead>
           <tr>
-            <SortHeader label="Name" href={sortHref('name')} direction={directionOf('name')} />
-            <Th>Role</Th>
-            <Th>Units</Th>
+            <SortHeader label={text.name} href={sortHref('name')} direction={directionOf('name')} />
+            <Th>{text.role}</Th>
+            <Th>{text.units}</Th>
             <SortHeader
-              label="Joined"
+              label={text.joined}
               href={sortHref('joined')}
               direction={directionOf('joined')}
             />
-            {canManage && <Th aria-label="Actions" />}
+            {canManage && <Th aria-label={text.actions} />}
           </tr>
         </thead>
         <tbody>
@@ -83,7 +86,7 @@ export function MembersTable({
             {rows.map((row) => (
               <MotionTr key={row.memberId}>
                 <Td className="py-2.5">
-                  <NameCell row={row} showEmail={canManage} />
+                  <NameCell row={row} showEmail={canManage} you={text.you} />
                 </Td>
                 <Td className="py-2.5">
                   {canManage ? (
@@ -95,7 +98,7 @@ export function MembersTable({
                     />
                   ) : (
                     <Pill tone={row.role === 'ADMIN' ? 'solid' : 'outline'}>
-                      {ROLE_LABELS[row.role]}
+                      {dictionary.roles[row.role]}
                     </Pill>
                   )}
                 </Td>
@@ -106,7 +109,7 @@ export function MembersTable({
                     <span className="text-text-3">—</span>
                   )}
                 </Td>
-                <Td className="whitespace-nowrap">{formatCairoDate(row.joinedAt)}</Td>
+                <Td className="whitespace-nowrap">{formatCairoDate(row.joinedAt, locale)}</Td>
                 {canManage && (
                   <Td align="end">
                     <MemberMenu
@@ -131,7 +134,8 @@ export function MembersTable({
   );
 }
 
-export function MembersList({ rows }: { rows: MemberRow[] }) {
+export async function MembersList({ rows }: { rows: MemberRow[] }) {
+  const dictionary: Dictionary = await getDictionary();
   return (
     <ul className="-mx-4 border-y border-border bg-surface md:hidden">
       {rows.map((row) => (
@@ -143,13 +147,17 @@ export function MembersList({ rows }: { rows: MemberRow[] }) {
           <div className="min-w-0 flex-1">
             <p className="truncate text-base">
               {row.name}
-              {row.isYou && <span className="text-sm text-text-3"> (you)</span>}
+              {row.isYou && (
+                <span className="text-sm text-text-3">{dictionary.members.table.you}</span>
+              )}
             </p>
             <p className="truncate text-xs text-text-3">
-              {row.units.join(', ') || ROLE_LABELS[row.role]}
+              {row.units.join(', ') || dictionary.roles[row.role]}
             </p>
           </div>
-          <Pill tone={row.role === 'ADMIN' ? 'solid' : 'outline'}>{ROLE_LABELS[row.role]}</Pill>
+          <Pill tone={row.role === 'ADMIN' ? 'solid' : 'outline'}>
+            {dictionary.roles[row.role]}
+          </Pill>
         </li>
       ))}
     </ul>

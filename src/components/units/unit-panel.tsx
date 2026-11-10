@@ -3,8 +3,8 @@ import { Pencil, Vote, X } from 'lucide-react';
 import type { ResidentType } from '@/generated/prisma/client';
 import type { CalendarDay } from '@/lib/calendar';
 import { formatCairoDate } from '@/lib/format';
-import { RESIDENT_TYPE_LABELS } from '@/lib/labels';
-import { pluralize } from '@/lib/text';
+import type { Dictionary, Locale } from '@/lib/i18n';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -51,22 +51,30 @@ function ResidentRow({
   unitNumber,
   residency,
   canManage,
+  dictionary,
+  locale,
 }: {
   workspaceId: string;
   unitNumber: string;
   residency: Residency;
   canManage: boolean;
+  dictionary: Dictionary;
+  locale: Locale;
 }) {
+  const text = dictionary.units.panel;
   return (
     <li className="flex gap-3 border-b border-border px-5 py-3.5 last:border-b-0">
       <Avatar name={residency.user.name} src={residency.user.avatarUrl} />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 font-medium">
           {residency.user.name}
-          {residency.isRepresentative && <Badge icon={Vote}>Representative</Badge>}
+          {residency.isRepresentative && <Badge icon={Vote}>{text.representative}</Badge>}
         </p>
         <p className="text-xs text-text-3">
-          {RESIDENT_TYPE_LABELS[residency.type]} · since {formatCairoDate(residency.startDate)}
+          {text.since(
+            dictionary.labels.residentTypes[residency.type],
+            formatCairoDate(residency.startDate, locale),
+          )}
         </p>
         {canManage && (
           <div className="mt-2">
@@ -84,7 +92,7 @@ function ResidentRow({
   );
 }
 
-export function UnitPanel({
+export async function UnitPanel({
   workspaceId,
   unit,
   canManage,
@@ -96,6 +104,8 @@ export function UnitPanel({
   today,
 }: UnitPanelProps) {
   const representative = unit.current.find((residency) => residency.isRepresentative);
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.units.panel;
 
   return (
     <Card className="flex flex-col">
@@ -103,8 +113,7 @@ export function UnitPanel({
         <div className="min-w-0 flex-1">
           <h2 className="text-h2">{unit.number}</h2>
           <p className="text-sm text-text-3">
-            {unit.buildingName} · floor {unit.floor} · {unit.areaSqm} m² ·{' '}
-            {pluralize(unit.occupants, 'occupant')}
+            {text.meta(unit.buildingName, unit.floor, unit.areaSqm, unit.occupants)}
           </p>
         </div>
         {canManage && (
@@ -115,7 +124,7 @@ export function UnitPanel({
             size="sm"
             iconOnly
             icon={Pencil}
-            aria-label={`Edit ${unit.number}`}
+            aria-label={text.edit(unit.number)}
           />
         )}
         <ButtonLink
@@ -125,20 +134,20 @@ export function UnitPanel({
           size="sm"
           iconOnly
           icon={X}
-          aria-label="Close"
+          aria-label={text.close}
         />
       </header>
 
       {unit.balance !== null && statementHref && (
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5 text-base">
-          <span className="text-text-2">Balance</span>
+          <span className="text-text-2">{text.balance}</span>
           <span className="flex items-center gap-3">
             <Money piasters={unit.balance} tone="auto" className="font-semibold" />
             <Link
               href={statementHref}
               className="font-medium text-accent-text no-underline hover:underline"
             >
-              Statement
+              {text.statement}
             </Link>
           </span>
         </div>
@@ -146,11 +155,11 @@ export function UnitPanel({
 
       <section className="border-b border-border">
         <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-2">
-          <h3 className="text-h3">Residents</h3>
-          <span className="text-xs text-text-3">The representative votes for the unit</span>
+          <h3 className="text-h3">{text.residents}</h3>
+          <span className="text-xs text-text-3">{text.representativeVotes}</span>
         </div>
         {unit.current.length === 0 ? (
-          <p className="px-5 pb-4 text-sm text-text-3">Nobody lives here yet.</p>
+          <p className="px-5 pb-4 text-sm text-text-3">{text.nobody}</p>
         ) : (
           <ul>
             {unit.current.map((residency) => (
@@ -160,6 +169,8 @@ export function UnitPanel({
                 unitNumber={unit.number}
                 residency={residency}
                 canManage={canManage}
+                dictionary={dictionary}
+                locale={locale}
               />
             ))}
           </ul>
@@ -169,13 +180,16 @@ export function UnitPanel({
       {unit.past.length > 0 && (
         <details className="border-b border-border px-5 py-3 text-sm">
           <summary className="cursor-pointer text-text-2">
-            {pluralize(unit.past.length, 'past resident')}
+            {text.pastResidents(unit.past.length)}
           </summary>
           <ul className="mt-2 flex flex-col gap-1 text-text-3">
             {unit.past.map((residency) => (
               <li key={residency.id}>
-                {residency.user.name}, {RESIDENT_TYPE_LABELS[residency.type].toLowerCase()} until{' '}
-                {residency.endDate ? formatCairoDate(residency.endDate) : ''}
+                {text.pastLine(
+                  residency.user.name,
+                  dictionary.labels.residentTypes[residency.type],
+                  residency.endDate ? formatCairoDate(residency.endDate, locale) : '',
+                )}
               </li>
             ))}
           </ul>

@@ -26,6 +26,7 @@ export const labels: typeof englishLabels = {
     CANCELLED: 'ملغى',
   },
   priorities: { LOW: 'منخفضة', NORMAL: 'عادية', URGENT: 'عاجلة' },
+  balancePills: { owes: 'عليه مستحقات', paid: 'مسدَّد', credit: 'رصيد دائن' },
   residentTypes: { OWNER: 'مالك', TENANT: 'مستأجر' },
   roleWithArticle: {
     ADMIN: 'مديرًا',

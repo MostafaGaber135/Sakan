@@ -13,7 +13,7 @@ import { firstParam, nextSort, withParams } from '@/lib/search-params';
 import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
 import { Pagination } from '@/components/ui/pagination';
 import { parseUnitListQuery, sortUnits, unitTotals } from '@/lib/units';
-import { pluralize } from '@/lib/text';
+import { getDictionary } from '@/server/i18n';
 import { cx } from '@/lib/class-names';
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -77,11 +77,13 @@ export default async function UnitsPage({
   const showBalances = can(membership.role, 'payments:record');
   const query = parseUnitListQuery(search);
 
-  const [buildings, units, members] = await Promise.all([
+  const [buildings, units, members, dictionary] = await Promise.all([
     listBuildings(workspaceId),
     listUnitBalanceDetails(workspaceId),
     canManageResidents ? listMembers(workspaceId) : Promise.resolve([]),
+    getDictionary(),
   ]);
+  const text = dictionary.units;
 
   const basePath = workspacePath(workspaceId, 'units');
   const link = (changes: Record<string, string | null>) => withParams(basePath, search, changes);
@@ -100,7 +102,7 @@ export default async function UnitsPage({
   const buildingTabs = [
     {
       href: link({ building: null, [PAGE_PARAM]: null }),
-      label: 'All buildings',
+      label: text.allBuildings,
       count: units.length,
       active: !query.buildingId,
     },
@@ -116,7 +118,7 @@ export default async function UnitsPage({
   return (
     <PageReveal>
       <MobileHeader
-        title={selected ? selected.number : 'Units'}
+        title={selected ? selected.number : text.title}
         backHref={selected ? link({ unit: null }) : workspacePath(workspaceId)}
         action={
           canManageUnits &&
@@ -126,15 +128,20 @@ export default async function UnitsPage({
               variant="ghost"
               iconOnly
               icon={Plus}
-              aria-label="Add unit"
+              aria-label={text.addUnit}
             />
           )
         }
       />
       <div className="hidden md:block">
         <PageHeader
-          title="Units"
-          description={`${pluralize(buildings.length, 'building')} · ${pluralize(allTotals.count, 'unit')} · ${allTotals.areaSqm.toLocaleString('en-US')} m² · ${pluralize(allTotals.occupants, 'occupant')}`}
+          title={text.title}
+          description={text.summary(
+            buildings.length,
+            allTotals.count,
+            allTotals.areaSqm.toLocaleString('en-US'),
+            allTotals.occupants,
+          )}
           actions={
             <>
               {canManageBuildings && (
@@ -143,7 +150,7 @@ export default async function UnitsPage({
                   icon={Building2}
                   scroll={false}
                 >
-                  Add building
+                  {text.addBuilding}
                 </ButtonLink>
               )}
               {canManageUnits && buildings.length > 0 && (
@@ -153,7 +160,7 @@ export default async function UnitsPage({
                   icon={Plus}
                   scroll={false}
                 >
-                  Add unit
+                  {text.addUnit}
                 </ButtonLink>
               )}
             </>
@@ -186,8 +193,8 @@ export default async function UnitsPage({
         <Card>
           <EmptyState
             icon={Building2}
-            title={buildings.length === 0 ? 'Add your first building' : 'Add your first unit'}
-            body="A compound can have several buildings. Units belong to one building."
+            title={buildings.length === 0 ? text.firstBuilding : text.firstUnit}
+            body={text.emptyBody}
             action={
               canManageUnits && (
                 <ButtonLink
@@ -198,7 +205,7 @@ export default async function UnitsPage({
                   size="sm"
                   icon={Plus}
                 >
-                  {buildings.length === 0 ? 'Add building' : 'Add unit'}
+                  {buildings.length === 0 ? text.addBuilding : text.addUnit}
                 </ButtonLink>
               )
             }
@@ -208,10 +215,10 @@ export default async function UnitsPage({
         <>
           <div className={selected ? 'hidden md:block' : undefined}>
             <div className="hidden md:block">
-              <Tabs label="Buildings" items={buildingTabs} />
+              <Tabs label={text.buildingsLabel} items={buildingTabs} />
             </div>
             <div className="md:hidden">
-              <SegmentedControl label="Buildings" items={buildingTabs} />
+              <SegmentedControl label={text.buildingsLabel} items={buildingTabs} />
             </div>
           </div>
           <div
@@ -235,7 +242,7 @@ export default async function UnitsPage({
               <Pagination
                 page={unitPage}
                 hrefFor={pageHref}
-                noun="units"
+                noun={text.noun}
                 className="border-t-0 px-0"
               />
               <UnitsList rows={rows} showBalances={showBalances} unitHref={unitHref} />

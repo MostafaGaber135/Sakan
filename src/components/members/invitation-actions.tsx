@@ -7,6 +7,7 @@ import { invitationPath } from '@/lib/paths';
 import { deleteInvitationAction, renewInvitationAction } from '@/server/actions/invitation';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 type InvitationActionsProps = {
   workspaceId: string;
@@ -26,6 +27,7 @@ export function InvitationActions({
   const [pending, startTransition] = useTransition();
   const [copied, setCopied] = useState(false);
   const showToast = useToast();
+  const text = useDictionary().members.invitations;
 
   function run(action: () => Promise<FormState>) {
     startTransition(async () => {
@@ -51,7 +53,7 @@ export function InvitationActions({
     return (
       <div className="flex items-center justify-end gap-1">
         <Button size="sm" onClick={renew} disabled={pending}>
-          Send again
+          {text.sendAgain}
         </Button>
         <Button
           variant="ghost"
@@ -60,7 +62,7 @@ export function InvitationActions({
           onClick={remove}
           disabled={pending}
         >
-          Delete
+          {text.delete}
         </Button>
       </div>
     );
@@ -69,10 +71,10 @@ export function InvitationActions({
   return (
     <div className="flex items-center justify-end gap-1">
       <Button variant="ghost" size="sm" icon={Copy} onClick={copyLink}>
-        {copied ? 'Copied' : 'Copy link'}
+        {copied ? text.copied : text.copyLink}
       </Button>
       <Button variant="ghost" size="sm" onClick={renew} disabled={pending}>
-        Resend
+        {text.resend}
       </Button>
       <Button
         variant="ghost"
@@ -81,7 +83,7 @@ export function InvitationActions({
         onClick={remove}
         disabled={pending}
       >
-        Revoke
+        {text.revoke}
       </Button>
     </div>
   );

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Receipt } from 'lucide-react';
 import type { ExpenseCategory } from '@/generated/prisma/client';
-import { getDictionary, getLocale } from '@/server/i18n';
+import { getDictionary } from '@/server/i18n';
 import { formatAmount } from '@/lib/money';
 import { percentOf, ShareRow } from '@/components/ui/bar';
 import { Card, CardHeader } from '@/components/ui/card';

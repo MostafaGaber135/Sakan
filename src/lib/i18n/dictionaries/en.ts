@@ -4,6 +4,8 @@ import { auth } from './en/auth';
 import { workspaces } from './en/workspaces';
 import { profile } from './en/profile';
 import { dashboard } from './en/dashboard';
+import { members } from './en/members';
+import { units } from './en/units';
 
 export const en = {
   ...core,
@@ -12,6 +14,8 @@ export const en = {
   workspaces,
   profile,
   dashboard,
+  members,
+  units,
 };
 
 export type Dictionary = typeof en;
