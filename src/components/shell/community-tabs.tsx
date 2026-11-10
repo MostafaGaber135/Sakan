@@ -1,5 +1,6 @@
 import { workspacePath } from '@/lib/paths';
 import { Tabs } from '@/components/ui/tabs';
+import { getDictionary } from '@/server/i18n';
 
 type CommunityTabsProps = {
   workspaceId: string;
@@ -7,20 +8,21 @@ type CommunityTabsProps = {
   openPolls: number;
 };
 
-export function CommunityTabs({ workspaceId, active, openPolls }: CommunityTabsProps) {
+export async function CommunityTabs({ workspaceId, active, openPolls }: CommunityTabsProps) {
+  const text = (await getDictionary()).community;
   return (
     <div className="-mx-4 px-4 md:hidden">
       <Tabs
-        label="Community"
+        label={text.label}
         items={[
           {
             href: workspacePath(workspaceId, 'announcements'),
-            label: 'Announcements',
+            label: text.announcements.title,
             active: active === 'announcements',
           },
           {
             href: workspacePath(workspaceId, 'polls'),
-            label: 'Polls',
+            label: text.polls.title,
             count: openPolls,
             active: active === 'polls',
           },

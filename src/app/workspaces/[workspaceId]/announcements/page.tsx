@@ -11,6 +11,8 @@ import { can } from '@/lib/permissions';
 import { workspacePath } from '@/lib/paths';
 import { firstParam, withParams } from '@/lib/search-params';
 import { shortPlaceName } from '@/lib/text';
+import type { Dictionary, Locale } from '@/lib/i18n';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
@@ -28,10 +30,14 @@ function AnnouncementItem({
   announcement,
   workspaceId,
   canManage,
+  dictionary,
+  locale,
 }: {
   announcement: Announcement;
   workspaceId: string;
   canManage: boolean;
+  dictionary: Dictionary;
+  locale: Locale;
 }) {
   return (
     <MotionArticle
@@ -40,14 +46,20 @@ function AnnouncementItem({
     >
       {!canManage && (
         <span className="mt-1 w-4 shrink-0 text-text-3">
-          {announcement.pinned && <Pin size={14} strokeWidth={1.75} aria-label="Pinned" />}
+          {announcement.pinned && (
+            <Pin
+              size={14}
+              strokeWidth={1.75}
+              aria-label={dictionary.community.announcements.pinned}
+            />
+          )}
         </span>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <h3 className="text-h3">{announcement.title}</h3>
         <p className="text-sm whitespace-pre-wrap text-text-2">{announcement.body}</p>
         <p className="text-xs text-text-3">
-          {announcement.createdBy.name} · {formatCairoDateTime(announcement.createdAt)}
+          {announcement.createdBy.name} · {formatCairoDateTime(announcement.createdAt, locale)}
         </p>
       </div>
       {canManage && (
@@ -72,11 +84,14 @@ export default async function AnnouncementsPage({
   const canManage = can(membership.role, 'announcements:manage');
   const seesPolls = membership.role !== 'STAFF';
 
-  const [announcements, memberCount, openPolls] = await Promise.all([
+  const [announcements, memberCount, openPolls, dictionary, locale] = await Promise.all([
     listAnnouncements(workspaceId),
     canManage ? countMembers(workspaceId) : Promise.resolve(0),
     seesPolls ? countOpenPolls(workspaceId) : Promise.resolve(0),
+    getDictionary(),
+    getLocale(),
   ]);
+  const text = dictionary.community;
 
   const basePath = workspacePath(workspaceId, 'announcements');
   const view = splitAnnouncements(announcements, parsePage(firstParam(search, PAGE_PARAM)));
@@ -87,20 +102,19 @@ export default async function AnnouncementsPage({
       announcement={announcement}
       workspaceId={workspaceId}
       canManage={canManage}
+      dictionary={dictionary}
+      locale={locale}
     />
   );
 
   return (
     <PageReveal>
-      <MobileHeader title={seesPolls ? 'Community' : 'News'} />
+      <MobileHeader title={seesPolls ? text.mobileCommunity : text.mobileNews} />
       {seesPolls && (
         <CommunityTabs workspaceId={workspaceId} active="announcements" openPolls={openPolls} />
       )}
       <div className="hidden md:block">
-        <PageHeader
-          title="Announcements"
-          description="Residents get an email for every new announcement. Pinned ones stay on the dashboard."
-        />
+        <PageHeader title={text.announcements.title} description={text.announcements.description} />
       </div>
       {canManage && (
         <EditAnnouncementDialog
@@ -120,11 +134,11 @@ export default async function AnnouncementsPage({
             <Card>
               <EmptyState
                 icon={Megaphone}
-                title="No announcements yet"
+                title={text.announcements.emptyTitle}
                 body={
                   canManage
-                    ? 'Post one to tell every member about water cuts, fees or building news.'
-                    : `News from the ${placeName} admins appears here.`
+                    ? text.announcements.emptyManager
+                    : text.announcements.emptyMember(placeName)
                 }
               />
             </Card>
@@ -136,7 +150,7 @@ export default async function AnnouncementsPage({
                 className="flex items-center gap-1.5 text-sm font-semibold text-text-2"
               >
                 <Pin size={14} strokeWidth={1.75} aria-hidden />
-                Pinned · {view.pinned.length} of {MAX_PINNED}
+                {text.announcements.pinnedCount(view.pinned.length, MAX_PINNED)}
               </h2>
               <Card>
                 <MotionList>{view.pinned.map(item)}</MotionList>
@@ -146,7 +160,7 @@ export default async function AnnouncementsPage({
           {view.earlier.total > 0 && (
             <section aria-labelledby="earlier-heading" className="flex flex-col gap-3">
               <h2 id="earlier-heading" className="text-sm font-semibold text-text-2">
-                {view.pinned.length > 0 ? 'Earlier' : 'All announcements'}
+                {view.pinned.length > 0 ? text.announcements.earlier : text.announcements.all}
               </h2>
               <Card>
                 <MotionList>{view.earlier.items.map(item)}</MotionList>
@@ -155,7 +169,7 @@ export default async function AnnouncementsPage({
                   hrefFor={(number) =>
                     withParams(basePath, search, { [PAGE_PARAM]: String(number) })
                   }
-                  noun="announcements"
+                  noun={text.announcements.noun}
                 />
               </Card>
             </section>

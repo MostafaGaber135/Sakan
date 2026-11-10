@@ -7,7 +7,8 @@ import { formatCairoDateTime, formatCairoDayMonthTime } from '@/lib/format';
 import { can } from '@/lib/permissions';
 import { workspacePath } from '@/lib/paths';
 import { closedEarly, closingTime } from '@/lib/polls';
-import { pluralize } from '@/lib/text';
+import type { Dictionary, Locale } from '@/lib/i18n';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { Alert } from '@/components/ui/alert';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pill } from '@/components/ui/pill';
@@ -26,19 +27,24 @@ function crumbLabel(question: string) {
   return words.length > CRUMB_WORDS ? `${words.slice(0, CRUMB_WORDS).join(' ')}…` : words.join(' ');
 }
 
-function closedTitle({ poll, closedByName }: Results) {
-  const when = formatCairoDateTime(closingTime(poll));
+type DetailText = Dictionary['community']['polls']['detail'];
+
+function closedTitle({ poll, closedByName }: Results, text: DetailText, locale: Locale) {
+  const when = formatCairoDateTime(closingTime(poll), locale);
   if (!closedEarly(poll)) {
-    return `Voting closed on ${when}`;
+    return text.closedOn(when);
   }
-  return closedByName
-    ? `Voting closed early on ${when} by ${closedByName}`
-    : `Voting closed early on ${when}`;
+  return closedByName ? text.closedEarlyBy(when, closedByName) : text.closedEarly(when);
 }
 
-function closeSummary({ poll, tally }: Results) {
+function closeSummary({ poll, tally }: Results, text: DetailText, locale: Locale) {
   const missing = tally.eligibleUnits - tally.totalVotes;
-  return `${tally.totalVotes} of ${tally.eligibleUnits} units have voted. The ${pluralize(missing, 'unit')} that haven't can't vote after this, and the results become final. It was due to close on ${formatCairoDateTime(poll.closesAt)}.`;
+  return text.closeSummary(
+    tally.totalVotes,
+    tally.eligibleUnits,
+    missing,
+    formatCairoDateTime(poll.closesAt, locale),
+  );
 }
 
 export default async function PollPage({
@@ -47,11 +53,14 @@ export default async function PollPage({
   const { workspaceId, pollId } = await params;
   const { membership } = await requireMember(workspaceId);
 
-  const [results, votingUnits, representatives] = await Promise.all([
+  const [results, votingUnits, representatives, dictionary, locale] = await Promise.all([
     getPollResults(workspaceId, pollId),
     listVotingUnits(workspaceId, membership.userId),
     listUnitRepresentatives(workspaceId, membership.userId),
+    getDictionary(),
+    getLocale(),
   ]);
+  const text = dictionary.community.polls;
   if (!results) {
     notFound();
   }
@@ -75,20 +84,20 @@ export default async function PollPage({
   return (
     <PageReveal>
       {isOpen && <LiveRefresh />}
-      <MobileHeader title="Poll" backHref={listPath} />
+      <MobileHeader title={text.detail.mobileTitle} backHref={listPath} />
       <PageHeader
-        crumbs={[{ label: 'Polls', href: listPath }, { label: crumbLabel(poll.question) }]}
+        crumbs={[{ label: text.title, href: listPath }, { label: crumbLabel(poll.question) }]}
         title={poll.question}
         description={
           <span className="mt-1 flex flex-wrap items-center gap-2">
             <Pill tone={isOpen ? 'success' : 'neutral'} dot>
-              {isOpen ? 'Voting open' : 'Closed'}
+              {isOpen ? text.detail.votingOpen : text.detail.closed}
             </Pill>
             <span className="text-sm text-text-3">
               {isOpen
-                ? `Closes ${formatCairoDateTime(poll.closesAt)}`
-                : `Closed ${formatCairoDateTime(closingTime(poll))}`}{' '}
-              · by {poll.createdBy.name}
+                ? text.detail.closes(formatCairoDateTime(poll.closesAt, locale))
+                : text.detail.closedAt(formatCairoDateTime(closingTime(poll), locale))}{' '}
+              {text.detail.by(poll.createdBy.name)}
             </span>
           </span>
         }
@@ -98,7 +107,7 @@ export default async function PollPage({
             <ClosePollButton
               workspaceId={workspaceId}
               pollId={poll.id}
-              summary={closeSummary(results)}
+              summary={closeSummary(results, text.detail, locale)}
             />
           )
         }
@@ -120,13 +129,13 @@ export default async function PollPage({
                   pollId={poll.id}
                   unit={unit}
                   options={poll.options}
-                  changeUntil={formatCairoDayMonthTime(poll.closesAt)}
+                  changeUntil={formatCairoDayMonthTime(poll.closesAt, locale)}
                   currentVote={
                     vote
                       ? {
                           optionId: vote.optionId,
                           optionLabel: optionLabels.get(vote.optionId) ?? '',
-                          recordedAt: formatCairoDateTime(vote.updatedAt),
+                          recordedAt: formatCairoDateTime(vote.updatedAt, locale),
                         }
                       : null
                   }
@@ -141,10 +150,10 @@ export default async function PollPage({
                 tone="info"
                 title={
                   unit.representativeName
-                    ? `${unit.representativeName} votes for ${unit.unitNumber}`
-                    : `${unit.unitNumber} has no representative yet`
+                    ? text.detail.votesFor(unit.representativeName, unit.unitNumber)
+                    : text.detail.noRepresentative(unit.unitNumber)
                 }
-                body="Each unit has one vote, cast by its representative. You can follow the results here."
+                body={text.detail.representativeBody}
               />
             ))}
 
@@ -152,8 +161,8 @@ export default async function PollPage({
             <Alert
               tone="neutral"
               icon={Lock}
-              title={closedTitle(results)}
-              body="These are the final results."
+              title={closedTitle(results, text.detail, locale)}
+              body={text.detail.final}
             />
           )}
 

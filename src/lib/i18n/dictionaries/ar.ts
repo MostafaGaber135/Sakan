@@ -11,6 +11,7 @@ import { finance } from './ar/finance';
 import { expenses } from './ar/expenses';
 import { statement } from './ar/statement';
 import { maintenance } from './ar/maintenance';
+import { community } from './ar/community';
 
 export const ar: Dictionary = {
   ...core,
@@ -25,4 +26,5 @@ export const ar: Dictionary = {
   expenses,
   statement,
   maintenance,
+  community,
 };

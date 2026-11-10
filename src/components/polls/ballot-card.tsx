@@ -14,6 +14,7 @@ import { Card, CardHeader } from '@/components/ui/card';
 import { RadioCard } from '@/components/ui/choice';
 import { Badge } from '@/components/ui/pill';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 const INITIAL_STATE: FormState = {};
 
@@ -35,6 +36,8 @@ export function BallotCard({
   changeUntil,
 }: BallotCardProps) {
   const [changing, setChanging] = useState(false);
+  const dictionary = useDictionary();
+  const text = dictionary.community.polls.ballot;
   const [picked, setPicked] = useState(currentVote?.optionId ?? '');
   const [state, formAction, pending] = useActionState(
     voteAction.bind(null, workspaceId, pollId),
@@ -52,11 +55,11 @@ export function BallotCard({
         <m.div key="voted" variants={fadeUp} initial="hidden" animate="visible" exit="exit">
           <Alert
             tone="success"
-            title={`${unit.number} voted “${currentVote.optionLabel}”`}
-            body={`Recorded ${currentVote.recordedAt}. Change it any time before ${changeUntil}.`}
+            title={text.votedTitle(unit.number, currentVote.optionLabel)}
+            body={text.votedBody(currentVote.recordedAt, changeUntil)}
             action={
               <Button size="sm" onClick={() => setChanging(true)}>
-                Change vote
+                {text.change}
               </Button>
             }
           />
@@ -65,8 +68,8 @@ export function BallotCard({
         <m.div key="ballot" variants={fadeUp} initial="hidden" animate="visible" exit="exit">
           <Card aria-labelledby={headingId}>
             <CardHeader
-              title={<span id={headingId}>Vote for {unit.number}</span>}
-              aside={<Badge icon={Vote}>You&apos;re the representative</Badge>}
+              title={<span id={headingId}>{text.voteFor(unit.number)}</span>}
+              aside={<Badge icon={Vote}>{text.youAreRepresentative}</Badge>}
             />
             <form action={formAction}>
               <input type="hidden" name="unitId" value={unit.id} />
@@ -88,20 +91,22 @@ export function BallotCard({
                     className="items-center"
                   />
                 ))}
-                {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
+                {state.error && (
+                  <p className="text-sm text-danger-text">
+                    <Message text={state.error} />
+                  </p>
+                )}
               </div>
               <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
-                <span className="text-xs text-text-3">
-                  You can change the vote until the poll closes.
-                </span>
+                <span className="text-xs text-text-3">{text.canChange}</span>
                 <div className="flex gap-2">
                   {currentVote && (
                     <Button variant="ghost" onClick={() => setChanging(false)}>
-                      Cancel
+                      {dictionary.common.cancel}
                     </Button>
                   )}
                   <Button type="submit" variant="primary" loading={pending} disabled={!picked}>
-                    Submit vote
+                    {text.submit}
                   </Button>
                 </div>
               </footer>
