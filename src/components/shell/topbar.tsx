@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { PROFILE_FROM_PARAM, PROFILE_PATH, workspacePath } from '@/lib/paths';
 import { SearchInput } from '@/components/ui/input';
 import { Brand } from './brand';
+import { NotificationBell } from './notification-bell';
 import { ProfileMenu } from './profile-menu';
 import { WorkspaceSwitcher } from './workspace-switcher';
 import type { ShellUser, WorkspaceOption } from './types';
@@ -36,6 +37,7 @@ export function Topbar({ user, workspace, workspaces = [], start, end }: TopbarP
           </form>
         )}
         {end}
+        <NotificationBell unread={user.unreadNotifications} />
         <ProfileMenu
           user={user}
           profileHref={

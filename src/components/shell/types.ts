@@ -11,4 +11,5 @@ export type ShellUser = {
   email: string;
   avatarUrl: string | null;
   theme: ThemePreference;
+  unreadNotifications: number;
 };

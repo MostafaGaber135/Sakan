@@ -89,17 +89,19 @@ Gotchas that cost time:
 All seeded users have the password `password123` and a confirmed email.
 It doesn't meet the new password rules, which is fine: the rules apply only to new passwords.
 
-| Person             | Email                     | Role in Nile Tower | Unit                                              |
-| ------------------ | ------------------------- | ------------------ | ------------------------------------------------- |
+| Person | Email | Role in Nile Tower | Unit |
+| ------ | ----- | ------------------ | ---- |
+
 <!-- trunk-ignore(markdownlint/MD060) -->
-| Mostafa Gaber      | `mostafa.gaber@gmail.com`   | ADMIN              | A-301 owner, **representative**                   |
-| Mariam Adel        | `mariam.adel@gmail.com`     | TREASURER          | B-201 owner, representative                       |
-| Ahmed Samir        | `ahmed.samir@gmail.com`     | STAFF              | —                                                 |
-| Hassan Fathy       | `hassan.fathy.nt@gmail.com` | STAFF              | —                                                 |
-| Laila Gaber        | `laila.gaber@gmail.com`     | RESIDENT           | A-301 owner, **not** representative — cannot vote |
-| Karim Mansour      | `karim.mansour@yahoo.com`   | RESIDENT           | A-101 owner, representative                       |
-| Nour El-Sayed      | `nour.elsayed@gmail.com`    | RESIDENT           | A-101 tenant                                      |
-| + 9 more residents | see seed file             | RESIDENT           | A-102 … B-302                                     |
+
+| Mostafa Gaber | `mostafa.gaber@gmail.com` | ADMIN | A-301 owner, **representative** |
+| Mariam Adel | `mariam.adel@gmail.com` | TREASURER | B-201 owner, representative |
+| Ahmed Samir | `ahmed.samir@gmail.com` | STAFF | — |
+| Hassan Fathy | `hassan.fathy.nt@gmail.com` | STAFF | — |
+| Laila Gaber | `laila.gaber@gmail.com` | RESIDENT | A-301 owner, **not** representative — cannot vote |
+| Karim Mansour | `karim.mansour@yahoo.com` | RESIDENT | A-101 owner, representative |
+| Nour El-Sayed | `nour.elsayed@gmail.com` | RESIDENT | A-101 tenant |
+| + 9 more residents | see seed file | RESIDENT | A-102 … B-302 |
 
 - Workspaces: **Nile Tower, Zamalek** (2 buildings, 12 units, fee plan 12.50 EGP/m², charges
   2026-06…2026-11, payments, expenses, 3 pinned announcements, maintenance requests with
@@ -130,7 +132,7 @@ Public: `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/invitat
 `/offline`, `/manifest.webmanifest`, `/icon/{32,192,512}`, `/apple-icon`, `/sw.js`.
 Dev only (404 in production): `/dev/emails`, `/dev/emails/[name]` — preview every email template.
 
-Signed in: `/` (workspaces), `/profile`, and under `/workspaces/[id]`: dashboard, `members`,
+Signed in: `/` (workspaces), `/profile`, `/notifications`, and under `/workspaces/[id]`: dashboard, `members`,
 `units`, `units/[unitId]/statement`, `finance` (+ `balances.csv`), `expenses`, `maintenance`,
 `maintenance/[requestId]`, `announcements`, `polls`, `polls/[pollId]`, `audit` (+ `activity.csv`),
 `search`, `attachments/[id]`. API: `/api/auth/*`, `/api/cron/monthly-charges`,
@@ -160,7 +162,12 @@ Dialogs open through the URL (`?dialog=…`, keys in `src/lib/dialogs.ts`): `inv
    (current + rules + confirm, other devices signed out, notification email), devices list,
    delete account (type DELETE + password; blocked while you are the last admin of a workspace).
 6. **Sign out** from the account menu → `/sign-in`, session gone.
-7. **Theme**: default **Light**; the account menu offers Light / Dark / System (cookie
+7. **Notifications** (`/notifications`, bell in the top bar, "Notifications" in the mobile More menu):
+   a new maintenance request notifies admins and staff; an assignment notifies the assignee; a
+   status change or comment notifies the reporter and the assignee. Never the person who acted.
+   Opening one marks it read and goes to the request; "Mark all as read"; notifications from a
+   workspace you left are hidden.
+8. **Theme**: default **Light**; the account menu offers Light / Dark / System (cookie
    `sakan-theme`).
 
 ### Workspace (admin unless noted)
@@ -187,7 +194,7 @@ Dialogs open through the URL (`?dialog=…`, keys in `src/lib/dialogs.ts`): `inv
   delete, emails to members, pagination of earlier ones.
 - **Polls**: create, vote as a **representative** (Mostafa for A-301, Karim for A-101), change
   vote until close, results with majority/plurality, closed polls paginated.
-- **Activity log**: filters, older entries, CSV.
+- **Activity log**: filters (incl. "Buildings & units"), older entries, CSV. Payments, expenses,`n  fee plans and charges are written in the same transaction as their audit entry. New requests,`n announcements (posted/edited), buildings and units are logged too.`n- **Rate limits**: maintenance requests 10/hour and comments 30/10 min per person.
 - **Search**: units, people, requests, announcements, polls.
 
 ### Platform
@@ -270,7 +277,7 @@ Tick each box only after you've seen it in a browser (or the test named next to 
 
 ## 11. Ready-made checks
 
-- `e2e/regression.spec.ts` — 15 browser tests for the checklist above (last run: 15/15 passing).
+- `e2e/regression.spec.ts` — 16 browser tests for the checklist above (last run: 16/16 passing,`n  2026-11-10). Each persona signs in once per run (`e2e/session.ts`) to stay under the sign-in`n rate limit; pass `{ fresh: true }` for a test that signs out.
 - `e2e/screens.spec.ts` — screenshots of every route at several widths plus an overflow report.
 - `tests/lib/*` — validators (password rules, sign-up), pagination, emails (HTML escaping, logo),
   theme default, crop maths, balances, polls, permissions, and more.

@@ -33,6 +33,7 @@ model Workspace {
   announcements       Announcement[]
   polls               Poll[]
   auditLogs           AuditLog[]
+  notifications       Notification[]
 }
 
 model Member {
@@ -75,6 +76,8 @@ model User {
   polls               Poll[]
   votes               Vote[]
   auditLogs           AuditLog[]
+  notifications       Notification[]       @relation("NotificationRecipient")
+  actedNotifications  Notification[]       @relation("NotificationActor")
 }
 
 model Session {
@@ -306,12 +309,13 @@ model MaintenanceRequest {
   createdAt    DateTime            @default(now())
   updatedAt    DateTime            @updatedAt
 
-  workspace   Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  unit        Unit?                @relation(fields: [unitId], references: [id], onDelete: Restrict)
-  createdBy   User                 @relation("MaintenanceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  assignedTo  User?                @relation("MaintenanceAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
-  comments    MaintenanceComment[]
-  attachments Attachment[]
+  workspace     Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  unit          Unit?                @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  createdBy     User                 @relation("MaintenanceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  assignedTo    User?                @relation("MaintenanceAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  comments      MaintenanceComment[]
+  attachments   Attachment[]
+  notifications Notification[]
 
   @@index([workspaceId, status])
   @@index([assignedToId])
@@ -439,6 +443,33 @@ model AuditLog {
   actor     User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, createdAt])
+}
+
+enum NotificationType {
+  MAINTENANCE_REPORTED
+  MAINTENANCE_ASSIGNED
+  MAINTENANCE_STATUS
+  MAINTENANCE_COMMENT
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  userId      String
+  workspaceId String
+  type        NotificationType
+  requestId   String?
+  actorId     String?
+  title       String
+  readAt      DateTime?
+  createdAt   DateTime         @default(now())
+
+  user      User                @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actor     User?               @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  workspace Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  request   MaintenanceRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
 }
 
 model RateLimitBucket {

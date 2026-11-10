@@ -11,6 +11,7 @@ import { countMembers } from '@/server/services/member';
 import { countUnits } from '@/server/services/unit';
 import { countActiveRequests } from '@/server/services/maintenance';
 import { countOpenPolls } from '@/server/services/poll';
+import { countUnreadNotifications } from '@/server/services/notification';
 import { ROLE_LABELS, type NavCounts } from '@/lib/navigation';
 import { pluralize, shortPlaceName } from '@/lib/text';
 
@@ -25,11 +26,12 @@ function workspaceDetail(role: MemberRole, unitCount: number, myUnits: UnitRef[]
 
 export const loadUserShell = cache(async () => {
   const user = await requireUser();
-  const [profile, theme, workspaces, unitsByWorkspace] = await Promise.all([
+  const [profile, theme, workspaces, unitsByWorkspace, unreadNotifications] = await Promise.all([
     getProfile(user.id),
     getThemePreference(),
     listWorkspacesForUser(user.id),
     listUserUnitsByWorkspace(user.id),
+    countUnreadNotifications(user.id),
   ]);
 
   return {
@@ -39,6 +41,7 @@ export const loadUserShell = cache(async () => {
       emailVerified: profile.emailVerified,
       avatarUrl: getAvatarUrl(profile),
       theme,
+      unreadNotifications,
     },
     workspaces: workspaces.map((workspace) => ({
       id: workspace.id,

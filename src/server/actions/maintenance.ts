@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { requireMember } from '@/server/auth/permissions';
 import { recordAudit } from '@/server/services/audit';
 import { rateLimitCheck } from '@/lib/rate-limits';
@@ -26,8 +27,19 @@ import {
 import { attachReceipt, attachToRequest } from '@/server/services/attachment';
 import { readOptionalImage } from '@/server/image-upload';
 import { NOTICE_PARAM, PHOTO_FAILED_NOTICE } from '@/lib/maintenance';
+import type { MaintenanceEvent } from '@/lib/notifications';
+import { notifyMaintenance } from '@/server/services/notification';
 
 const PHOTO_FIELD = 'photo';
+
+function notifyAfterResponse(
+  workspaceId: string,
+  requestId: string,
+  actor: MaintenanceActor,
+  event: MaintenanceEvent,
+) {
+  after(() => notifyMaintenance({ workspaceId, requestId, actorId: actor.userId, event }));
+}
 
 async function getMaintenanceActor(workspaceId: string): Promise<MaintenanceActor> {
   const { membership } = await requireMember(workspaceId);
@@ -70,6 +82,7 @@ export async function createRequestAction(
     targetId: result.value.id,
     details: { priority: input.value.priority },
   });
+  notifyAfterResponse(workspaceId, result.value.id, actor, { type: 'MAINTENANCE_REPORTED' });
 
   revalidatePath(workspacePath(workspaceId), 'layout');
   const requestPath = maintenanceRequestPath(workspaceId, result.value.id);
@@ -121,6 +134,7 @@ export async function assignAction(
     targetId: requestId,
     details: { assigneeId },
   });
+  notifyAfterResponse(workspaceId, requestId, actor, { type: 'MAINTENANCE_ASSIGNED' });
 
   revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Assigned.' };
@@ -154,6 +168,7 @@ export async function changeStatusAction(
     targetId: requestId,
     details: { status },
   });
+  notifyAfterResponse(workspaceId, requestId, actor, { type: 'MAINTENANCE_STATUS', status });
 
   revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Status updated.' };
@@ -183,6 +198,7 @@ export async function commentAction(
   if (!result.ok) {
     return result.state;
   }
+  notifyAfterResponse(workspaceId, requestId, actor, { type: 'MAINTENANCE_COMMENT' });
 
   revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true };

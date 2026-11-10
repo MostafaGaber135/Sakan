@@ -135,7 +135,8 @@ test.describe('admin workspace', () => {
   });
 
   test('sign out ends the session', async ({ browser }) => {
-    const { context, page } = await signedInPage(browser, 'admin');
+    // A fresh session: signing out ends it on the server, and other tests reuse the saved one.
+    const { context, page } = await signedInPage(browser, 'admin', { fresh: true });
     await page.getByRole('button', { name: 'Account menu' }).click();
     await page.getByRole('menuitem', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/sign-in/);
@@ -170,6 +171,33 @@ test.describe('admin workspace', () => {
     expect(table && main && header).toBeTruthy();
     expect(table!.width).toBeGreaterThan(main!.width * 0.8);
     await context.close();
+  });
+
+  test('a new maintenance request notifies the admin in the app', async ({ browser }) => {
+    const title = `Lobby light flickers ${Date.now()}`;
+    const resident = await signedInPage(browser, 'resident');
+    const workspace = await findWorkspaceId(resident.page, 'Nile Tower');
+    await resident.page.goto(`/workspaces/${workspace}/maintenance?dialog=report`);
+    await resident.page.getByLabel("What's wrong?").fill(title);
+    await resident.page
+      .getByLabel('Details')
+      .fill('The light in the lobby keeps flickering at night.');
+    await resident.page.getByRole('button', { name: 'Send request' }).click();
+    await resident.page.waitForURL(/\/maintenance\/[^/?]+/);
+    await resident.context.close();
+
+    const admin = await signedInPage(browser, 'admin');
+    await admin.page.goto('/');
+    await expect(admin.page.getByRole('link', { name: /Notifications, \d+ unread/ })).toBeVisible();
+    await admin.page.goto('/notifications');
+    const item = admin.page.getByRole('button', { name: new RegExp(title) });
+    await expect(item).toBeVisible();
+    await item.click();
+    await admin.page.waitForURL(/\/maintenance\/[^/?]+/);
+    await expect(admin.page.getByRole('heading', { name: title })).toBeVisible();
+    await admin.page.goto('/notifications');
+    await expect(admin.page.getByText('Unread')).toHaveCount(0);
+    await admin.context.close();
   });
 
   test('no page scrolls sideways on a phone', async ({ browser }) => {

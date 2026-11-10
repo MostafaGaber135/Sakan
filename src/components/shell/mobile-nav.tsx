@@ -4,10 +4,10 @@ import { StaggerItem, StaggerList } from '@/components/motion/stagger-list';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { ChevronRight, LayoutGrid, LogOut, Menu as MenuIcon } from 'lucide-react';
+import { Bell, ChevronRight, LayoutGrid, LogOut, Menu as MenuIcon } from 'lucide-react';
 import { cx } from '@/lib/class-names';
 import { activeNavKey, type NavGroup, type NavItem } from '@/lib/navigation';
-import { HOME_PATH, PROFILE_PATH } from '@/lib/paths';
+import { HOME_PATH, NOTIFICATIONS_PATH, PROFILE_PATH } from '@/lib/paths';
 import { signOutAction } from '@/server/actions/auth';
 import { Avatar } from '@/components/ui/avatar';
 import { Modal } from '@/components/ui/modal';
@@ -141,6 +141,15 @@ function MoreList({
       ))}
       <StaggerItem>
         <p className="pt-4 pb-1 text-xs font-medium text-text-3">Account</p>
+        <MoreRow href={NOTIFICATIONS_PATH} onNavigate={onNavigate}>
+          <Bell size={18} strokeWidth={1.75} aria-hidden className="text-text-3" />
+          <span className="flex-1">Notifications</span>
+          {user.unreadNotifications > 0 && (
+            <span className="text-sm font-medium text-accent tabular-nums">
+              {user.unreadNotifications} new
+            </span>
+          )}
+        </MoreRow>
         <MoreRow href={PROFILE_PATH} onNavigate={onNavigate}>
           <Avatar name={user.name} src={user.avatarUrl} size="sm" />
           <span className="flex-1">Profile and security</span>

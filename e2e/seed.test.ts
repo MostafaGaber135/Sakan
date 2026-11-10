@@ -44,7 +44,7 @@ const UNITS = [
 const at = (iso: string) => new Date(iso);
 
 test('seed Nile Tower', async () => {
-  await prisma.$executeRaw`TRUNCATE TABLE "RateLimitBucket", "AuditLog", "PaymentReminder", "Vote", "PollOption", "Poll", "Announcement", "Attachment", "MaintenanceComment", "MaintenanceRequest", "LedgerEntry", "Expense", "FeePlan", "UnitResident", "Unit", "Building", "Invitation", "Member", "Workspace", "Session", "Account", "Verification", "User" CASCADE`;
+  await prisma.$executeRaw`TRUNCATE TABLE "RateLimitBucket", "Notification", "AuditLog", "PaymentReminder", "Vote", "PollOption", "Poll", "Announcement", "Attachment", "MaintenanceComment", "MaintenanceRequest", "LedgerEntry", "Expense", "FeePlan", "UnitResident", "Unit", "Building", "Invitation", "Member", "Workspace", "Session", "Account", "Verification", "User" CASCADE`;
 
   const hash = await hashPassword(PASSWORD);
   const users = new Map<string, string>();
