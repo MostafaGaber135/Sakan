@@ -13,6 +13,7 @@ import { MonthPicker } from '@/components/ui/date-pickers';
 import { usePageFeedback } from '@/components/ui/page-feedback';
 import { useActionSuccess } from '@/components/ui/use-action-success';
 import { useHrefWith } from '@/components/ui/use-href-with';
+import { useDictionary, useLocale } from '@/components/i18n/locale-provider';
 
 type GenerateChargesCardProps = {
   workspaceId: string;
@@ -36,18 +37,19 @@ export function GenerateChargesCard({
   const router = useRouter();
   const hrefWith = useHrefWith();
   const report = usePageFeedback();
+  const text = useDictionary().finance.charges;
   const [state, formAction, pending] = useActionState(
     generateChargesAction.bind(null, workspaceId),
     INITIAL_STATE,
   );
   useActionSuccess(state, (result) => {
-    report({ tone: 'success', title: result.message ?? 'Charges generated.' });
+    report({ tone: 'success', title: <Message text={result.message ?? text.generated} /> });
   });
 
   return (
     <Card id="generate" className="scroll-mt-20">
       <CardHeader
-        title="Generate monthly charges"
+        title={text.title}
         aside={
           <span className="inline-flex items-center gap-1.5">
             <Zap size={14} strokeWidth={1.75} aria-hidden />
@@ -57,7 +59,7 @@ export function GenerateChargesCard({
       />
       <form action={formAction} className="flex flex-col gap-5 p-5">
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">Period</span>
+          <span className="text-sm font-medium">{text.period}</span>
           <MonthPicker
             name="period"
             value={period}
@@ -66,16 +68,18 @@ export function GenerateChargesCard({
           />
         </div>
         <dl className="grid grid-cols-[140px_1fr] gap-x-4 gap-y-2.5 text-base">
-          <dt className="text-text-3">Units to charge</dt>
-          <dd>
-            {preview.toCharge} of {preview.unitCount}
-          </dd>
-          <dt className="text-text-3">Total</dt>
+          <dt className="text-text-3">{text.unitsToCharge}</dt>
+          <dd>{text.unitsOf(preview.toCharge, preview.unitCount)}</dd>
+          <dt className="text-text-3">{text.total}</dt>
           <dd>{formatEGP(preview.totalPiasters)}</dd>
-          <dt className="text-text-3">Statement line</dt>
-          <dd>“Monthly fee — {period}”</dd>
+          <dt className="text-text-3">{text.statementLine}</dt>
+          <dd>{text.monthlyFee(period)}</dd>
         </dl>
-        {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
+        {state.error && (
+          <p className="text-sm text-danger-text">
+            <Message text={state.error} />
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <Button
             type="submit"
@@ -85,13 +89,11 @@ export function GenerateChargesCard({
             disabled={!hasPlan || preview.toCharge === 0}
           >
             {preview.toCharge === 0 && hasPlan
-              ? `Already charged for ${period}`
-              : `Generate for ${period}`}
+              ? text.alreadyCharged(period)
+              : text.generateFor(period)}
           </Button>
           <span className="max-w-xs text-xs text-text-3">
-            {hasPlan
-              ? 'Safe to run twice: a unit is never charged twice for one month.'
-              : 'Set a fee plan before generating charges.'}
+            {hasPlan ? text.safeTwice : text.needsPlan}
           </span>
         </div>
       </form>

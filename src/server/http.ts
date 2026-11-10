@@ -23,8 +23,11 @@ export function privateFileResponse(
   });
 }
 
+// Excel reads a CSV as UTF-8 (so Arabic shows correctly) only when it starts with this mark.
+const UTF8_BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
+
 export function csvResponse(filename: string, body: string) {
-  return new Response(body, {
+  return new Response(UTF8_BYTE_ORDER_MARK + body, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="${filename}"`,

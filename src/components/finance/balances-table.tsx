@@ -15,6 +15,8 @@ import {
   type SortDirection,
 } from '@/components/ui/table';
 import { BalancePill, balanceTextClass } from '@/components/money/balance-pill';
+import type { Dictionary, Locale } from '@/lib/i18n';
+import { getDictionary, getLocale } from '@/server/i18n';
 
 export type BalanceRowData = {
   id: string;
@@ -34,7 +36,7 @@ type BalancesTableProps = {
   footer: ReactNode;
 };
 
-export function BalancesTable({
+export async function BalancesTable({
   rows,
   selectedUnitId,
   sort,
@@ -43,6 +45,8 @@ export function BalancesTable({
   totals,
   footer,
 }: BalancesTableProps) {
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.finance.table;
   const directionOf = (column: 'unit' | 'balance') =>
     sort.column === column ? sort.direction : undefined;
 
@@ -51,17 +55,17 @@ export function BalancesTable({
       <Table>
         <thead>
           <tr>
-            <SortHeader label="Unit" href={sortHref('unit')} direction={directionOf('unit')} />
-            <Th>Representative</Th>
-            <Th>Last payment</Th>
-            <Th>Status</Th>
+            <SortHeader label={text.unit} href={sortHref('unit')} direction={directionOf('unit')} />
+            <Th>{text.representative}</Th>
+            <Th>{text.lastPayment}</Th>
+            <Th>{text.status}</Th>
             <SortHeader
-              label="Balance"
+              label={text.balance}
               href={sortHref('balance')}
               direction={directionOf('balance')}
               align="end"
             />
-            <Th aria-label="Actions" />
+            <Th aria-label={text.actions} />
           </tr>
         </thead>
         <tbody>
@@ -72,9 +76,9 @@ export function BalancesTable({
                 <Td>{row.representative?.name ?? <span className="text-text-3">—</span>}</Td>
                 <Td className="whitespace-nowrap">
                   {row.lastPaymentAt ? (
-                    formatCairoDate(row.lastPaymentAt)
+                    formatCairoDate(row.lastPaymentAt, locale)
                   ) : (
-                    <span className="text-text-3">Never</span>
+                    <span className="text-text-3">{text.never}</span>
                   )}
                 </Td>
                 <Td>
@@ -89,7 +93,7 @@ export function BalancesTable({
                     scroll={false}
                     className="text-sm font-medium text-text no-underline hover:underline"
                   >
-                    Record payment
+                    {dictionary.finance.recordPayment}
                   </Link>
                 </Td>
               </MotionTr>
@@ -98,12 +102,12 @@ export function BalancesTable({
         </tbody>
         <TotalRow>
           <Td colSpan={4}>
-            Owed <Money piasters={totals.owedPiasters} tone="owed" /> · Credit{' '}
+            {text.owed} <Money piasters={totals.owedPiasters} tone="owed" /> · {text.credit}{' '}
             <Money piasters={totals.creditPiasters} tone="credit" />
           </Td>
           <Td numeric>{formatAmount(totals.netPiasters)}</Td>
           <Td align="end" className="text-xs font-normal text-text-3">
-            net
+            {text.net}
           </Td>
         </TotalRow>
       </Table>
@@ -112,17 +116,21 @@ export function BalancesTable({
   );
 }
 
-function lastPaidText(row: BalanceRowData) {
-  return row.lastPaymentAt ? `last paid ${formatCairoDate(row.lastPaymentAt)}` : 'no payments yet';
+function lastPaidText(row: BalanceRowData, text: Dictionary['finance']['table'], locale: Locale) {
+  return row.lastPaymentAt
+    ? text.lastPaid(formatCairoDate(row.lastPaymentAt, locale))
+    : text.noPayments;
 }
 
-export function BalancesList({
+export async function BalancesList({
   rows,
   statementHref,
 }: {
   rows: BalanceRowData[];
   statementHref: (unitId: string) => string;
 }) {
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.finance.table;
   return (
     <ul className="-mx-4 border-y border-border bg-surface md:hidden">
       {rows.map((row) => (
@@ -134,7 +142,9 @@ export function BalancesList({
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="font-semibold">{row.number}</span>
               <span className="truncate text-xs text-text-3">
-                {[row.representative?.name, lastPaidText(row)].filter(Boolean).join(' · ')}
+                {[row.representative?.name, lastPaidText(row, text, locale)]
+                  .filter(Boolean)
+                  .join(' · ')}
               </span>
             </span>
             <span className={`font-medium tabular-nums ${balanceTextClass(row.balance)}`}>

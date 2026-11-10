@@ -14,6 +14,7 @@ import { Money } from '@/components/ui/money';
 import { SegmentedChoices } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useDictionary, useLocale } from '@/components/i18n/locale-provider';
 
 type FeePlanCardProps = {
   workspaceId: string;
@@ -24,21 +25,17 @@ type FeePlanCardProps = {
 
 const INITIAL_STATE: FormState = {};
 
-const METHOD_HELP: Record<FeeMethod, string> = {
-  FIXED: 'Every unit pays the same amount.',
-  BY_AREA: "Multiplied by each unit's area.",
-};
-
 export function FeePlanCard({ workspaceId, plan, lastChanged, units }: FeePlanCardProps) {
   const initialAmount = plan ? toAmountInput(plan.amountPiasters) : '';
   const [method, setMethod] = useState<FeeMethod>(plan?.method ?? 'BY_AREA');
   const [amount, setAmount] = useState(initialAmount);
   const showToast = useToast();
+  const text = useDictionary().finance.feePlan;
   const [state, formAction, pending] = useActionState(
     setFeePlanAction.bind(null, workspaceId),
     INITIAL_STATE,
   );
-  useActionSuccess(state, () => showToast({ tone: 'success', title: 'Fee plan saved' }));
+  useActionSuccess(state, () => showToast({ tone: 'success', title: text.saved }));
 
   const piasters = parseEgpToPiasters(amount);
   const preview = piasters ? feePlanPreview({ method, amountPiasters: piasters }, units) : null;
@@ -46,34 +43,34 @@ export function FeePlanCard({ workspaceId, plan, lastChanged, units }: FeePlanCa
 
   return (
     <Card>
-      <CardHeader title="Fee plan" aside={lastChanged && `Last changed ${lastChanged}`} />
+      <CardHeader title={text.title} aside={lastChanged && text.lastChanged(lastChanged)} />
       <form action={formAction} className="flex flex-col gap-5 p-5">
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">How fees are calculated</span>
+          <span className="text-sm font-medium">{text.howCalculated}</span>
           <div className="max-w-80">
             <SegmentedChoices<FeeMethod>
               block
               name="method"
-              label="How fees are calculated"
+              label={text.howCalculated}
               defaultValue={method}
               onChange={setMethod}
               options={[
-                { value: 'FIXED', label: 'Fixed per unit' },
-                { value: 'BY_AREA', label: 'Per m²' },
+                { value: 'FIXED', label: text.fixed },
+                { value: 'BY_AREA', label: text.byArea },
               ]}
             />
           </div>
         </div>
         <Field
-          label="Monthly rate"
-          helper={METHOD_HELP[method]}
+          label={text.monthlyRate}
+          helper={method === 'BY_AREA' ? text.byAreaHelp : text.fixedHelp}
           error={state.fieldErrors?.amount?.[0] ?? state.error}
         >
           <MoneyInput
             name="amount"
             defaultValue={initialAmount}
             onAmountChange={setAmount}
-            suffix={method === 'BY_AREA' ? 'per m²' : 'per unit'}
+            suffix={method === 'BY_AREA' ? text.perSqm : text.perUnit}
             className="max-w-70"
           />
         </Field>
@@ -81,35 +78,28 @@ export function FeePlanCard({ workspaceId, plan, lastChanged, units }: FeePlanCa
           <dl className="flex flex-col gap-1.5 rounded-md bg-surface-2 px-4 py-3 text-sm text-text-2">
             <div className="flex justify-between gap-3">
               <dt>
-                Monthly total · {preview.unitCount} units,{' '}
-                {preview.totalAreaSqm.toLocaleString('en-US')} m²
+                {text.monthlyTotal(preview.unitCount, preview.totalAreaSqm.toLocaleString('en-US'))}
               </dt>
               <dd className="font-semibold text-text">
                 <Money piasters={preview.totalPiasters} />
               </dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt>
-                Smallest · {preview.smallest.unit.number}, {preview.smallest.unit.areaSqm} m²
-              </dt>
+              <dt>{text.smallest(preview.smallest.unit.number, preview.smallest.unit.areaSqm)}</dt>
               <dd className="tabular-nums">{formatAmount(preview.smallest.fee)}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt>
-                Largest · {preview.largest.unit.number}, {preview.largest.unit.areaSqm} m²
-              </dt>
+              <dt>{text.largest(preview.largest.unit.number, preview.largest.unit.areaSqm)}</dt>
               <dd className="tabular-nums">{formatAmount(preview.largest.fee)}</dd>
             </div>
           </dl>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={!changed || !piasters} loading={pending}>
-            Save fee plan
+            {text.save}
           </Button>
           <span className="text-xs text-text-3">
-            {changed
-              ? 'New rates apply from the next charge.'
-              : 'No changes. New rates apply from the next charge.'}
+            {changed ? text.changedNote : text.unchangedNote}
           </span>
         </div>
       </form>

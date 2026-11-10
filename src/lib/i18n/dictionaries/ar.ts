@@ -7,6 +7,7 @@ import { profile } from './ar/profile';
 import { dashboard } from './ar/dashboard';
 import { members } from './ar/members';
 import { units } from './ar/units';
+import { finance } from './ar/finance';
 
 export const ar: Dictionary = {
   ...core,
@@ -17,4 +18,5 @@ export const ar: Dictionary = {
   dashboard,
   members,
   units,
+  finance,
 };

@@ -6,7 +6,7 @@ import { Alert, type AlertTone } from './alert';
 import { Button } from './button';
 import { useDictionary } from '@/components/i18n/locale-provider';
 
-type Feedback = { tone: AlertTone; title: string; body?: string };
+type Feedback = { tone: AlertTone; title: ReactNode; body?: ReactNode };
 
 const FeedbackContext = createContext<(feedback: Feedback | null) => void>(() => undefined);
 const CurrentContext = createContext<Feedback | null>(null);
