@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState, useState } from 'react';
 import type { FormState } from '@/lib/form-state';
 import type { StatusActionChoice } from '@/lib/maintenance-detail';
@@ -53,7 +54,7 @@ function CancelRequestDialog({
         <Field label="Reason" optional>
           <Textarea name="note" placeholder="Fixed by the neighbour" maxLength={1000} />
         </Field>
-        {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+        {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
         <div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-border bg-surface-2 px-6 py-3.5 sm:rounded-b-lg">
           <Button variant="secondary" onClick={onClose}>
             Keep request
@@ -110,7 +111,7 @@ export function StatusActions({ workspaceId, requestId, actions }: StatusActions
           ),
         )}
       </form>
-      {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+      {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
       <CancelRequestDialog
         open={cancelling}
         onClose={() => setCancelling(false)}

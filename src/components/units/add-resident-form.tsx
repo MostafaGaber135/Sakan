@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import Link from 'next/link';
 import { useActionState, useRef } from 'react';
 import type { CalendarDay } from '@/lib/calendar';
@@ -97,7 +98,7 @@ export function AddResidentForm({
             : 'The representative casts the unit’s single vote in polls.'
         }
       />
-      {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+      {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
       <div>
         <Button type="submit" loading={pending}>
           Add resident

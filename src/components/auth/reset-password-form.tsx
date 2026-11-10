@@ -11,6 +11,8 @@ import { Field } from '@/components/ui/field';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useFormValidation } from '@/components/ui/use-form-validation';
 import { StrengthMeter } from '@/components/auth/strength-meter';
+import { useDictionary } from '@/components/i18n/locale-provider';
+import { Message } from '@/components/i18n/message';
 
 const INITIAL_STATE: FormState = {};
 
@@ -22,12 +24,13 @@ export function ResetPasswordForm({ token }: { token: string }) {
     INITIAL_STATE,
   );
   const { formProps, errorFor } = useFormValidation(resetPasswordSchema);
+  const text = useDictionary().auth.reset;
 
   return (
     <form action={formAction} {...formProps} className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <Field label="New password" error={errorFor('password', state.fieldErrors)}>
+          <Field label={text.newPassword} error={errorFor('password', state.fieldErrors)}>
             <PasswordInput
               name="password"
               autoComplete="new-password"
@@ -38,7 +41,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           </Field>
           <StrengthMeter password={password} />
         </div>
-        <Field label="Repeat new password" error={errorFor('confirmPassword', state.fieldErrors)}>
+        <Field label={text.repeatPassword} error={errorFor('confirmPassword', state.fieldErrors)}>
           <PasswordInput
             name="confirmPassword"
             autoComplete="new-password"
@@ -48,10 +51,14 @@ export function ResetPasswordForm({ token }: { token: string }) {
           />
         </Field>
       </div>
-      <Alert tone="neutral" icon={Info} title="You'll be signed out on every other device." />
-      {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+      <Alert tone="neutral" icon={Info} title={text.signOutEverywhere} />
+      {state.error && (
+        <p className="text-sm text-danger-text">
+          <Message text={state.error} />
+        </p>
+      )}
       <Button type="submit" variant="primary" size="lg" block loading={pending}>
-        Set new password
+        {text.submit}
       </Button>
     </form>
   );

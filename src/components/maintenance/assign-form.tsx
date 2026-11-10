@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState } from 'react';
 import type { FormState } from '@/lib/form-state';
 import { assignAction } from '@/server/actions/maintenance';
@@ -53,7 +54,7 @@ export function AssignForm({
           {currentAssigneeId ? 'Reassign' : 'Assign'}
         </Button>
       </div>
-      {error && <p className="text-sm text-danger-text">{error}</p>}
+      {error && <p className="text-sm text-danger-text"><Message text={error} /></p>}
     </form>
   );
 }

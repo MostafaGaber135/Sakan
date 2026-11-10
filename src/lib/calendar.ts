@@ -72,8 +72,11 @@ export function compareDays(a: CalendarDay, b: CalendarDay) {
   return toIsoDate(a).localeCompare(toIsoDate(b));
 }
 
-export function formatDayLabel({ year, month, day }: CalendarDay) {
-  return `${day} ${MONTH_SHORT_LABELS[month - 1]} ${year}`;
+export function formatDayLabel(
+  { year, month, day }: CalendarDay,
+  months: readonly string[] = MONTH_SHORT_LABELS,
+) {
+  return `${day} ${months[month - 1]} ${year}`;
 }
 
 export function timeSlots(stepMinutes: number) {
@@ -84,9 +87,11 @@ export function timeSlots(stepMinutes: number) {
   return slots;
 }
 
-export function formatTimeLabel(value: string) {
+type DayPeriods = { am: string; pm: string };
+
+export function formatTimeLabel(value: string, periods: DayPeriods = { am: 'AM', pm: 'PM' }) {
   const [hours, minutes] = value.split(':').map(Number);
-  const period = hours < 12 ? 'AM' : 'PM';
+  const period = hours < 12 ? periods.am : periods.pm;
   const hour12 = hours % 12 === 0 ? 12 : hours % 12;
   return `${hour12}:${pad(minutes)} ${period}`;
 }

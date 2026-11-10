@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Calendar, Zap } from 'lucide-react';
@@ -74,7 +75,7 @@ export function GenerateChargesCard({
           <dt className="text-text-3">Statement line</dt>
           <dd>“Monthly fee — {period}”</dd>
         </dl>
-        {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+        {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
         <div className="flex flex-wrap items-center gap-3">
           <Button
             type="submit"

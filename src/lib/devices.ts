@@ -18,16 +18,23 @@ function firstMatch(userAgent: string, patterns: [RegExp, string][]) {
   return patterns.find(([pattern]) => pattern.test(userAgent))?.[1] ?? null;
 }
 
-export function describeDevice(userAgent: string | null) {
+type DeviceText = { unknown: string; browserOn: (browser: string, system: string) => string };
+
+const ENGLISH_DEVICE_TEXT: DeviceText = {
+  unknown: 'Unknown device',
+  browserOn: (browser, system) => `${browser} on ${system}`,
+};
+
+export function describeDevice(userAgent: string | null, text: DeviceText = ENGLISH_DEVICE_TEXT) {
   if (!userAgent) {
-    return 'Unknown device';
+    return text.unknown;
   }
   const browser = firstMatch(userAgent, BROWSERS);
   const system = firstMatch(userAgent, SYSTEMS);
   if (browser && system) {
-    return `${browser} on ${system}`;
+    return text.browserOn(browser, system);
   }
-  return browser ?? system ?? 'Unknown device';
+  return browser ?? system ?? text.unknown;
 }
 
 const MOBILE_PATTERN = /Android|iPhone|iPad|iPod|Mobile/;

@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { CheckCircle2 } from 'lucide-react';
 import { useActionState, useState } from 'react';
 import type { ExpenseCategory, SplitMethod } from '@/generated/prisma/client';
@@ -196,7 +197,7 @@ export function RecordExpenseDialog({ workspaceId, units, today }: RecordExpense
               ))}
             </div>
           </fieldset>
-          {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+          {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
           <div>
             <Button type="submit" variant="primary" loading={pending}>
               {piasters ? `Record ${formatEGP(piasters)}` : 'Record expense'}

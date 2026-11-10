@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState, useRef } from 'react';
 import type { FormState } from '@/lib/form-state';
 import { createBuildingAction } from '@/server/actions/building';
@@ -159,7 +160,7 @@ export function UnitDialog({ workspaceId, buildings, unit }: UnitDialogProps) {
             />
           </Field>
         </div>
-        {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+        {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
         <DialogFooter
           onCancel={close}
           pending={pending}

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Card, CardHeader } from '@/components/ui/card';
 import { Money } from '@/components/ui/money';
+import { getDictionary } from '@/server/i18n';
 
 type OwingUnit = {
   id: string;
@@ -16,27 +17,28 @@ type OwingUnitsCardProps = {
   reminderNote: string;
 };
 
-export function OwingUnitsCard({
+export async function OwingUnitsCard({
   units,
   allHref,
   statementHref,
   reminderNote,
 }: OwingUnitsCardProps) {
+  const text = (await getDictionary()).dashboard;
   return (
     <Card className="flex flex-col">
       <CardHeader
-        title="Units that owe"
+        title={text.unitsThatOwe}
         aside={
           <Link
             href={allHref}
             className="text-sm font-medium text-accent-text no-underline hover:underline"
           >
-            All balances
+            {text.allBalances}
           </Link>
         }
       />
       {units.length === 0 ? (
-        <p className="px-5 py-6 text-sm text-text-3">Every unit is paid up.</p>
+        <p className="px-5 py-6 text-sm text-text-3">{text.everyUnitPaid}</p>
       ) : (
         <ul>
           {units.map((unit) => (
@@ -47,7 +49,7 @@ export function OwingUnitsCard({
               >
                 <span className="w-12 font-medium">{unit.number}</span>
                 <span className="min-w-0 flex-1 truncate text-text-2">
-                  {unit.representative?.name ?? 'No resident'}
+                  {unit.representative?.name ?? text.noResident}
                 </span>
                 <Money piasters={unit.balance} tone="auto" />
               </Link>

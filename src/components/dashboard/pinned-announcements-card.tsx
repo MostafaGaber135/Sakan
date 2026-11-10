@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Pin } from 'lucide-react';
 import { formatCairoDateTime } from '@/lib/format';
 import { Card, CardHeader } from '@/components/ui/card';
+import { getDictionary, getLocale } from '@/server/i18n';
 
 type PinnedAnnouncement = {
   id: string;
@@ -11,28 +12,30 @@ type PinnedAnnouncement = {
   createdBy: { name: string };
 };
 
-export function PinnedAnnouncementsCard({
+export async function PinnedAnnouncementsCard({
   announcements,
   allHref,
 }: {
   announcements: PinnedAnnouncement[];
   allHref: string;
 }) {
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.dashboard;
   return (
     <Card>
       <CardHeader
-        title="Pinned announcements"
+        title={text.pinnedAnnouncements}
         aside={
           <Link
             href={allHref}
             className="text-sm font-medium text-accent-text no-underline hover:underline"
           >
-            All announcements
+            {text.allAnnouncements}
           </Link>
         }
       />
       {announcements.length === 0 ? (
-        <p className="px-5 py-6 text-sm text-text-3">Nothing is pinned right now.</p>
+        <p className="px-5 py-6 text-sm text-text-3">{text.nothingPinned}</p>
       ) : (
         <ul>
           {announcements.map((announcement) => (
@@ -47,7 +50,7 @@ export function PinnedAnnouncementsCard({
                   {announcement.body}
                 </p>
                 <p className="mt-1 text-sm text-text-3">
-                  {announcement.createdBy.name} · {formatCairoDateTime(announcement.createdAt)}
+                  {announcement.createdBy.name} · {formatCairoDateTime(announcement.createdAt, locale)}
                 </p>
               </div>
             </li>

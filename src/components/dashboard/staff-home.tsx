@@ -6,16 +6,19 @@ import { maintenanceRequestPath, workspacePath } from '@/lib/paths';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ActiveRequestsCard } from '@/components/maintenance/active-requests-card';
 import { PinnedAnnouncementsCard } from './pinned-announcements-card';
+import { getDictionary, getLocale } from '@/server/i18n';
 
 type StaffHomeData = Awaited<ReturnType<typeof loadStaffHome>>;
 
-export function StaffHome({ workspaceId, data }: { workspaceId: string; data: StaffHomeData }) {
+export async function StaffHome({ workspaceId, data }: { workspaceId: string; data: StaffHomeData }) {
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.dashboard.staff;
   return (
     <div className="flex flex-col gap-6">
       <ActiveRequestsCard
-        title="Assigned to you"
+        title={text.assignedToYou}
         allHref={workspacePath(workspaceId, 'maintenance')}
-        allLabel={data.assigned > data.requests.length ? `All ${data.assigned}` : 'All assigned'}
+        allLabel={data.assigned > data.requests.length ? text.allCount(data.assigned) : text.allAssigned}
         showPriority
         items={data.requests.map((request) => ({
           id: request.id,
@@ -23,13 +26,16 @@ export function StaffHome({ workspaceId, data }: { workspaceId: string; data: St
           title: request.title,
           stage: requestStage(request),
           priority: request.priority,
-          meta: `${request.unit?.number ?? 'Common area'} · opened ${formatCairoDateTime(request.createdAt)}`,
+          meta: text.requestMeta(
+            request.unit?.number ?? text.commonArea,
+            formatCairoDateTime(request.createdAt, locale),
+          ),
         }))}
         empty={
           <EmptyState
             icon={Wrench}
-            title="Nothing assigned to you"
-            body="Requests an admin gives you appear here."
+            title={text.nothingTitle}
+            body={text.nothingBody}
           />
         }
       />

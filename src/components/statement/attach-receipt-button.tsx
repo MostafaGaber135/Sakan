@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState, useState } from 'react';
 import { Paperclip } from 'lucide-react';
 import type { FormState } from '@/lib/form-state';
@@ -44,7 +45,7 @@ export function AttachReceiptButton({
       <Modal open={open} onClose={() => setOpen(false)} title="Attach receipt">
         <form action={formAction} className="flex flex-col gap-4">
           <FileUpload name="photo" label="Drop a receipt here or" />
-          {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+          {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
           <div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-border bg-surface-2 px-6 py-3.5 sm:rounded-b-lg">
             <Button variant="ghost" onClick={() => setOpen(false)}>
               Cancel

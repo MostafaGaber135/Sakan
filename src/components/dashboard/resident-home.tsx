@@ -13,18 +13,21 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ActiveRequestsCard } from '@/components/maintenance/active-requests-card';
 import { MyUnitCard } from './my-unit-card';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { VoteNeededCard } from './vote-needed-card';
 
 type ResidentHomeData = Awaited<ReturnType<typeof loadResidentHome>>;
 
-export function ResidentHome({
+export async function ResidentHome({
   workspaceId,
   data,
 }: {
   workspaceId: string;
   data: ResidentHomeData;
 }) {
-  const month = formatPeriodMonth(data.period);
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.dashboard.resident;
+  const month = formatPeriodMonth(data.period, locale);
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
@@ -32,8 +35,8 @@ export function ResidentHome({
         <Card>
           <EmptyState
             icon={DoorClosed}
-            title="No unit linked yet"
-            body="An admin links you to your unit from Units. Your balance and statement appear here."
+            title={text.noUnitTitle}
+            body={text.noUnitBody}
           />
         </Card>
       ) : (
@@ -52,33 +55,40 @@ export function ResidentHome({
         <VoteNeededCard
           key={poll.id}
           question={poll.question}
-          meta={`Closes ${formatCairoDayMonth(poll.closesAt)} · ${poll.tally.totalVotes} of ${poll.tally.eligibleUnits} units voted`}
+          meta={text.pollMeta(
+            formatCairoDayMonth(poll.closesAt, locale),
+            poll.tally.totalVotes,
+            poll.tally.eligibleUnits,
+          )}
           href={pollPath(workspaceId, poll.id)}
         />
       ))}
       {data.units.length > 0 && (
         <ActiveRequestsCard
-          title="Your requests"
+          title={text.yourRequests}
           allHref={workspacePath(workspaceId, 'maintenance')}
-          allLabel="All"
+          allLabel={text.all}
           items={data.requests.map((request) => ({
             id: request.id,
             href: maintenanceRequestPath(workspaceId, request.id),
             title: request.title,
             stage: requestStage(request),
             priority: request.priority,
-            meta: `${request.assignedTo?.name ?? 'Not assigned yet'} · updated ${formatCairoDayMonthTime(request.updatedAt)}`,
+            meta: text.requestMeta(
+              request.assignedTo?.name ?? text.notAssigned,
+              formatCairoDayMonthTime(request.updatedAt, locale),
+            ),
           }))}
           empty={
             <p className="px-5 py-4 text-sm text-text-3">
-              No open requests. Report a problem when something breaks.
+              {text.noOpenRequests}
             </p>
           }
         />
       )}
       {data.pinned.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="pt-2 text-sm font-medium text-text-2">Pinned</h2>
+          <h2 className="pt-2 text-sm font-medium text-text-2">{text.pinned}</h2>
           <Card>
             <ul>
               {data.pinned.map((announcement) => (
@@ -91,7 +101,7 @@ export function ResidentHome({
                     <span>
                       <span className="block text-base font-medium">{announcement.title}</span>
                       <span className="block text-xs text-text-3">
-                        {formatCairoDateTime(announcement.createdAt)}
+                        {formatCairoDateTime(announcement.createdAt, locale)}
                       </span>
                     </span>
                   </Link>

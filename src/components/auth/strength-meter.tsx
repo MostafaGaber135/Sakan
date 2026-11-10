@@ -1,12 +1,27 @@
+'use client';
+
 import { Check, Circle } from 'lucide-react';
 import { cx } from '@/lib/class-names';
-import { PASSWORD_RULES } from '@/lib/auth-policy';
+import { MIN_PASSWORD_LENGTH, PASSWORD_RULES, type PasswordRule } from '@/lib/auth-policy';
 import { passwordStrength, STRENGTH_STEPS } from '@/lib/auth-ui';
+import type { Dictionary } from '@/lib/i18n';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 const STEP_COLORS = ['bg-danger', 'bg-danger', 'bg-warning', 'bg-success', 'bg-success'];
 
+type StrengthText = Dictionary['auth']['strength'];
+
+function ruleLabel(rule: PasswordRule, text: StrengthText) {
+  const rules = text.rules;
+  if (rule.id === 'length') {
+    return rules.length(MIN_PASSWORD_LENGTH);
+  }
+  return rules[rule.id as Exclude<keyof typeof rules, 'length'>] ?? rule.label;
+}
+
 export function StrengthMeter({ password, id }: { password: string; id?: string }) {
-  const { score, label } = passwordStrength(password);
+  const { score } = passwordStrength(password);
+  const text = useDictionary().auth.strength;
 
   return (
     <div className="flex flex-col gap-2">
@@ -23,7 +38,7 @@ export function StrengthMeter({ password, id }: { password: string; id?: string 
       </div>
       <div id={id} className="flex flex-col gap-1">
         <p className="text-xs text-text-3">
-          {password ? `Strength: ${label}` : 'Your password must have:'}
+          {password ? text.label(text.levels[score]) : text.mustHave}
         </p>
         <ul className="grid gap-1 sm:grid-cols-2">
           {PASSWORD_RULES.map((rule) => {
@@ -39,8 +54,8 @@ export function StrengthMeter({ password, id }: { password: string; id?: string 
               >
                 <Icon size={12} strokeWidth={met ? 2.5 : 1.75} aria-hidden className="shrink-0" />
                 <span>
-                  {rule.label}
-                  <span className="sr-only">{met ? ' (done)' : ' (missing)'}</span>
+                  {ruleLabel(rule, text)}
+                  <span className="sr-only">{met ? text.done : text.missing}</span>
                 </span>
               </li>
             );

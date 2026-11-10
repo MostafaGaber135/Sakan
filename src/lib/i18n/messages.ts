@@ -166,6 +166,10 @@ const ARABIC_PATTERNS: MessagePattern[] = [
     ar: (size) => `يجب ألا يزيد حجم الصورة عن ${size} ميجابايت.`,
   },
   {
+    match: /^We detected .+\. Upload a JPG, PNG or WebP image\.$/,
+    ar: () => 'هذا الملف ليس صورة. ارفع صورة JPG أو PNG أو WebP.',
+  },
+  {
     match: /^You can pin up to (\d+) announcements\.$/,
     ar: (count) => `يمكنك تثبيت ${count} إعلانات بحد أقصى.`,
   },

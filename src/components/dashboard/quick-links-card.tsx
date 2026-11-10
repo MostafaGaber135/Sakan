@@ -1,16 +1,17 @@
 import Link from 'next/link';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { Card, CardHeader } from '@/components/ui/card';
+import { getDictionary } from '@/server/i18n';
 
 export type QuickLink = { label: string; href: string; icon: LucideIcon; flip?: boolean };
 
-export function QuickLinksCard({ links }: { links: QuickLink[] }) {
+export async function QuickLinksCard({ links }: { links: QuickLink[] }) {
   if (links.length === 0) {
     return null;
   }
   return (
     <Card>
-      <CardHeader title="Quick links" />
+      <CardHeader title={(await getDictionary()).dashboard.quickLinks} />
       <ul className="py-2">
         {links.map(({ label, href, icon: Icon, flip }) => (
           <li key={label}>

@@ -8,6 +8,7 @@ import { cx } from '@/lib/class-names';
 import { SHEET_DISMISS_OFFSET_PX, SHEET_DISMISS_VELOCITY } from '@/lib/motion';
 import { useDialogMotion } from '@/components/motion/use-dialog-motion';
 import { Button } from './button';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 type ModalProps = {
   open: boolean;
@@ -44,6 +45,7 @@ export function Modal({
 
   const { y, opacity, scale } = useDialogMotion(dialogRef, open);
   const dragControls = useDragControls();
+  const dictionary = useDictionary();
 
   function onDragEnd(_event: PointerEvent, info: PanInfo) {
     if (info.offset.y > SHEET_DISMISS_OFFSET_PX || info.velocity.y > SHEET_DISMISS_VELOCITY) {
@@ -94,7 +96,7 @@ export function Modal({
             size="sm"
             iconOnly
             icon={X}
-            aria-label="Close"
+            aria-label={dictionary.ui.close}
             onClick={onClose}
           />
         )}

@@ -1,22 +1,7 @@
 import { Bell, Receipt, Wrench, type LucideIcon } from 'lucide-react';
+import { getDictionary } from '@/server/i18n';
 
-const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
-  {
-    icon: Receipt,
-    title: 'Fees and expenses, in the open',
-    body: 'Every unit sees what it owes and where the money went.',
-  },
-  {
-    icon: Wrench,
-    title: 'Maintenance that gets done',
-    body: 'Report a problem, assign it, and follow it to the end.',
-  },
-  {
-    icon: Bell,
-    title: 'One place for the building',
-    body: 'Announcements, polls and reminders reach every resident.',
-  },
-];
+const FEATURE_ICONS: LucideIcon[] = [Receipt, Wrench, Bell];
 
 const WINDOW_ROWS = [0, 1, 2, 3, 4];
 const WINDOW_COLUMNS = [0, 1, 2];
@@ -96,22 +81,25 @@ function BuildingIllustration() {
   );
 }
 
-export function AuthShowcase() {
+export async function AuthShowcase() {
+  const text = (await getDictionary()).auth.showcase;
   return (
     <aside className="relative hidden overflow-hidden bg-accent text-on-accent lg:flex lg:flex-col lg:justify-between lg:gap-10 lg:p-12">
       <div className="pointer-events-none absolute -end-24 -top-24 size-72 rounded-full bg-on-accent opacity-[0.06]" />
       <div className="pointer-events-none absolute -start-20 -bottom-32 size-80 rounded-full bg-on-accent opacity-[0.05]" />
       <div className="relative flex flex-col gap-3">
-        <p className="text-sm font-medium opacity-80">Sakan · Building management</p>
+        <p className="text-sm font-medium opacity-80">{text.eyebrow}</p>
         <h2 className="max-w-md text-[28px] leading-9 font-semibold tracking-[-0.01em]">
-          Run your building like everyone can see the books.
+          {text.headline}
         </h2>
       </div>
       <div className="relative flex justify-center">
         <BuildingIllustration />
       </div>
       <ul className="relative flex flex-col gap-4">
-        {FEATURES.map(({ icon: Icon, title, body }) => (
+        {text.features.map(({ title, body }, index) => {
+          const Icon = FEATURE_ICONS[index];
+          return (
           <li key={title} className="flex gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-sm bg-on-accent/12">
               <Icon size={18} strokeWidth={1.75} aria-hidden />
@@ -121,7 +109,8 @@ export function AuthShowcase() {
               <span className="text-sm opacity-80">{body}</span>
             </span>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </aside>
   );

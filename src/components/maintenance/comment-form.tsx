@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState, useRef } from 'react';
 import type { FormState } from '@/lib/form-state';
 import { commentAction } from '@/server/actions/maintenance';
@@ -63,7 +64,7 @@ export function CommentForm({ workspaceId, requestId, viewer }: CommentFormProps
             className="min-h-20"
           />
         </form>
-        {error && <FieldError>{error}</FieldError>}
+        {error && <FieldError><Message text={error} /></FieldError>}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1">
             <EmojiPicker

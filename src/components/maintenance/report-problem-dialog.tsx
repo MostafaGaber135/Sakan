@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState } from 'react';
 import type { MaintenancePriority } from '@/generated/prisma/client';
 import type { FormState } from '@/lib/form-state';
@@ -102,7 +103,7 @@ export function ReportProblemDialog({
         <Field label="Photo" optional error={state.fieldErrors?.photo?.[0]}>
           <FileUpload name="photo" id="report-photo" compact />
         </Field>
-        {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+        {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
         <div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-border bg-surface-2 px-6 py-3.5 sm:rounded-b-lg">
           <Button variant="ghost" onClick={close} className="hidden sm:inline-flex">
             Cancel

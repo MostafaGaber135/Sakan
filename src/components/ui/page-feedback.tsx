@@ -4,6 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Alert, type AlertTone } from './alert';
 import { Button } from './button';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 type Feedback = { tone: AlertTone; title: string; body?: string };
 
@@ -26,6 +27,7 @@ export function PageFeedbackProvider({ children }: { children: ReactNode }) {
 export function PageFeedbackAlert() {
   const feedback = useContext(CurrentContext);
   const report = usePageFeedback();
+  const dictionary = useDictionary();
   if (!feedback) {
     return null;
   }
@@ -40,7 +42,7 @@ export function PageFeedbackAlert() {
           size="xs"
           iconOnly
           icon={X}
-          aria-label="Dismiss"
+          aria-label={dictionary.common.dismiss}
           onClick={() => report(null)}
         />
       }

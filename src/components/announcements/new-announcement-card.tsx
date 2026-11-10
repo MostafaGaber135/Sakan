@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState, useRef, useState } from 'react';
 import type { FormState } from '@/lib/form-state';
 import { pluralize } from '@/lib/text';
@@ -73,7 +74,7 @@ export function NewAnnouncementCard({
             body="Unpin one first, or post this without pinning."
           />
         )}
-        {state.error && !pinsFull && <p className="text-sm text-danger-text">{state.error}</p>}
+        {state.error && !pinsFull && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <Button
             variant="secondary"

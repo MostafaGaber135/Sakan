@@ -14,6 +14,8 @@ import { StrengthMeter } from '@/components/auth/strength-meter';
 import { ShakeOnError } from '@/components/motion/shake-on-error';
 import { AuthHeading } from '@/components/auth/auth-frame';
 import { VerifyEmailNotice } from '@/components/auth/verify-email-notice';
+import { useDictionary } from '@/components/i18n/locale-provider';
+import { Message } from '@/components/i18n/message';
 
 const INITIAL_STATE: AuthFormState = {};
 
@@ -24,6 +26,7 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
   const [confirmPassword, setConfirmPassword] = useState('');
   const emailError = errorFor('email', state.fieldErrors);
   const passwordError = errorFor('password', state.fieldErrors);
+  const text = useDictionary().auth;
 
   if (state.verifyEmail) {
     return <VerifyEmailNotice email={state.verifyEmail} next={next} reason="signed-up" />;
@@ -32,18 +35,18 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
   return (
     <>
       <AuthHeading
-        title="Create your account"
-        description="You'll join a building with an invitation link, or create one."
+        title={text.signUp.title}
+        description={text.signUp.description}
       />
       <form action={formAction} {...formProps} className="flex flex-col gap-6">
         <input type="hidden" name={NEXT_PARAM} value={next} />
         <div className="flex flex-col gap-4">
-          <Field label="Full name" error={errorFor('name', state.fieldErrors)}>
+          <Field label={text.signUp.fullName} error={errorFor('name', state.fieldErrors)}>
             <Input name="name" autoComplete="name" defaultValue={state.values?.name} required />
           </Field>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="sign-up-email" className="text-sm font-medium">
-              Email
+              {text.email}
             </label>
             <ShakeOnError error={emailError}>
               <Input
@@ -61,7 +64,7 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="sign-up-password" className="text-sm font-medium">
-              Password
+              {text.password}
             </label>
             <ShakeOnError error={passwordError}>
               <PasswordInput
@@ -79,7 +82,7 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
             {passwordError && <FieldError>{passwordError}</FieldError>}
             <StrengthMeter password={password} id="sign-up-password-strength" />
           </div>
-          <Field label="Confirm password" error={errorFor('confirmPassword', state.fieldErrors)}>
+          <Field label={text.signUp.confirmPassword} error={errorFor('confirmPassword', state.fieldErrors)}>
             <PasswordInput
               name="confirmPassword"
               autoComplete="new-password"
@@ -89,13 +92,17 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
             />
           </Field>
         </div>
-        {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+        {state.error && (
+          <p className="text-sm text-danger-text">
+            <Message text={state.error} />
+          </p>
+        )}
         <Button type="submit" variant="primary" size="lg" block loading={pending}>
-          Create account
+          {text.signUp.submit}
         </Button>
       </form>
       <p className="text-center text-sm text-text-3">
-        Already have an account? <Link href={signInHref}>Sign in</Link>
+        {text.signUp.haveAccount} <Link href={signInHref}>{text.signUp.signIn}</Link>
       </p>
     </>
   );

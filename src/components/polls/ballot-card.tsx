@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState, useState } from 'react';
 import { Vote } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
@@ -87,7 +88,7 @@ export function BallotCard({
                     className="items-center"
                   />
                 ))}
-                {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+                {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
               </div>
               <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
                 <span className="text-xs text-text-3">

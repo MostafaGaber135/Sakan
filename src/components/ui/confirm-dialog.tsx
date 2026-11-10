@@ -6,6 +6,8 @@ import { Field } from './field';
 import { Input } from './input';
 import { Modal } from './modal';
 import { PasswordInput } from './password-input';
+import { useDictionary } from '@/components/i18n/locale-provider';
+import { Message } from '@/components/i18n/message';
 
 type ConfirmDialogProps = {
   open: boolean;
@@ -34,13 +36,14 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const [typed, setTyped] = useState('');
   const [password, setPassword] = useState('');
+  const dictionary = useDictionary();
   const ready = (!requireText || typed === requireText) && (!requirePassword || password !== '');
 
   return (
     <Modal open={open} onClose={onClose} title={title} description={body} showClose={false}>
       <form action={formAction} className="flex flex-col gap-4">
         {requirePassword && (
-          <Field label="Your password">
+          <Field label={dictionary.ui.yourPassword}>
             <PasswordInput
               name="password"
               autoComplete="current-password"
@@ -50,7 +53,7 @@ export function ConfirmDialog({
           </Field>
         )}
         {requireText && (
-          <Field label={`Type ${requireText} to confirm`} error={error}>
+          <Field label={dictionary.ui.typeToConfirm(requireText)} error={error}>
             <Input
               name="confirm"
               autoComplete="off"
@@ -59,10 +62,14 @@ export function ConfirmDialog({
             />
           </Field>
         )}
-        {!requireText && error && <p className="text-sm text-danger-text">{error}</p>}
+        {!requireText && error && (
+          <p className="text-sm text-danger-text">
+            <Message text={error} />
+          </p>
+        )}
         <div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-border bg-surface-2 px-6 py-3.5 sm:rounded-b-lg">
           <Button variant="secondary" autoFocus onClick={onClose}>
-            Cancel
+            {dictionary.common.cancel}
           </Button>
           <Button type="submit" variant="destructive" disabled={!ready} loading={pending}>
             {confirmLabel}

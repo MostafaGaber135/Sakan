@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState, useRef, useState } from 'react';
 import type { FormState } from '@/lib/form-state';
 import { formatEGP, parseEgpToPiasters, toAmountInput } from '@/lib/money';
@@ -105,7 +106,7 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
         <Field label="Receipt" optional error={errors.receipt?.[0]}>
           <FileUpload name="receipt" label="Drop a receipt here or" />
         </Field>
-        {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+        {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
         <Button
           type="submit"
           variant="primary"
