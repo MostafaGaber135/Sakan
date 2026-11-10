@@ -1,0 +1,71 @@
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+export const expenses = {
+  title: 'Expenses',
+  description:
+    "Every resident can see where the money went. Split bills appear on each unit's statement.",
+  record: 'Record expense',
+  previousMonth: 'Previous month',
+  nextMonth: 'Next month',
+  fundBalance: 'Fund balance',
+  today: (date: string) => `Today, ${date}`,
+  spentIn: (month: string) => `Spent in ${month}`,
+  expenseCount: (count: number) => plural(count, 'expense', 'expenses'),
+  paidFromFund: 'Paid from the fund',
+  noSplit: 'No split',
+  billedToUnits: 'Billed to units',
+  sharedBills: (count: number) => plural(count, 'shared bill', 'shared bills'),
+  emptyTitle: (month: string) => `No expenses in ${month}`,
+  emptyManager:
+    "Use Record expense at the top to add a bill. It shows here and on each unit's statement.",
+  emptyResident: 'Bills recorded by the building management will show here.',
+  totalLabel: (count: number, month: string) =>
+    `${plural(count, 'expense', 'expenses')} in ${month}`,
+  noun: 'expenses',
+  table: {
+    date: 'Date',
+    description: 'Description',
+    category: 'Category',
+    split: 'Split',
+    amount: 'Amount',
+  },
+  categories: {
+    title: 'By category',
+    largestFirst: 'Largest first',
+    nothingOn: (categories: string) => `Nothing spent on ${categories}.`,
+  },
+  dialog: {
+    title: 'Record expense',
+    description:
+      "Pick a split method and enter the amount — each unit's share updates as you type.",
+    category: 'Category',
+    spentOn: 'Spent on',
+    descriptionLabel: 'Description',
+    descriptionPlaceholder: 'e.g. Generator diesel — October',
+    amount: 'Amount',
+    decimals: 'Up to 2 decimals.',
+    splitBetween: 'Split between units',
+    noSplit: 'No split',
+    recordAmount: (amount: string) => `Record ${amount}`,
+    eachShare: "Each unit's share",
+    recorded: 'Expense recorded',
+    choices: {
+      NONE: () => 'Paid from the fund',
+      EQUAL: (units: number) => `Same share for ${plural(units, 'unit', 'units')}`,
+      BY_AREA: (area: string) => `Weighted by ${area} m²`,
+      BY_OCCUPANTS: (people: number) => `Weighted by ${plural(people, 'person', 'people')}`,
+    },
+    basis: {
+      BY_AREA: (weight: number, total: string) => `${weight} of ${total} m²`,
+      BY_OCCUPANTS: (weight: number, total: number) => `${weight} of ${total} people`,
+      EQUAL: (total: number) => `1 of ${total}`,
+    },
+    fundPays: 'No unit is charged. The fund pays the whole bill.',
+    enterAmount: "Enter an amount to see each unit's share.",
+    unit: 'Unit',
+    basisColumn: 'Basis',
+    share: 'Share · EGP',
+    units: (count: number) => plural(count, 'unit', 'units'),
+    exact: 'Shares add up to the bill exactly. Leftover piasters go to the largest remainders.',
+  },
+};

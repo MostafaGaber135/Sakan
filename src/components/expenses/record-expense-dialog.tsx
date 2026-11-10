@@ -1,6 +1,5 @@
 'use client';
 
-import { Message } from '@/components/i18n/message';
 import { CheckCircle2 } from 'lucide-react';
 import { useActionState, useState } from 'react';
 import type { ExpenseCategory, SplitMethod } from '@/generated/prisma/client';
@@ -8,10 +7,12 @@ import type { CalendarDay } from '@/lib/calendar';
 import { toIsoDate } from '@/lib/calendar';
 import { splitShares, splitWeight } from '@/lib/expense-split';
 import type { FormState } from '@/lib/form-state';
-import { EXPENSE_CATEGORY_LABELS, SPLIT_METHOD_LABELS } from '@/lib/labels';
+import type { Dictionary } from '@/lib/i18n';
+import { EXPENSE_CATEGORY_LABELS } from '@/lib/labels';
 import { formatAmount, formatEGP, parseEgpToPiasters } from '@/lib/money';
-import { pluralize } from '@/lib/text';
 import { recordExpenseAction } from '@/server/actions/expense';
+import { useDictionary } from '@/components/i18n/locale-provider';
+import { Message } from '@/components/i18n/message';
 import { Button } from '@/components/ui/button';
 import { RadioCard } from '@/components/ui/choice';
 import { FadeValue } from '@/components/motion/fade-value';
@@ -30,44 +31,50 @@ import { RECORD_EXPENSE_DIALOG } from '@/lib/dialogs';
 
 type SplitUnit = { id: string; number: string; areaSqm: number; occupants: number };
 type SplitChoice = SplitMethod | 'NONE';
+type DialogText = Dictionary['expenses']['dialog'];
 
 const INITIAL_STATE: FormState = {};
 const CATEGORIES = Object.keys(EXPENSE_CATEGORY_LABELS) as ExpenseCategory[];
+const SPLIT_CHOICES: readonly SplitChoice[] = ['NONE', 'EQUAL', 'BY_AREA', 'BY_OCCUPANTS'];
 
-function splitDescriptions(units: SplitUnit[]): Record<SplitChoice, string> {
+function splitDescriptions(units: SplitUnit[], text: DialogText): Record<SplitChoice, string> {
   const area = units.reduce((sum, unit) => sum + unit.areaSqm, 0);
   const people = units.reduce((sum, unit) => sum + unit.occupants, 0);
   return {
-    NONE: 'Paid from the fund',
-    EQUAL: `Same share for ${pluralize(units.length, 'unit')}`,
-    BY_AREA: `Weighted by ${area.toLocaleString('en-US')} m²`,
-    BY_OCCUPANTS: `Weighted by ${pluralize(people, 'person', 'people')}`,
+    NONE: text.choices.NONE(),
+    EQUAL: text.choices.EQUAL(units.length),
+    BY_AREA: text.choices.BY_AREA(area.toLocaleString('en-US')),
+    BY_OCCUPANTS: text.choices.BY_OCCUPANTS(people),
   };
 }
 
-function basisLabel(method: SplitMethod, unit: SplitUnit, total: number) {
+function basisLabel(method: SplitMethod, unit: SplitUnit, total: number, text: DialogText) {
   const weight = splitWeight(method, unit);
   if (method === 'BY_AREA') {
-    return `${weight} of ${total.toLocaleString('en-US')} m²`;
+    return text.basis.BY_AREA(weight, total.toLocaleString('en-US'));
   }
-  return method === 'BY_OCCUPANTS' ? `${weight} of ${total} people` : `1 of ${total}`;
+  return method === 'BY_OCCUPANTS'
+    ? text.basis.BY_OCCUPANTS(weight, total)
+    : text.basis.EQUAL(total);
 }
 
 function SharePreview({
   method,
   amount,
   units,
+  text,
 }: {
   method: SplitChoice;
   amount: number | null;
   units: SplitUnit[];
+  text: DialogText;
 }) {
   if (method === 'NONE') {
-    return <p className="text-sm text-text-3">No unit is charged. The fund pays the whole bill.</p>;
+    return <p className="text-sm text-text-3">{text.fundPays}</p>;
   }
   const shares = amount ? splitShares(amount, method, units) : null;
   if (!shares) {
-    return <p className="text-sm text-text-3">Enter an amount to see each unit&apos;s share.</p>;
+    return <p className="text-sm text-text-3">{text.enterAmount}</p>;
   }
   const total = units.reduce((sum, unit) => sum + splitWeight(method, unit), 0);
   return (
@@ -76,16 +83,16 @@ function SharePreview({
         <Table className="text-sm">
           <thead>
             <tr>
-              <Th>Unit</Th>
-              <Th>Basis</Th>
-              <Th numeric>Share · EGP</Th>
+              <Th>{text.unit}</Th>
+              <Th>{text.basisColumn}</Th>
+              <Th numeric>{text.share}</Th>
             </tr>
           </thead>
           <tbody>
             {units.map((unit, index) => (
               <tr key={unit.id}>
                 <Td className="py-2 font-medium">{unit.number}</Td>
-                <Td className="py-2 text-text-3">{basisLabel(method, unit, total)}</Td>
+                <Td className="py-2 text-text-3">{basisLabel(method, unit, total, text)}</Td>
                 <Td numeric className="py-2">
                   <FadeValue value={formatAmount(shares[index])} />
                 </Td>
@@ -93,7 +100,7 @@ function SharePreview({
             ))}
           </tbody>
           <TotalRow>
-            <Td colSpan={2}>{pluralize(units.length, 'unit')}</Td>
+            <Td colSpan={2}>{text.units(units.length)}</Td>
             <Td numeric>
               <FadeValue value={formatAmount(shares.reduce((sum, share) => sum + share, 0))} />
             </Td>
@@ -102,7 +109,7 @@ function SharePreview({
       </TableWrap>
       <p className="flex items-center gap-1.5 text-xs text-text-3">
         <CheckCircle2 size={14} strokeWidth={1.75} aria-hidden className="text-success-text" />
-        Shares add up to the bill exactly. Leftover piasters go to the largest remainders.
+        {text.exact}
       </p>
     </div>
   );
@@ -121,12 +128,16 @@ export function RecordExpenseDialog({ workspaceId, units, today }: RecordExpense
   const [amount, setAmount] = useState('');
   const [formKey, setFormKey] = useState(0);
   const showToast = useToast();
+  const dictionary = useDictionary();
+  const text = dictionary.expenses.dialog;
+  const splitLabel = (choice: SplitChoice) =>
+    choice === 'NONE' ? text.noSplit : dictionary.labels.splitMethods[choice];
   const [state, formAction, pending] = useActionState(
     recordExpenseAction.bind(null, workspaceId),
     INITIAL_STATE,
   );
   useActionSuccess(state, () => {
-    showToast({ tone: 'success', title: 'Expense recorded' });
+    showToast({ tone: 'success', title: text.recorded });
     setFormKey((key) => key + 1);
     setAmount('');
     setMethod('NONE');
@@ -135,16 +146,10 @@ export function RecordExpenseDialog({ workspaceId, units, today }: RecordExpense
   });
 
   const piasters = parseEgpToPiasters(amount);
-  const descriptions = splitDescriptions(units);
+  const descriptions = splitDescriptions(units, text);
 
   return (
-    <Modal
-      open={open}
-      onClose={close}
-      size="lg"
-      title="Record expense"
-      description="Pick a split method and enter the amount — each unit's share updates as you type."
-    >
+    <Modal open={open} onClose={close} size="lg" title={text.title} description={text.description}>
       <div className="grid gap-6 lg:grid-cols-2">
         <form
           key={formKey}
@@ -153,42 +158,38 @@ export function RecordExpenseDialog({ workspaceId, units, today }: RecordExpense
           className="flex flex-col gap-4 border-border lg:border-e lg:pe-6"
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Category" error={errorFor('category', state.fieldErrors)}>
+            <Field label={text.category} error={errorFor('category', state.fieldErrors)}>
               <Select name="category" defaultValue="MAINTENANCE">
                 {CATEGORIES.map((category) => (
                   <option key={category} value={category}>
-                    {EXPENSE_CATEGORY_LABELS[category]}
+                    {dictionary.labels.expenseCategories[category]}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Spent on" error={errorFor('spentOn', state.fieldErrors)}>
+            <Field label={text.spentOn} error={errorFor('spentOn', state.fieldErrors)}>
               <DatePicker name="spentOn" today={today} defaultValue={toIsoDate(today)} />
             </Field>
           </div>
-          <Field label="Description" error={errorFor('description', state.fieldErrors)}>
-            <Input
-              name="description"
-              placeholder="e.g. Generator diesel — October"
-              maxLength={200}
-            />
+          <Field label={text.descriptionLabel} error={errorFor('description', state.fieldErrors)}>
+            <Input name="description" placeholder={text.descriptionPlaceholder} maxLength={200} />
           </Field>
           <Field
-            label="Amount"
-            helper="Up to 2 decimals."
+            label={text.amount}
+            helper={text.decimals}
             error={errorFor('amount', state.fieldErrors)}
           >
             <MoneyInput name="amount" onAmountChange={setAmount} />
           </Field>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-sm font-medium">Split between units</legend>
+            <legend className="mb-1.5 text-sm font-medium">{text.splitBetween}</legend>
             <div className="grid gap-2 sm:grid-cols-2">
-              {(['NONE', 'EQUAL', 'BY_AREA', 'BY_OCCUPANTS'] as const).map((choice) => (
+              {SPLIT_CHOICES.map((choice) => (
                 <RadioCard
                   key={choice}
                   name="splitMethod"
                   value={choice}
-                  label={choice === 'NONE' ? 'No split' : SPLIT_METHOD_LABELS[choice]}
+                  label={splitLabel(choice)}
                   description={descriptions[choice]}
                   indicatorId="split-method"
                   checked={method === choice}
@@ -197,21 +198,23 @@ export function RecordExpenseDialog({ workspaceId, units, today }: RecordExpense
               ))}
             </div>
           </fieldset>
-          {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
+          {state.error && (
+            <p className="text-sm text-danger-text">
+              <Message text={state.error} />
+            </p>
+          )}
           <div>
             <Button type="submit" variant="primary" loading={pending}>
-              {piasters ? `Record ${formatEGP(piasters)}` : 'Record expense'}
+              {piasters ? text.recordAmount(formatEGP(piasters)) : text.title}
             </Button>
           </div>
         </form>
         <section className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between">
-            <h3 className="text-h3">Each unit&apos;s share</h3>
-            <span className="text-xs text-text-3">
-              {method === 'NONE' ? 'No split' : SPLIT_METHOD_LABELS[method]}
-            </span>
+            <h3 className="text-h3">{text.eachShare}</h3>
+            <span className="text-xs text-text-3">{splitLabel(method)}</span>
           </div>
-          <SharePreview method={method} amount={piasters} units={units} />
+          <SharePreview method={method} amount={piasters} units={units} text={text} />
         </section>
       </div>
     </Modal>

@@ -7,6 +7,8 @@ import { dashboard } from './en/dashboard';
 import { members } from './en/members';
 import { units } from './en/units';
 import { finance } from './en/finance';
+import { expenses } from './en/expenses';
+import { statement } from './en/statement';
 
 export const en = {
   ...core,
@@ -18,6 +20,8 @@ export const en = {
   members,
   units,
   finance,
+  expenses,
+  statement,
 };
 
 export type Dictionary = typeof en;

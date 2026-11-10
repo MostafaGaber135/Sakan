@@ -1,0 +1,76 @@
+import type { expenses as englishExpenses } from '../en/expenses';
+import { arabicCount, OCCUPANTS, UNITS } from './plural';
+
+const EXPENSES = { one: 'مصروف واحد', two: 'مصروفان', few: 'مصروفات', many: 'مصروفًا' };
+const SHARED_BILLS = {
+  one: 'فاتورة مقسمة واحدة',
+  two: 'فاتورتان مقسمتان',
+  few: 'فواتير مقسمة',
+  many: 'فاتورة مقسمة',
+};
+
+export const expenses: typeof englishExpenses = {
+  title: 'المصروفات',
+  description: 'كل الساكنين يرون أين ذهبت الأموال. الفواتير المقسمة تظهر في كشف حساب كل وحدة.',
+  record: 'تسجيل مصروف',
+  previousMonth: 'الشهر السابق',
+  nextMonth: 'الشهر التالي',
+  fundBalance: 'رصيد الصندوق',
+  today: (date) => `اليوم، ${date}`,
+  spentIn: (month) => `مصروفات ${month}`,
+  expenseCount: (count) => arabicCount(count, EXPENSES),
+  paidFromFund: 'مدفوعة من الصندوق',
+  noSplit: 'بدون تقسيم',
+  billedToUnits: 'محمّلة على الوحدات',
+  sharedBills: (count) => arabicCount(count, SHARED_BILLS),
+  emptyTitle: (month) => `لا توجد مصروفات في ${month}`,
+  emptyManager: 'استخدم «تسجيل مصروف» بالأعلى لإضافة فاتورة، وستظهر هنا وفي كشف حساب كل وحدة.',
+  emptyResident: 'ستظهر هنا الفواتير التي تسجلها إدارة العقار.',
+  totalLabel: (count, month) => `${arabicCount(count, EXPENSES)} في ${month}`,
+  noun: 'مصروف',
+  table: {
+    date: 'التاريخ',
+    description: 'الوصف',
+    category: 'البند',
+    split: 'التقسيم',
+    amount: 'المبلغ',
+  },
+  categories: {
+    title: 'حسب البند',
+    largestFirst: 'الأكبر أولًا',
+    nothingOn: (categories) => `لا مصروفات على: ${categories}.`,
+  },
+  dialog: {
+    title: 'تسجيل مصروف',
+    description: 'اختر طريقة التقسيم وأدخل المبلغ، وستتحدث حصة كل وحدة أثناء الكتابة.',
+    category: 'البند',
+    spentOn: 'تاريخ الصرف',
+    descriptionLabel: 'الوصف',
+    descriptionPlaceholder: 'مثال: سولار المولد — أكتوبر',
+    amount: 'المبلغ',
+    decimals: 'حتى رقمين عشريين.',
+    splitBetween: 'التقسيم على الوحدات',
+    noSplit: 'بدون تقسيم',
+    recordAmount: (amount) => `تسجيل ${amount}`,
+    eachShare: 'حصة كل وحدة',
+    recorded: 'تم تسجيل المصروف',
+    choices: {
+      NONE: () => 'يُدفع من الصندوق',
+      EQUAL: (units) => `حصة متساوية على ${arabicCount(units, UNITS)}`,
+      BY_AREA: (area) => `حسب إجمالي مساحة ${area} م²`,
+      BY_OCCUPANTS: (people) => `حسب عدد السكان (${arabicCount(people, OCCUPANTS)})`,
+    },
+    basis: {
+      BY_AREA: (weight, total) => `${weight} من ${total} م²`,
+      BY_OCCUPANTS: (weight, total) => `${weight} من ${total} ساكن`,
+      EQUAL: (total) => `1 من ${total}`,
+    },
+    fundPays: 'لن تُحمَّل أي وحدة، فالصندوق يدفع الفاتورة كاملة.',
+    enterAmount: 'أدخل المبلغ لترى حصة كل وحدة.',
+    unit: 'الوحدة',
+    basisColumn: 'الأساس',
+    share: 'الحصة · ج.م',
+    units: (count) => arabicCount(count, UNITS),
+    exact: 'مجموع الحصص يساوي الفاتورة بالضبط، والقروش المتبقية تذهب لأكبر الكسور.',
+  },
+};

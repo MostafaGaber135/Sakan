@@ -10,6 +10,7 @@ import { Table, TableWrap, Td, Th, TotalRow } from '@/components/ui/table';
 import { balanceTextClass } from '@/components/money/balance-pill';
 import { AttachReceiptButton } from './attach-receipt-button';
 import { RecordedBy } from './recorded-by';
+import { getDictionary, getLocale } from '@/server/i18n';
 
 export type StatementRow = {
   id: string;
@@ -34,7 +35,15 @@ type StatementTableProps = {
 
 const EMPTY = <span className="text-text-3">—</span>;
 
-function DescriptionCell({ row, workspaceId }: { row: StatementRow; workspaceId: string }) {
+function DescriptionCell({
+  row,
+  workspaceId,
+  receiptLabel,
+}: {
+  row: StatementRow;
+  workspaceId: string;
+  receiptLabel: string;
+}) {
   return (
     <div>
       <p className="font-medium">{row.title}</p>
@@ -46,7 +55,7 @@ function DescriptionCell({ row, workspaceId }: { row: StatementRow; workspaceId:
           className="inline-flex items-center gap-1 text-xs font-medium text-accent-text no-underline hover:underline"
         >
           <Paperclip size={12} strokeWidth={1.75} aria-hidden />
-          Receipt
+          {receiptLabel}
         </Link>
       )}
       {row.canAttachReceipt && (
@@ -56,7 +65,7 @@ function DescriptionCell({ row, workspaceId }: { row: StatementRow; workspaceId:
   );
 }
 
-export function StatementTable({
+export async function StatementTable({
   workspaceId,
   rows,
   deletedName,
@@ -64,29 +73,40 @@ export function StatementTable({
   totals,
   footer,
 }: StatementTableProps) {
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.statement;
   return (
     <TableWrap>
       <Table>
         <thead>
           <tr>
-            <Th>Date</Th>
-            <Th>Description</Th>
-            <Th>Recorded by</Th>
-            <Th numeric>Charge</Th>
-            <Th numeric>Payment</Th>
-            <Th numeric>Balance</Th>
+            <Th>{text.table.date}</Th>
+            <Th>{text.table.description}</Th>
+            <Th>{text.table.recordedBy}</Th>
+            <Th numeric>{text.table.charge}</Th>
+            <Th numeric>{text.table.payment}</Th>
+            <Th numeric>{text.table.balance}</Th>
           </tr>
         </thead>
         <tbody>
           <MotionRows>
             {rows.map((row) => (
               <MotionTr key={row.id}>
-                <Td className="whitespace-nowrap">{formatCairoDateTime(row.createdAt)}</Td>
+                <Td className="whitespace-nowrap">{formatCairoDateTime(row.createdAt, locale)}</Td>
                 <Td>
-                  <DescriptionCell row={row} workspaceId={workspaceId} />
+                  <DescriptionCell
+                    row={row}
+                    workspaceId={workspaceId}
+                    receiptLabel={text.table.receipt}
+                  />
                 </Td>
                 <Td>
-                  <RecordedBy user={row.recordedBy} deletedName={deletedName} />
+                  <RecordedBy
+                    user={row.recordedBy}
+                    deletedName={deletedName}
+                    systemName={text.system}
+                    deletedLabel={dictionary.common.deletedUser}
+                  />
                 </Td>
                 <Td numeric>{row.amountPiasters > 0 ? formatAmount(row.amountPiasters) : EMPTY}</Td>
                 <Td numeric className="text-success-text">
@@ -115,7 +135,8 @@ export function StatementTable({
   );
 }
 
-export function StatementList({ rows }: { rows: StatementRow[] }) {
+export async function StatementList({ rows }: { rows: StatementRow[] }) {
+  const locale = await getLocale();
   return (
     <ul className="-mx-4 border-y border-border bg-surface md:hidden">
       {rows.map((row) => (
@@ -123,7 +144,7 @@ export function StatementList({ rows }: { rows: StatementRow[] }) {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">{row.title}</p>
             <p className="text-xs text-text-3">
-              {row.detail ?? formatCairoDateTime(row.createdAt)}
+              {row.detail ?? formatCairoDateTime(row.createdAt, locale)}
             </p>
           </div>
           <div className="text-end text-sm tabular-nums">

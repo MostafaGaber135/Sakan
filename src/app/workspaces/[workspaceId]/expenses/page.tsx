@@ -14,7 +14,7 @@ import { formatCairoDate, formatPeriod, formatPeriodMonth } from '@/lib/format';
 import { isValidPeriod, periodOf } from '@/lib/money';
 import { workspacePath } from '@/lib/paths';
 import { firstParam, nextSort, withParams } from '@/lib/search-params';
-import { pluralize } from '@/lib/text';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -44,12 +44,15 @@ export default async function ExpensesPage({
   const requested = firstParam(search, 'period');
   const period = requested && isValidPeriod(requested) ? requested : currentPeriod;
 
-  const [expenses, summary, fund, splitUnits] = await Promise.all([
+  const [expenses, summary, fund, splitUnits, dictionary, locale] = await Promise.all([
     listExpenses(workspaceId, period),
     getExpenseSummary(workspaceId, period),
     getFundBalance(workspaceId),
     canManage ? listSplitUnits(workspaceId) : Promise.resolve([]),
+    getDictionary(),
+    getLocale(),
   ]);
+  const text = dictionary.expenses;
 
   const query = parseExpenseQuery(search);
   const expensePage = paginate(
@@ -57,7 +60,8 @@ export default async function ExpensesPage({
     parsePage(firstParam(search, PAGE_PARAM)),
   );
   const totals = expenseTotals(expenses);
-  const month = formatPeriodMonth(period);
+  const month = formatPeriodMonth(period, locale);
+  const monthAndYear = formatPeriod(period, locale);
   const basePath = workspacePath(workspaceId, 'expenses');
   const link = (changes: Record<string, string | null>) => withParams(basePath, search, changes);
   const recordHref = link({ [DIALOG_PARAM]: RECORD_EXPENSE_DIALOG });
@@ -65,7 +69,7 @@ export default async function ExpensesPage({
   return (
     <PageReveal>
       <MobileHeader
-        title="Expenses"
+        title={text.title}
         backHref={workspacePath(workspaceId)}
         action={
           canManage && (
@@ -74,21 +78,21 @@ export default async function ExpensesPage({
               variant="ghost"
               iconOnly
               icon={Plus}
-              aria-label="Record expense"
+              aria-label={text.record}
             />
           )
         }
       />
       <div className="hidden md:block">
         <PageHeader
-          title="Expenses"
-          description="Every resident can see where the money went. Split bills appear on each unit's statement."
+          title={text.title}
+          description={text.description}
           actions={
             <>
               <MonthSwitcher period={period} current={currentPeriod} />
               {canManage && (
                 <ButtonLink href={recordHref} variant="primary" icon={Plus} scroll={false}>
-                  Record expense
+                  {text.record}
                 </ButtonLink>
               )}
             </>
@@ -102,24 +106,24 @@ export default async function ExpensesPage({
       <StatStrip
         items={[
           {
-            label: 'Fund balance',
+            label: text.fundBalance,
             value: <Money animated piasters={fund.balancePiasters} />,
-            meta: `Today, ${formatCairoDate(now)}`,
+            meta: text.today(formatCairoDate(now, locale)),
           },
           {
-            label: `Spent in ${month}`,
+            label: text.spentIn(month),
             value: <Money animated piasters={totals.totalPiasters} />,
-            meta: pluralize(totals.count, 'expense'),
+            meta: text.expenseCount(totals.count),
           },
           {
-            label: 'Paid from the fund',
+            label: text.paidFromFund,
             value: <Money animated piasters={totals.fundOnlyPiasters} />,
-            meta: 'No split',
+            meta: text.noSplit,
           },
           {
-            label: 'Billed to units',
+            label: text.billedToUnits,
             value: <Money animated piasters={totals.sharedPiasters} />,
-            meta: pluralize(totals.sharedCount, 'shared bill'),
+            meta: text.sharedBills(totals.sharedCount),
           },
         ]}
       />
@@ -128,12 +132,8 @@ export default async function ExpensesPage({
         <Card>
           <EmptyState
             icon={Receipt}
-            title={`No expenses in ${formatPeriod(period)}`}
-            body={
-              canManage
-                ? "Use Record expense at the top to add a bill. It shows here and on each unit's statement."
-                : 'Bills recorded by the building management will show here.'
-            }
+            title={text.emptyTitle(monthAndYear)}
+            body={canManage ? text.emptyManager : text.emptyResident}
           />
         </Card>
       ) : (
@@ -146,13 +146,13 @@ export default async function ExpensesPage({
                 const next = nextSort(column, { sort: query.sort, direction: query.direction });
                 return link({ sort: next.sort, dir: next.direction, [PAGE_PARAM]: null });
               }}
-              totalLabel={`${pluralize(totals.count, 'expense')} in ${formatPeriod(period)}`}
+              totalLabel={text.totalLabel(totals.count, monthAndYear)}
               totalPiasters={totals.totalPiasters}
             />
             <Pagination
               page={expensePage}
               hrefFor={(number) => link({ [PAGE_PARAM]: String(number) })}
-              noun="expenses"
+              noun={text.noun}
               className="border-t-0 px-0"
             />
           </div>

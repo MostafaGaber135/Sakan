@@ -1,7 +1,7 @@
 import type { ExpenseCategory, SplitMethod } from '@/generated/prisma/client';
 import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import { formatCairoDayMonth } from '@/lib/format';
-import { EXPENSE_CATEGORY_LABELS, SPLIT_METHOD_LABELS } from '@/lib/labels';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { formatAmount } from '@/lib/money';
 import { Money } from '@/components/ui/money';
 import { Pill } from '@/components/ui/pill';
@@ -33,20 +33,28 @@ type ExpensesTableProps = {
   totalPiasters: number;
 };
 
-function SplitPill({ method }: { method: SplitMethod | null }) {
+function SplitPill({
+  method,
+  labels,
+}: {
+  method: SplitMethod | null;
+  labels: Record<SplitMethod | 'NONE', string>;
+}) {
   if (!method) {
-    return <Pill tone="outline">{SPLIT_METHOD_LABELS.NONE}</Pill>;
+    return <Pill tone="outline">{labels.NONE}</Pill>;
   }
-  return <Pill tone="accent">{SPLIT_METHOD_LABELS[method]}</Pill>;
+  return <Pill tone="accent">{labels[method]}</Pill>;
 }
 
-export function ExpensesTable({
+export async function ExpensesTable({
   rows,
   sort,
   sortHref,
   totalLabel,
   totalPiasters,
 }: ExpensesTableProps) {
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.expenses.table;
   const directionOf = (column: 'date' | 'amount') =>
     sort.column === column ? sort.direction : undefined;
 
@@ -55,12 +63,12 @@ export function ExpensesTable({
       <Table>
         <thead>
           <tr>
-            <SortHeader label="Date" href={sortHref('date')} direction={directionOf('date')} />
-            <Th>Description</Th>
-            <Th>Category</Th>
-            <Th>Split</Th>
+            <SortHeader label={text.date} href={sortHref('date')} direction={directionOf('date')} />
+            <Th>{text.description}</Th>
+            <Th>{text.category}</Th>
+            <Th>{text.split}</Th>
             <SortHeader
-              label="Amount"
+              label={text.amount}
               href={sortHref('amount')}
               direction={directionOf('amount')}
               align="end"
@@ -71,14 +79,16 @@ export function ExpensesTable({
           <MotionRows>
             {rows.map((expense) => (
               <MotionTr key={expense.id}>
-                <Td className="whitespace-nowrap">{formatCairoDayMonth(expense.spentOn)}</Td>
+                <Td className="whitespace-nowrap">
+                  {formatCairoDayMonth(expense.spentOn, locale)}
+                </Td>
                 <Td>
                   <p className="font-medium">{expense.description}</p>
                   <p className="text-xs text-text-3">{expense.createdBy.name}</p>
                 </Td>
-                <Td>{EXPENSE_CATEGORY_LABELS[expense.category]}</Td>
+                <Td>{dictionary.labels.expenseCategories[expense.category]}</Td>
                 <Td>
-                  <SplitPill method={expense.splitMethod} />
+                  <SplitPill method={expense.splitMethod} labels={dictionary.labels.splitMethods} />
                 </Td>
                 <Td numeric>{formatAmount(expense.amountPiasters)}</Td>
               </MotionTr>

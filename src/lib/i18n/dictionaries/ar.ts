@@ -8,6 +8,8 @@ import { dashboard } from './ar/dashboard';
 import { members } from './ar/members';
 import { units } from './ar/units';
 import { finance } from './ar/finance';
+import { expenses } from './ar/expenses';
+import { statement } from './ar/statement';
 
 export const ar: Dictionary = {
   ...core,
@@ -19,4 +21,6 @@ export const ar: Dictionary = {
   members,
   units,
   finance,
+  expenses,
+  statement,
 };
