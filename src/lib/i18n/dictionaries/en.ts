@@ -9,6 +9,7 @@ import { units } from './en/units';
 import { finance } from './en/finance';
 import { expenses } from './en/expenses';
 import { statement } from './en/statement';
+import { maintenance } from './en/maintenance';
 
 export const en = {
   ...core,
@@ -22,6 +23,7 @@ export const en = {
   finance,
   expenses,
   statement,
+  maintenance,
 };
 
 export type Dictionary = typeof en;

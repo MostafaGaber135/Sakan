@@ -6,7 +6,8 @@ import { listAssignees, listMaintenanceRequests } from '@/server/services/mainte
 import { listUnits } from '@/server/services/unit';
 import { listUserUnits } from '@/server/services/resident';
 import { can } from '@/lib/permissions';
-import { REQUEST_STAGE_LABELS } from '@/lib/labels';
+import type { Dictionary } from '@/lib/i18n';
+import { getDictionary } from '@/server/i18n';
 import {
   ANY_ASSIGNEE,
   ASSIGNED_TO_ME,
@@ -44,12 +45,17 @@ import {
 
 const FILTER_KEYS = ['status', 'location', 'priority', 'assignee', 'dir'] as const;
 const MOBILE_STAGES = ['RESOLVED', 'CLOSED', 'CANCELLED'] as const;
-const PRIORITY_OPTIONS = [
-  { value: 'ALL', label: 'Any priority' },
-  { value: 'URGENT', label: 'Urgent' },
-  { value: 'NORMAL', label: 'Normal' },
-  { value: 'LOW', label: 'Low' },
-] as const;
+const PRIORITY_VALUES = ['ALL', 'URGENT', 'NORMAL', 'LOW'] as const;
+
+type Text = Dictionary['maintenance'];
+
+function priorityOptions(dictionary: Dictionary) {
+  return PRIORITY_VALUES.map((value) => ({
+    value,
+    label:
+      value === 'ALL' ? dictionary.maintenance.anyPriority : dictionary.labels.priorities[value],
+  }));
+}
 
 type Request = Awaited<ReturnType<typeof listMaintenanceRequests>>[number];
 type Link = (changes: Record<string, string | null>) => string;
@@ -85,16 +91,17 @@ function assigneeOptions(
   viewerId: string,
   defaultAssignee: string,
   link: Link,
+  text: Text,
 ) {
   const choices = [
-    { value: ANY_ASSIGNEE, label: 'Any assignee' },
+    { value: ANY_ASSIGNEE, label: text.anyAssignee },
     ...(assignees.some((person) => person.id === viewerId)
-      ? [{ value: ASSIGNED_TO_ME, label: 'Assigned to me' }]
+      ? [{ value: ASSIGNED_TO_ME, label: text.assignedToMe }]
       : []),
     ...assignees
       .filter((person) => person.id !== viewerId)
       .map((person) => ({ value: person.id, label: person.name })),
-    { value: UNASSIGNED, label: 'Unassigned' },
+    { value: UNASSIGNED, label: text.unassigned },
   ];
   return choices.map((choice) => ({
     ...choice,
@@ -105,18 +112,18 @@ function assigneeOptions(
   }));
 }
 
-function unitsLabel(seesAllUnits: boolean, ownUnitCount: number) {
+function unitsLabel(seesAllUnits: boolean, ownUnitCount: number, text: Text) {
   if (seesAllUnits) {
-    return 'Units';
+    return text.units;
   }
-  return ownUnitCount === 1 ? 'My unit' : 'My units';
+  return ownUnitCount === 1 ? text.myUnit : text.myUnits;
 }
 
-function locationItems(query: MaintenanceListQuery, link: Link, unitsText: string) {
+function locationItems(query: MaintenanceListQuery, link: Link, unitsText: string, text: Text) {
   return [
-    { value: 'all', label: 'Everywhere' },
+    { value: 'all', label: text.everywhere },
     { value: 'units', label: unitsText },
-    { value: 'common', label: 'Common area' },
+    { value: 'common', label: text.commonArea },
   ].map((option) => ({
     href: link({ location: option.value === 'all' ? null : option.value, [PAGE_PARAM]: null }),
     label: option.label,
@@ -136,11 +143,14 @@ export default async function MaintenancePage({
   const canAssign = can(membership.role, 'maintenance:manage');
   const defaultAssignee = membership.role === 'STAFF' ? ASSIGNED_TO_ME : ANY_ASSIGNEE;
 
-  const [requests, units, assignees] = await Promise.all([
+  const [requests, units, assignees, dictionary] = await Promise.all([
     listMaintenanceRequests(workspaceId, { userId: viewerId, role: membership.role }),
     seesAllUnits ? listUnits(workspaceId) : listUserUnits(workspaceId, viewerId),
     seesAllUnits ? listAssignees(workspaceId) : Promise.resolve([]),
+    getDictionary(),
   ]);
+  const text = dictionary.maintenance;
+  const stageLabels = dictionary.labels.requestStages;
 
   const rows = requests.map((request) => toRow(workspaceId, request));
   const query = parseMaintenanceListQuery(search, defaultAssignee);
@@ -150,21 +160,25 @@ export default async function MaintenancePage({
   const basePath = workspacePath(workspaceId, 'maintenance');
   const link: Link = (changes) => withParams(basePath, search, changes);
   const reportHref = link({ [DIALOG_PARAM]: REPORT_DIALOG });
-  const title = query.assignee === ASSIGNED_TO_ME ? 'Assigned to me' : 'Maintenance';
+  const title = query.assignee === ASSIGNED_TO_ME ? text.assignedToMe : text.title;
   const filtered = isFiltered(query, defaultAssignee);
   const pageHref = (number: number) => link({ [PAGE_PARAM]: String(number) });
 
   const reportButton = (
     <ButtonLink href={reportHref} variant="primary" icon={Plus} scroll={false}>
-      Report a problem
+      {text.report}
     </ButtonLink>
   );
 
   return (
     <PageReveal>
-      <MobileHeader title="Requests" />
+      <MobileHeader title={text.mobileTitle} />
       <div className="hidden md:block">
-        <PageHeader title={title} description={attentionSummary(myRows)} actions={reportButton} />
+        <PageHeader
+          title={title}
+          description={attentionSummary(myRows, text.summary)}
+          actions={reportButton}
+        />
       </div>
       <ReportProblemDialog
         workspaceId={workspaceId}
@@ -184,10 +198,10 @@ export default async function MaintenancePage({
       <div className="flex flex-col gap-3">
         <div className="hidden md:block">
           <FilterChips
-            label="Status"
+            label={text.status}
             items={['ALL' as const, ...REQUEST_STAGES].map((stage) => ({
               href: link({ status: stage === 'ALL' ? null : stage, [PAGE_PARAM]: null }),
-              label: stage === 'ALL' ? 'All' : REQUEST_STAGE_LABELS[stage],
+              label: stage === 'ALL' ? text.all : stageLabels[stage],
               count: list.stageCounts[stage],
               active: query.stage === stage,
             }))}
@@ -195,14 +209,14 @@ export default async function MaintenancePage({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedControl
-            label="Location"
-            items={locationItems(query, link, unitsLabel(seesAllUnits, units.length))}
+            label={text.location}
+            items={locationItems(query, link, unitsLabel(seesAllUnits, units.length, text), text)}
           />
           <LinkSelect
-            label="Priority"
+            label={text.priority}
             value={query.priority}
             className="hidden w-42.5 md:block"
-            options={PRIORITY_OPTIONS.map((option) => ({
+            options={priorityOptions(dictionary).map((option) => ({
               ...option,
               href: link({
                 priority: option.value === 'ALL' ? null : option.value,
@@ -212,10 +226,10 @@ export default async function MaintenancePage({
           />
           {seesAllUnits && (
             <LinkSelect
-              label="Assigned staff"
+              label={text.assignedStaff}
               value={query.assignee}
               className="hidden w-50 md:block"
-              options={assigneeOptions(assignees, viewerId, defaultAssignee, link)}
+              options={assigneeOptions(assignees, viewerId, defaultAssignee, link, text)}
             />
           )}
           <form action={basePath} className="w-full md:ms-auto md:w-60">
@@ -223,24 +237,24 @@ export default async function MaintenancePage({
             <SearchInput
               name="q"
               defaultValue={query.search}
-              placeholder="Search requests"
-              aria-label="Search requests"
+              placeholder={text.searchPlaceholder}
+              aria-label={text.searchPlaceholder}
             />
           </form>
         </div>
         <div className="md:hidden">
           <FilterChips
-            label="Status"
+            label={text.status}
             items={[
               {
                 href: link({ status: null, [PAGE_PARAM]: null }),
-                label: 'Active',
+                label: text.active,
                 count: list.activeCount,
                 active: query.stage === 'ALL',
               },
               ...MOBILE_STAGES.map((stage) => ({
                 href: link({ status: stage, [PAGE_PARAM]: null }),
-                label: REQUEST_STAGE_LABELS[stage],
+                label: stageLabels[stage],
                 active: query.stage === stage,
               })),
             ]}
@@ -252,15 +266,11 @@ export default async function MaintenancePage({
         <Card className="md:py-6">
           <EmptyState
             icon={Wrench}
-            title={filtered ? emptyListTitle(query) : 'No open requests'}
-            body={
-              filtered
-                ? 'Try clearing the filters, or report a problem if something is broken.'
-                : `Everything in ${shortPlaceName(workspace.name)} is working. Report a problem when something breaks.`
-            }
+            title={filtered ? emptyListTitle(query, text.empty) : text.noOpenTitle}
+            body={filtered ? text.filteredBody : text.allWorking(shortPlaceName(workspace.name))}
             action={
               <div className="flex flex-wrap justify-center gap-2">
-                {filtered && <ButtonLink href={basePath}>Clear filters</ButtonLink>}
+                {filtered && <ButtonLink href={basePath}>{text.clearFilters}</ButtonLink>}
                 {reportButton}
               </div>
             }
@@ -279,19 +289,17 @@ export default async function MaintenancePage({
                       link({ [DIALOG_PARAM]: ASSIGN_DIALOG, [ASSIGN_REQUEST_PARAM]: requestId })
                   : undefined
               }
-              footer={<Pagination page={list.page} hrefFor={pageHref} noun="requests" />}
+              footer={<Pagination page={list.page} hrefFor={pageHref} noun={text.noun} />}
             />
           </div>
           <RequestsList rows={list.visible} groupEarlier={query.stage === 'ALL'} />
           <Pagination
             page={list.page}
             hrefFor={pageHref}
-            noun="requests"
+            noun={text.noun}
             className="border-t-0 px-0 md:hidden"
           />
-          {seesAllUnits && (
-            <p className="text-sm text-text-3">Residents see their own units and common areas.</p>
-          )}
+          {seesAllUnits && <p className="text-sm text-text-3">{text.residentsSee}</p>}
         </>
       )}
 
@@ -302,7 +310,7 @@ export default async function MaintenancePage({
         scroll={false}
         className="fixed inset-e-4 bottom-20 z-20 shadow-2 md:hidden"
       >
-        Report a problem
+        {text.report}
       </ButtonLink>
     </PageReveal>
   );

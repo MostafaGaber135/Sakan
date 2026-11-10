@@ -52,19 +52,23 @@ export function CommentForm({ workspaceId, requestId, viewer }: CommentFormProps
       <div className="flex min-w-0 flex-col gap-2">
         <form id={FORM_ID} ref={formRef} action={formAction}>
           <label htmlFor="request-comment" className="sr-only">
-            Add a comment
+            {dictionary.maintenance.commentForm.label}
           </label>
           <Textarea
             id="request-comment"
             ref={bodyRef}
             name="body"
-            placeholder="Add a comment for the resident and staff…"
+            placeholder={dictionary.maintenance.commentForm.placeholder}
             maxLength={2000}
             invalid={Boolean(error)}
             className="min-h-20"
           />
         </form>
-        {error && <FieldError><Message text={error} /></FieldError>}
+        {error && (
+          <FieldError>
+            <Message text={error} />
+          </FieldError>
+        )}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1">
             <EmojiPicker
@@ -76,7 +80,7 @@ export function CommentForm({ workspaceId, requestId, viewer }: CommentFormProps
             <PhotoUploadButton workspaceId={workspaceId} requestId={requestId} look="inline" />
           </div>
           <Button type="submit" form={FORM_ID} size="sm" loading={pending}>
-            Comment
+            {dictionary.maintenance.commentForm.submit}
           </Button>
         </div>
       </div>

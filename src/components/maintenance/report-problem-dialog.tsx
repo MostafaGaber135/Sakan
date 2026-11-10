@@ -4,7 +4,7 @@ import { Message } from '@/components/i18n/message';
 import { useActionState } from 'react';
 import type { MaintenancePriority } from '@/generated/prisma/client';
 import type { FormState } from '@/lib/form-state';
-import { MAINTENANCE_PRIORITY_LABELS } from '@/lib/labels';
+import { useDictionary } from '@/components/i18n/locale-provider';
 import { createRequestAction } from '@/server/actions/maintenance';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -29,27 +29,28 @@ type ReportProblemDialogProps = {
 };
 
 function LocationChoice({ units, defaultValue }: { units: UnitOption[]; defaultValue: string }) {
+  const text = useDictionary().maintenance;
   if (units.length <= MAX_SEGMENTED_UNITS) {
     return (
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Where is it?</legend>
+        <legend className="mb-2 text-sm font-medium">{text.reportDialog.where}</legend>
         <SegmentedChoices
           name="unitId"
-          label="Where is it?"
+          label={text.reportDialog.where}
           block
           defaultValue={defaultValue}
           options={[
             ...units.map((unit) => ({ value: unit.id, label: unit.label })),
-            { value: COMMON_AREA, label: 'Common area' },
+            { value: COMMON_AREA, label: text.commonArea },
           ]}
         />
       </fieldset>
     );
   }
   return (
-    <Field label="Where is it?">
+    <Field label={text.reportDialog.where}>
       <Select name="unitId" defaultValue={defaultValue}>
-        <option value={COMMON_AREA}>Common area</option>
+        <option value={COMMON_AREA}>{text.commonArea}</option>
         {units.map((unit) => (
           <option key={unit.id} value={unit.id}>
             {unit.label}
@@ -70,46 +71,52 @@ export function ReportProblemDialog({
     createRequestAction.bind(null, workspaceId),
     INITIAL_STATE,
   );
+  const dictionary = useDictionary();
+  const text = dictionary.maintenance.reportDialog;
 
   return (
-    <Modal open={open} onClose={close} title="Report a problem">
+    <Modal open={open} onClose={close} title={text.title}>
       <form action={formAction} className="flex flex-col gap-4">
         <LocationChoice units={units} defaultValue={defaultUnitId ?? COMMON_AREA} />
-        <Field label="What's wrong?" error={state.fieldErrors?.title?.[0]}>
-          <Input name="title" placeholder="Bedroom window won't close" required />
+        <Field label={text.whatsWrong} error={state.fieldErrors?.title?.[0]}>
+          <Input name="title" placeholder={text.titlePlaceholder} required />
         </Field>
-        <Field label="Details" error={state.fieldErrors?.description?.[0]}>
+        <Field label={text.details} error={state.fieldErrors?.description?.[0]}>
           <Textarea
             name="description"
-            placeholder="What happened, and since when?"
+            placeholder={text.detailsPlaceholder}
             className="min-h-[88px]"
             required
           />
         </Field>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium">How urgent?</legend>
+          <legend className="mb-2 text-sm font-medium">{text.howUrgent}</legend>
           <SegmentedChoices
             name="priority"
-            label="How urgent?"
+            label={text.howUrgent}
             block
             defaultValue="NORMAL"
             options={PRIORITIES.map((priority) => ({
               value: priority,
-              label: MAINTENANCE_PRIORITY_LABELS[priority],
+              label: dictionary.labels.priorities[priority],
             }))}
           />
-          <p className="text-xs text-text-3">Urgent: water, gas, electricity or someone stuck.</p>
+          <p className="text-xs text-text-3">{text.urgentHint}</p>
         </fieldset>
-        <Field label="Photo" optional error={state.fieldErrors?.photo?.[0]}>
+        <Field label={text.photo} optional error={state.fieldErrors?.photo?.[0]}>
           <FileUpload name="photo" id="report-photo" compact />
         </Field>
-        {state.error && <p className="text-sm text-danger-text"><Message text={state.error} /></p>}
+        {state.error && (
+          <p className="text-sm text-danger-text">
+            <Message text={state.error} />
+          </p>
+        )}
         <div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-border bg-surface-2 px-6 py-3.5 sm:rounded-b-lg">
           <Button variant="ghost" onClick={close} className="hidden sm:inline-flex">
-            Cancel
+            {dictionary.common.cancel}
           </Button>
           <Button type="submit" variant="primary" loading={pending} className="w-full sm:w-auto">
-            Send request
+            {text.submit}
           </Button>
         </div>
       </form>

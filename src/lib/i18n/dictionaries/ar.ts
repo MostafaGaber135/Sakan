@@ -10,6 +10,7 @@ import { units } from './ar/units';
 import { finance } from './ar/finance';
 import { expenses } from './ar/expenses';
 import { statement } from './ar/statement';
+import { maintenance } from './ar/maintenance';
 
 export const ar: Dictionary = {
   ...core,
@@ -23,4 +24,5 @@ export const ar: Dictionary = {
   finance,
   expenses,
   statement,
+  maintenance,
 };

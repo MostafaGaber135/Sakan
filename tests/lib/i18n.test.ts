@@ -32,10 +32,14 @@ describe('locales', () => {
 describe('dictionaries', () => {
   it('Arabic has every key English has, and nothing left empty', () => {
     expect(keyPaths(ar)).toEqual(keyPaths(en));
-    const empty = keyPaths(ar).filter((path) => {
-      const value = path.split('.').reduce<unknown>((node, key) => (node as Tree)[key], ar);
-      return typeof value === 'string' && value.trim() === '';
-    });
+    const valueAt = (tree: Tree, path: string) =>
+      path.split('.').reduce<unknown>((node, key) => (node as Tree)[key], tree);
+    const isBlank = (value: unknown) => typeof value === 'string' && value.trim() === '';
+    // Some English entries are blank on purpose (an "all" filter adds no words); only flag
+    // Arabic left blank where English has text.
+    const empty = keyPaths(ar).filter(
+      (path) => isBlank(valueAt(ar, path)) && !isBlank(valueAt(en, path)),
+    );
     expect(empty).toEqual([]);
   });
 

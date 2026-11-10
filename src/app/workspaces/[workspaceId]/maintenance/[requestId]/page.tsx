@@ -11,7 +11,8 @@ import {
 } from '@/server/services/maintenance';
 import { can } from '@/lib/permissions';
 import { formatCairoDateTime, formatCairoDayMonth } from '@/lib/format';
-import { MAINTENANCE_PRIORITY_LABELS } from '@/lib/labels';
+import type { Dictionary } from '@/lib/i18n';
+import { getDictionary, getLocale } from '@/server/i18n';
 import {
   allowedNextStatuses,
   isFinalStatus,
@@ -26,10 +27,8 @@ import {
   type RequestHistory,
 } from '@/lib/maintenance-detail';
 import { requestStage } from '@/lib/maintenance-list';
-import { ROLE_LABELS } from '@/lib/navigation';
 import { attachmentPath, maintenanceRequestPath, workspacePath } from '@/lib/paths';
 import { firstParam } from '@/lib/search-params';
-import { pluralize } from '@/lib/text';
 import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
@@ -48,12 +47,12 @@ import { DIALOG_PARAM, REPORT_DIALOG } from '@/lib/dialogs';
 
 type Request = NonNullable<Awaited<ReturnType<typeof getMaintenanceRequest>>>;
 
-function locationOf(request: Request) {
+function locationOf(request: Request, text: Dictionary['maintenance']) {
   if (!request.unit) {
-    return { short: 'Common area', full: 'Common area' };
+    return { short: text.commonArea, full: text.commonArea };
   }
   const { number, floor, building } = request.unit;
-  return { short: number, full: `${number} · ${building.name}, floor ${floor}` };
+  return { short: number, full: text.detail.unitLocation(number, building.name, floor) };
 }
 
 function historyOf(request: Request): RequestHistory {
@@ -105,10 +104,12 @@ export default async function RequestPage({
 }: PageProps<'/workspaces/[workspaceId]/maintenance/[requestId]'>) {
   const { workspaceId, requestId } = await params;
   const search = await searchParams;
-  const [{ membership }, { user: viewer }] = await Promise.all([
+  const [{ membership }, { user: viewer, dictionary }, locale] = await Promise.all([
     requireMember(workspaceId),
     loadUserShell(),
+    getLocale(),
   ]);
+  const text = dictionary.maintenance;
 
   const request = await getMaintenanceRequest(
     workspaceId,
@@ -130,7 +131,7 @@ export default async function RequestPage({
   ]);
 
   const history = historyOf(request);
-  const location = locationOf(request);
+  const location = locationOf(request, text);
   const actions = statusActionsFor(
     request,
     allowedNextStatuses(request.status, {
@@ -138,9 +139,10 @@ export default async function RequestPage({
       isAssignee: request.assignedToId === membership.userId,
       isRequester: request.createdById === membership.userId,
     }),
+    text,
   );
-  const nextNote = nextStepNote(request);
-  const lockedTitle = readOnlyTitle(history);
+  const nextNote = nextStepNote(request, text);
+  const lockedTitle = readOnlyTitle(history, text, locale);
   const listPath = workspacePath(workspaceId, 'maintenance');
   const requestPath = maintenanceRequestPath(workspaceId, request.id);
   const photoFailed = firstParam(search, NOTICE_PARAM) === PHOTO_FAILED_NOTICE;
@@ -148,17 +150,20 @@ export default async function RequestPage({
 
   return (
     <PageReveal>
-      <MobileHeader title="Request" backHref={listPath} />
+      <MobileHeader title={text.detail.mobileTitle} backHref={listPath} />
       <PageHeader
-        crumbs={[{ label: 'Maintenance', href: listPath }, { label: request.title }]}
+        crumbs={[{ label: text.title, href: listPath }, { label: request.title }]}
         title={request.title}
         description={
           <span className="mt-1 flex flex-wrap items-center gap-2">
             <StagePill stage={requestStage(request)} />
             <PriorityPill priority={request.priority} />
             <span className="text-sm text-text-3">
-              {location.short} · reported by {request.createdBy.name} ·{' '}
-              {formatCairoDateTime(request.createdAt)}
+              {text.detail.reportedBy(
+                location.short,
+                request.createdBy.name,
+                formatCairoDateTime(request.createdAt, locale),
+              )}
             </span>
           </span>
         }
@@ -170,8 +175,8 @@ export default async function RequestPage({
       {photoFailed && (
         <Alert
           tone="warning"
-          title="Request sent, but the photo could not be saved"
-          body="Add it again from Photos below."
+          title={text.detail.photoFailedTitle}
+          body={text.detail.photoFailedBody}
           action={
             <ButtonLink
               href={requestPath}
@@ -179,7 +184,7 @@ export default async function RequestPage({
               size="xs"
               iconOnly
               icon={X}
-              aria-label="Dismiss"
+              aria-label={dictionary.common.dismiss}
               replace
             />
           }
@@ -187,17 +192,12 @@ export default async function RequestPage({
       )}
 
       {lockedTitle && (
-        <Alert
-          tone="neutral"
-          icon={Lock}
-          title={lockedTitle}
-          body="This request is read-only. Report a new problem if it happens again."
-        />
+        <Alert tone="neutral" icon={Lock} title={lockedTitle} body={text.detail.readOnly} />
       )}
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
-          <Card aria-label="Description">
+          <Card aria-label={text.detail.description}>
             <CardBody>
               <p className="text-lg whitespace-pre-wrap">{request.description}</p>
             </CardBody>
@@ -207,11 +207,11 @@ export default async function RequestPage({
             <CardHeader
               title={
                 <span id="photos-heading">
-                  Photos{' '}
+                  {text.detail.photos}{' '}
                   <span className="font-normal text-text-3">· {request.attachments.length}</span>
                 </span>
               }
-              aside="JPG, PNG or WebP · up to 4 MB each"
+              aside={text.detail.photoRules}
             />
             <CardBody className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {request.attachments.map((photo) => (
@@ -225,12 +225,13 @@ export default async function RequestPage({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={attachmentPath(workspaceId, photo.id)}
-                      alt={`Photo by ${photo.uploadedBy.name}`}
+                      alt={text.detail.photoBy(photo.uploadedBy.name)}
                       className="aspect-4/3 w-full object-cover"
                     />
                   </a>
                   <figcaption className="text-xs text-text-3">
-                    {firstName(photo.uploadedBy.name)} · {formatCairoDayMonth(photo.createdAt)}
+                    {firstName(photo.uploadedBy.name)} ·{' '}
+                    {formatCairoDayMonth(photo.createdAt, locale)}
                   </figcaption>
                 </figure>
               ))}
@@ -238,14 +239,15 @@ export default async function RequestPage({
                 <PhotoUploadButton workspaceId={workspaceId} requestId={request.id} look="tile" />
               )}
               {isFinal && request.attachments.length === 0 && (
-                <p className="col-span-full text-sm text-text-3">No photos.</p>
+                <p className="col-span-full text-sm text-text-3">{text.detail.noPhotos}</p>
               )}
             </CardBody>
           </Card>
 
           <section aria-labelledby="comments-heading" className="flex flex-col gap-4">
             <h2 id="comments-heading" className="text-h3">
-              Comments <span className="font-normal text-text-3">· {request.comments.length}</span>
+              {text.detail.comments}{' '}
+              <span className="font-normal text-text-3">· {request.comments.length}</span>
             </h2>
             <RequestComments
               comments={commentViews(request, membership.userId)}
@@ -262,7 +264,7 @@ export default async function RequestPage({
                 block
                 className="md:hidden"
               >
-                Report a new problem
+                {text.reportNew}
               </ButtonLink>
             )}
           </section>
@@ -270,15 +272,15 @@ export default async function RequestPage({
 
         <aside className="flex w-full flex-[1_1_320px] flex-col gap-4 lg:max-w-95">
           <Card aria-labelledby="status-heading">
-            <CardHeader title={<span id="status-heading">Status</span>} />
+            <CardHeader title={<span id="status-heading">{text.detail.status}</span>} />
             <CardBody>
-              <Timeline steps={requestTimeline(history)} />
+              <Timeline steps={requestTimeline(history, text, locale)} />
             </CardBody>
             {nextNote && <CardFooter className="text-xs text-text-3">{nextNote}</CardFooter>}
           </Card>
 
           <Card aria-labelledby="assignee-heading">
-            <CardHeader title={<span id="assignee-heading">Assigned to</span>} />
+            <CardHeader title={<span id="assignee-heading">{text.detail.assignedTo}</span>} />
             <CardBody className="flex flex-col gap-3">
               {request.assignedTo ? (
                 <div className="flex items-center gap-3">
@@ -290,13 +292,13 @@ export default async function RequestPage({
                   <div className="min-w-0">
                     <p className="font-medium">{request.assignedTo.name}</p>
                     <p className="text-xs text-text-3">
-                      {assigneeRole ? `${ROLE_LABELS[assigneeRole]} · ` : ''}
-                      {pluralize(assigneeOpenCount, 'open request')}
+                      {assigneeRole ? `${dictionary.roles[assigneeRole]} · ` : ''}
+                      {text.detail.openRequests(assigneeOpenCount)}
                     </p>
                   </div>
                 </div>
               ) : (
-                <p className="text-sm text-text-3">Nobody yet.</p>
+                <p className="text-sm text-text-3">{text.detail.nobody}</p>
               )}
               {canAssign && assignees.length > 0 && (
                 <AssignForm
@@ -309,15 +311,15 @@ export default async function RequestPage({
             </CardBody>
           </Card>
 
-          <Card aria-label="Details">
+          <Card aria-label={text.detail.details}>
             <CardBody>
               <dl className="grid grid-cols-[110px_1fr] gap-x-4 gap-y-2.5 text-sm">
-                <dt className="text-text-3">Location</dt>
+                <dt className="text-text-3">{text.detail.location}</dt>
                 <dd>{location.full}</dd>
-                <dt className="text-text-3">Priority</dt>
-                <dd>{MAINTENANCE_PRIORITY_LABELS[request.priority]}</dd>
-                <dt className="text-text-3">Reported</dt>
-                <dd>{formatCairoDateTime(request.createdAt)}</dd>
+                <dt className="text-text-3">{text.detail.priority}</dt>
+                <dd>{dictionary.labels.priorities[request.priority]}</dd>
+                <dt className="text-text-3">{text.detail.reported}</dt>
+                <dd>{formatCairoDateTime(request.createdAt, locale)}</dd>
               </dl>
             </CardBody>
           </Card>

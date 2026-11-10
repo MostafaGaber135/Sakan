@@ -1,18 +1,26 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableWrap, Td, Th } from '@/components/ui/table';
-
-const COLUMNS = ['Request', 'Location', 'Priority', 'Status', 'Assigned to', 'Updated'];
+import { getDictionary } from '@/server/i18n';
 const ROW_WIDTHS = [
   ['w-60', 'w-28', 'w-24', 'w-24'],
   ['w-48', 'w-20', 'w-20', 'w-24'],
   ['w-64', 'w-24', 'w-24', 'w-24'],
 ];
 
-export default function MaintenanceLoading() {
+export default async function MaintenanceLoading() {
+  const text = (await getDictionary()).maintenance.table;
+  const columns = [
+    text.request,
+    text.location,
+    text.priority,
+    text.status,
+    text.assignedTo,
+    text.updated,
+  ];
   return (
     <div
       aria-busy="true"
-      aria-label="Loading requests"
+      aria-label={text.loading}
       className="flex animate-fade-in-late flex-col gap-6"
     >
       <div className="flex flex-col gap-2">
@@ -23,7 +31,7 @@ export default function MaintenanceLoading() {
         <Table>
           <thead>
             <tr>
-              {COLUMNS.map((column) => (
+              {columns.map((column) => (
                 <Th key={column}>{column}</Th>
               ))}
             </tr>
