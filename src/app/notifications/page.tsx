@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft, Bell } from 'lucide-react';
 import { loadUserShell } from '@/server/shell';
 import { requireUser } from '@/server/auth/session';
+import { getLocale } from '@/server/i18n';
 import { listNotifications } from '@/server/services/notification';
 import { getAvatarUrl } from '@/server/services/profile';
 import {
@@ -11,6 +12,7 @@ import {
 import { formatCairoDayMonthTime } from '@/lib/format';
 import { HOME_PATH } from '@/lib/paths';
 import { cx } from '@/lib/class-names';
+import type { Dictionary, Locale } from '@/lib/i18n';
 import { buttonClasses } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
@@ -21,7 +23,9 @@ import { Topbar } from '@/components/shell/topbar';
 
 type NotificationRow = Awaited<ReturnType<typeof listNotifications>>[number];
 
-function NotificationItem({ notification }: { notification: NotificationRow }) {
+type ItemProps = { notification: NotificationRow; dictionary: Dictionary; locale: Locale };
+
+function NotificationItem({ notification, dictionary, locale }: ItemProps) {
   const unread = !notification.readAt;
   const actor = notification.actor;
 
@@ -45,12 +49,13 @@ function NotificationItem({ notification }: { notification: NotificationRow }) {
               {notification.title}
             </span>
             <span className="text-xs text-text-3">
-              {notification.workspace.name} · {formatCairoDayMonthTime(notification.createdAt)}
+              {notification.workspace.name} ·{' '}
+              {formatCairoDayMonthTime(notification.createdAt, locale)}
             </span>
           </span>
           {unread && (
             <span className="mt-2 size-2 shrink-0 rounded-full bg-accent">
-              <span className="sr-only">Unread</span>
+              <span className="sr-only">{dictionary.common.unread}</span>
             </span>
           )}
         </button>
@@ -61,13 +66,19 @@ function NotificationItem({ notification }: { notification: NotificationRow }) {
 
 export default async function NotificationsPage() {
   const user = await requireUser();
-  const [shell, notifications] = await Promise.all([loadUserShell(), listNotifications(user.id)]);
+  const [shell, notifications, locale] = await Promise.all([
+    loadUserShell(),
+    listNotifications(user.id),
+    getLocale(),
+  ]);
+  const { dictionary } = shell;
+  const text = dictionary.notifications;
   const unread = shell.user.unreadNotifications;
 
   const markAll = unread > 0 && (
     <form action={markAllNotificationsReadAction}>
       <button type="submit" className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
-        Mark all as read
+        {text.markAllRead}
       </button>
     </form>
   );
@@ -82,30 +93,31 @@ export default async function NotificationsPage() {
             className="flex items-center gap-1.5 text-sm text-text-2 no-underline hover:text-text"
           >
             <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="icon-flip" />
-            Back to workspaces
+            {dictionary.common.backToWorkspaces}
           </Link>
         }
       />
       <main className="mx-auto flex w-full max-w-180 flex-col gap-6 px-4 pt-4 pb-16 md:px-10 md:pt-10">
-        <MobileHeader title="Notifications" backHref={HOME_PATH} action={markAll || undefined} />
+        <MobileHeader title={text.title} backHref={HOME_PATH} action={markAll || undefined} />
         <div className="hidden md:block">
           <PageHeader
-            title="Notifications"
-            description={unread > 0 ? `${unread} unread` : 'You are all caught up.'}
+            title={text.title}
+            description={unread > 0 ? text.unreadCount(unread) : text.caughtUp}
             actions={markAll || undefined}
           />
         </div>
         <Card>
           {notifications.length === 0 ? (
-            <EmptyState
-              icon={Bell}
-              title="No notifications yet"
-              body="You'll hear here when someone reports, assigns, updates or comments on a maintenance request you're part of."
-            />
+            <EmptyState icon={Bell} title={text.emptyTitle} body={text.emptyBody} />
           ) : (
-            <ul aria-label="Notifications">
+            <ul aria-label={text.title}>
               {notifications.map((notification) => (
-                <NotificationItem key={notification.id} notification={notification} />
+                <NotificationItem
+                  key={notification.id}
+                  notification={notification}
+                  dictionary={dictionary}
+                  locale={locale}
+                />
               ))}
             </ul>
           )}

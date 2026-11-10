@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { Bell } from 'lucide-react';
 import { NOTIFICATIONS_PATH } from '@/lib/paths';
+import { getDictionary } from '@/server/i18n';
 
 const MAX_SHOWN_COUNT = 9;
 
-export function NotificationBell({ unread }: { unread: number }) {
-  const label = unread > 0 ? `Notifications, ${unread} unread` : 'Notifications';
+export async function NotificationBell({ unread }: { unread: number }) {
+  const dictionary = await getDictionary();
+  const label = dictionary.notifications.bell(unread);
 
   return (
     <Link

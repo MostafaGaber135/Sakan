@@ -4,6 +4,7 @@ import type { MemberRole } from '@/generated/prisma/client';
 import { requireMember } from '@/server/auth/permissions';
 import { requireUser } from '@/server/auth/session';
 import { getThemePreference } from '@/server/theme';
+import { getDictionary } from '@/server/i18n';
 import { getAvatarUrl, getProfile } from '@/server/services/profile';
 import { listWorkspacesForUser } from '@/server/services/workspace';
 import { listUserUnitsByWorkspace } from '@/server/services/resident';
@@ -12,27 +13,37 @@ import { countUnits } from '@/server/services/unit';
 import { countActiveRequests } from '@/server/services/maintenance';
 import { countOpenPolls } from '@/server/services/poll';
 import { countUnreadNotifications } from '@/server/services/notification';
-import { ROLE_LABELS, type NavCounts } from '@/lib/navigation';
-import { pluralize, shortPlaceName } from '@/lib/text';
+import type { NavCounts } from '@/lib/navigation';
+import type { Dictionary } from '@/lib/i18n';
+import { shortPlaceName } from '@/lib/text';
 
 type UnitRef = { id: string; number: string };
 
-function workspaceDetail(role: MemberRole, unitCount: number, myUnits: UnitRef[]) {
+function workspaceDetail(
+  dictionary: Dictionary,
+  role: MemberRole,
+  unitCount: number,
+  myUnits: UnitRef[],
+) {
+  const roleLabel = dictionary.roles[role];
   if (role === 'RESIDENT' && myUnits.length > 0) {
-    return `${ROLE_LABELS[role]} · Unit ${myUnits.map((unit) => unit.number).join(', ')}`;
+    const numbers = myUnits.map((unit) => unit.number).join(', ');
+    return `${roleLabel} · ${dictionary.shell.unitNumbers(numbers)}`;
   }
-  return `${ROLE_LABELS[role]} · ${pluralize(unitCount, 'unit')}`;
+  return `${roleLabel} · ${dictionary.shell.unitCount(unitCount)}`;
 }
 
 export const loadUserShell = cache(async () => {
   const user = await requireUser();
-  const [profile, theme, workspaces, unitsByWorkspace, unreadNotifications] = await Promise.all([
-    getProfile(user.id),
-    getThemePreference(),
-    listWorkspacesForUser(user.id),
-    listUserUnitsByWorkspace(user.id),
-    countUnreadNotifications(user.id),
-  ]);
+  const [profile, theme, workspaces, unitsByWorkspace, unreadNotifications, dictionary] =
+    await Promise.all([
+      getProfile(user.id),
+      getThemePreference(),
+      listWorkspacesForUser(user.id),
+      listUserUnitsByWorkspace(user.id),
+      countUnreadNotifications(user.id),
+      getDictionary(),
+    ]);
 
   return {
     user: {
@@ -47,12 +58,14 @@ export const loadUserShell = cache(async () => {
       id: workspace.id,
       name: workspace.name,
       detail: workspaceDetail(
+        dictionary,
         workspace.members[0]?.role ?? 'RESIDENT',
         workspace._count.units,
         unitsByWorkspace.get(workspace.id) ?? [],
       ),
     })),
     unitsByWorkspace,
+    dictionary,
   };
 });
 
@@ -89,6 +102,7 @@ export async function loadWorkspaceShell(workspaceId: string) {
     membership.role,
   );
   const myUnits = userShell.unitsByWorkspace.get(workspaceId) ?? [];
+  const { dictionary } = userShell;
 
   return {
     user: userShell.user,
@@ -97,10 +111,10 @@ export async function loadWorkspaceShell(workspaceId: string) {
     current: {
       id: workspace.id,
       name: workspace.name,
-      roleLabel: ROLE_LABELS[membership.role],
-      detail: workspaceDetail(membership.role, unitCount, myUnits),
+      roleLabel: dictionary.roles[membership.role],
+      detail: workspaceDetail(dictionary, membership.role, unitCount, myUnits),
     },
-    nav: { workspaceId, role: membership.role, myUnit: myUnits[0], counts },
-    summary: `${shortPlaceName(workspace.name)} · ${pluralize(unitCount, 'unit')}`,
+    nav: { workspaceId, role: membership.role, myUnit: myUnits[0], counts, dictionary },
+    summary: `${shortPlaceName(workspace.name)} · ${dictionary.shell.unitCount(unitCount)}`,
   };
 }

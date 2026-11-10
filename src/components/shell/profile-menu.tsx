@@ -1,11 +1,14 @@
 'use client';
 
 import { useTransition } from 'react';
-import { Check, LogOut, Monitor, Moon, Sun, User, type LucideIcon } from 'lucide-react';
+import { Check, Languages, LogOut, Monitor, Moon, Sun, User, type LucideIcon } from 'lucide-react';
 import { PROFILE_PATH } from '@/lib/paths';
-import { THEME_LABELS, THEME_PREFERENCES, type ThemePreference } from '@/lib/theme';
+import { THEME_PREFERENCES, type ThemePreference } from '@/lib/theme';
+import { LOCALE_NAMES, LOCALES } from '@/lib/i18n';
 import { signOutAction } from '@/server/actions/auth';
 import { setThemeAction } from '@/server/actions/theme';
+import { setLocaleAction } from '@/server/actions/locale';
+import { useDictionary, useLocale } from '@/components/i18n/locale-provider';
 import { Avatar } from '@/components/ui/avatar';
 import { Menu, MenuButton, MenuLabel, MenuLink, MenuSeparator } from '@/components/ui/menu';
 import type { ShellUser } from './types';
@@ -16,6 +19,12 @@ const THEME_ICONS: Record<ThemePreference, LucideIcon> = {
   system: Monitor,
 };
 
+function SelectedMark({ selected }: { selected: boolean }) {
+  return selected ? (
+    <Check size={16} strokeWidth={1.75} aria-hidden className="text-accent" />
+  ) : null;
+}
+
 export function ProfileMenu({
   user,
   profileHref = PROFILE_PATH,
@@ -24,13 +33,20 @@ export function ProfileMenu({
   profileHref?: string;
 }) {
   const [, startTransition] = useTransition();
+  const dictionary = useDictionary();
+  const currentLocale = useLocale();
 
   return (
     <Menu
       align="end"
       className="w-70"
       trigger={(triggerProps) => (
-        <button type="button" aria-label="Account menu" {...triggerProps} className="rounded-full">
+        <button
+          type="button"
+          aria-label={dictionary.accountMenu.open}
+          {...triggerProps}
+          className="rounded-full"
+        >
           <Avatar name={user.name} src={user.avatarUrl} />
         </button>
       )}
@@ -44,10 +60,10 @@ export function ProfileMenu({
       </div>
       <MenuSeparator />
       <MenuLink href={profileHref} icon={User}>
-        Profile and security
+        {dictionary.accountMenu.profile}
       </MenuLink>
       <MenuSeparator />
-      <MenuLabel>Theme</MenuLabel>
+      <MenuLabel>{dictionary.accountMenu.theme}</MenuLabel>
       {THEME_PREFERENCES.map((theme) => (
         <MenuButton
           key={theme}
@@ -56,16 +72,29 @@ export function ProfileMenu({
           role="menuitemradio"
           onClick={() => startTransition(() => setThemeAction(theme))}
         >
-          <span className="flex-1">{THEME_LABELS[theme]}</span>
-          {user.theme === theme && (
-            <Check size={16} strokeWidth={1.75} aria-hidden className="text-accent" />
-          )}
+          <span className="flex-1">{dictionary.theme[theme]}</span>
+          <SelectedMark selected={user.theme === theme} />
+        </MenuButton>
+      ))}
+      <MenuSeparator />
+      <MenuLabel>{dictionary.accountMenu.language}</MenuLabel>
+      {LOCALES.map((locale) => (
+        <MenuButton
+          key={locale}
+          icon={Languages}
+          aria-checked={currentLocale === locale}
+          role="menuitemradio"
+          lang={locale}
+          onClick={() => startTransition(() => setLocaleAction(locale))}
+        >
+          <span className="flex-1">{LOCALE_NAMES[locale]}</span>
+          <SelectedMark selected={currentLocale === locale} />
         </MenuButton>
       ))}
       <MenuSeparator />
       <form action={signOutAction}>
         <MenuButton type="submit" icon={LogOut} flip>
-          Sign out
+          {dictionary.accountMenu.signOut}
         </MenuButton>
       </form>
     </Menu>

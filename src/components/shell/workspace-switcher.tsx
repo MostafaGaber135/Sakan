@@ -3,6 +3,7 @@
 import { Check, ChevronsUpDown, LayoutGrid, Plus } from 'lucide-react';
 import { HOME_PATH, workspacePath } from '@/lib/paths';
 import { Menu, MenuLabel, MenuLink, MenuSeparator } from '@/components/ui/menu';
+import { useDictionary } from '@/components/i18n/locale-provider';
 import { WorkspaceMark } from './brand';
 import type { WorkspaceOption } from './types';
 
@@ -12,6 +13,7 @@ type WorkspaceSwitcherProps = {
 };
 
 export function WorkspaceSwitcher({ current, workspaces }: WorkspaceSwitcherProps) {
+  const dictionary = useDictionary();
   return (
     <Menu
       className="w-72"
@@ -30,7 +32,7 @@ export function WorkspaceSwitcher({ current, workspaces }: WorkspaceSwitcherProp
         </button>
       )}
     >
-      <MenuLabel>Switch workspace</MenuLabel>
+      <MenuLabel>{dictionary.accountMenu.switchWorkspace}</MenuLabel>
       {workspaces.map((workspace) => (
         <MenuLink key={workspace.id} href={workspacePath(workspace.id)} className="py-1.5">
           <WorkspaceMark name={workspace.name} />
@@ -39,16 +41,21 @@ export function WorkspaceSwitcher({ current, workspaces }: WorkspaceSwitcherProp
             <span className="text-xs text-text-3">{workspace.detail}</span>
           </span>
           {workspace.id === current.id && (
-            <Check size={16} strokeWidth={1.75} aria-label="Current" className="text-text-2" />
+            <Check
+              size={16}
+              strokeWidth={1.75}
+              aria-label={dictionary.nav.current}
+              className="text-text-2"
+            />
           )}
         </MenuLink>
       ))}
       <MenuSeparator />
       <MenuLink href={HOME_PATH} icon={LayoutGrid}>
-        All workspaces
+        {dictionary.nav.allWorkspaces}
       </MenuLink>
       <MenuLink href={`${HOME_PATH}?create=workspace`} icon={Plus}>
-        Create workspace
+        {dictionary.nav.createWorkspace}
       </MenuLink>
     </Menu>
   );

@@ -237,6 +237,26 @@ test.describe('platform', () => {
     }
   });
 
+  test('Arabic is the default, right to left, and the account menu switches language', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const page = await context.newPage();
+    await page.goto('/sign-in');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+    await page.getByLabel(/Email|البريد/).fill('mostafa.gaber@gmail.com');
+    await page.getByLabel(/^(Password|كلمة المرور)$/).fill(DEMO_PASSWORD);
+    await page.locator('button[type="submit"]').click();
+    await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
+
+    await page.getByRole('button', { name: 'قائمة الحساب' }).click();
+    await page.getByRole('menuitemradio', { name: 'English' }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
+    await context.close();
+  });
+
   test('unknown pages show the Sakan 404 screen', async ({ page }) => {
     const response = await page.goto('/this-page-does-not-exist');
     expect(response?.status()).toBe(404);

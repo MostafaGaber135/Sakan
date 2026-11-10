@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { getDictionary } from '@/server/i18n';
 
 type MobileHeaderProps = {
   title: ReactNode;
@@ -8,13 +9,14 @@ type MobileHeaderProps = {
   action?: ReactNode;
 };
 
-export function MobileHeader({ title, backHref, action }: MobileHeaderProps) {
+export async function MobileHeader({ title, backHref, action }: MobileHeaderProps) {
+  const dictionary = await getDictionary();
   return (
     <header className="sticky top-0 z-20 -mx-4 -mt-4 mb-0 flex min-h-14 items-center gap-1 border-b border-border bg-surface ps-2 pe-3 md:hidden">
       {backHref ? (
         <Link
           href={backHref}
-          aria-label="Back"
+          aria-label={dictionary.common.back}
           className="grid size-11 place-items-center rounded-sm text-text-2"
         >
           <ArrowLeft size={20} strokeWidth={1.75} aria-hidden className="icon-flip" />

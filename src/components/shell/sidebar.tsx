@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { cx } from '@/lib/class-names';
 import { activeNavKey, type NavGroup } from '@/lib/navigation';
 import { ActiveIndicator } from '@/components/motion/active-indicator';
+import { useDictionary } from '@/components/i18n/locale-provider';
 import { DIRECTIONAL_NAV_KEYS, NAV_ICONS } from './nav-icons';
 
 type SidebarProps = {
@@ -15,6 +16,7 @@ type SidebarProps = {
 
 export function Sidebar({ groups, roleLabel, workspaceSummary }: SidebarProps) {
   const pathname = usePathname();
+  const dictionary = useDictionary();
   const active = activeNavKey(
     pathname,
     groups.flatMap((group) => group.items),
@@ -22,7 +24,7 @@ export function Sidebar({ groups, roleLabel, workspaceSummary }: SidebarProps) {
 
   return (
     <nav
-      aria-label="Workspace"
+      aria-label={dictionary.nav.workspace}
       className="sticky top-14 hidden h-[calc(100dvh-56px)] w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-e border-border bg-bg p-3 md:flex"
     >
       {groups.map((group, index) => (
@@ -68,7 +70,7 @@ export function Sidebar({ groups, roleLabel, workspaceSummary }: SidebarProps) {
         </div>
       ))}
       <div className="mt-auto flex flex-col gap-0.5 px-2.5 pt-3 pb-1 text-xs text-text-3">
-        <span>Signed in as {roleLabel}</span>
+        <span>{dictionary.nav.signedInAs(roleLabel)}</span>
         <span>{workspaceSummary}</span>
       </div>
     </nav>

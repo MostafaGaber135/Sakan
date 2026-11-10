@@ -40,8 +40,16 @@ export function Money({
   const resolved = resolveTone(piasters, tone);
   const shown = tone === 'auto' ? Math.abs(piasters) : piasters;
 
+  // Amounts always read left to right, so a minus sign stays in front in Arabic pages too.
   return (
-    <span className={cx('whitespace-nowrap tabular-nums', TONE_CLASSES[resolved], className)}>
+    <span
+      dir="ltr"
+      className={cx(
+        'inline-block whitespace-nowrap tabular-nums',
+        TONE_CLASSES[resolved],
+        className,
+      )}
+    >
       {currency && (
         <span
           className={cx(

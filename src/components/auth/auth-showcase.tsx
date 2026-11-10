@@ -99,8 +99,8 @@ function BuildingIllustration() {
 export function AuthShowcase() {
   return (
     <aside className="relative hidden overflow-hidden bg-accent text-on-accent lg:flex lg:flex-col lg:justify-between lg:gap-10 lg:p-12">
-      <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-on-accent opacity-[0.06]" />
-      <div className="pointer-events-none absolute -bottom-32 -left-20 size-80 rounded-full bg-on-accent opacity-[0.05]" />
+      <div className="pointer-events-none absolute -end-24 -top-24 size-72 rounded-full bg-on-accent opacity-[0.06]" />
+      <div className="pointer-events-none absolute -start-20 -bottom-32 size-80 rounded-full bg-on-accent opacity-[0.05]" />
       <div className="relative flex flex-col gap-3">
         <p className="text-sm font-medium opacity-80">Sakan · Building management</p>
         <h2 className="max-w-md text-[28px] leading-9 font-semibold tracking-[-0.01em]">

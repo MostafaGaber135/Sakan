@@ -1,4 +1,5 @@
 import type { Browser, BrowserContext, Page } from '@playwright/test';
+import { ENGLISH } from './playwright.config';
 
 export const DEMO_PASSWORD = 'password123';
 
@@ -36,7 +37,7 @@ export async function signedInPage(
   const saved = fresh ? undefined : savedSessions.get(persona);
   const context = await browser.newContext({
     viewport: { width, height: 900 },
-    storageState: saved,
+    storageState: saved ?? ENGLISH,
   });
   const page = await context.newPage();
   if (saved) {
@@ -52,7 +53,10 @@ export async function signedInPage(
 
 export async function findWorkspaceId(page: Page, name: string) {
   await page.goto('/');
-  const href = await page.getByRole('link', { name: new RegExp(name) }).first().getAttribute('href');
+  const href = await page
+    .getByRole('link', { name: new RegExp(name) })
+    .first()
+    .getAttribute('href');
   return href?.split('/')[2] ?? '';
 }
 
