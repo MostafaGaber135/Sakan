@@ -8,6 +8,9 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/input';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { EmojiPicker } from '@/components/ui/emoji-picker';
+import { useDictionary } from '@/components/i18n/locale-provider';
+import { COMPOSER_EMOJIS, insertAtCursor } from '@/lib/reactions';
 import { PhotoUploadButton } from './photo-upload-button';
 
 const FORM_ID = 'request-comment-form';
@@ -21,6 +24,8 @@ type CommentFormProps = {
 
 export function CommentForm({ workspaceId, requestId, viewer }: CommentFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const dictionary = useDictionary();
   const [state, formAction, pending] = useActionState(
     commentAction.bind(null, workspaceId, requestId),
     INITIAL_STATE,
@@ -28,6 +33,17 @@ export function CommentForm({ workspaceId, requestId, viewer }: CommentFormProps
   const error = state.fieldErrors?.body?.[0] ?? state.error;
 
   useActionSuccess(state, () => formRef.current?.reset());
+
+  function addEmoji(emoji: string) {
+    const field = bodyRef.current;
+    if (!field) {
+      return;
+    }
+    const next = insertAtCursor(field.value, field.selectionStart, field.selectionEnd, emoji);
+    field.value = next.text;
+    field.focus();
+    field.setSelectionRange(next.caret, next.caret);
+  }
 
   return (
     <div className="grid grid-cols-[32px_1fr] gap-3">
@@ -39,6 +55,7 @@ export function CommentForm({ workspaceId, requestId, viewer }: CommentFormProps
           </label>
           <Textarea
             id="request-comment"
+            ref={bodyRef}
             name="body"
             placeholder="Add a comment for the resident and staff…"
             maxLength={2000}
@@ -48,7 +65,15 @@ export function CommentForm({ workspaceId, requestId, viewer }: CommentFormProps
         </form>
         {error && <FieldError>{error}</FieldError>}
         <div className="flex items-center justify-between gap-2">
-          <PhotoUploadButton workspaceId={workspaceId} requestId={requestId} look="inline" />
+          <div className="flex items-center gap-1">
+            <EmojiPicker
+              emojis={COMPOSER_EMOJIS}
+              side="above"
+              label={dictionary.comments.addEmoji}
+              onPick={addEmoji}
+            />
+            <PhotoUploadButton workspaceId={workspaceId} requestId={requestId} look="inline" />
+          </div>
           <Button type="submit" form={FORM_ID} size="sm" loading={pending}>
             Comment
           </Button>

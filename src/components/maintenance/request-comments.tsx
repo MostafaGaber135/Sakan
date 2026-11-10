@@ -5,6 +5,8 @@ import { REQUEST_STAGE_LABELS } from '@/lib/labels';
 import { isAssignmentNote, statusNote } from '@/lib/maintenance-detail';
 import { Avatar } from '@/components/ui/avatar';
 import { Pill } from '@/components/ui/pill';
+import type { ReactionSummary } from '@/lib/reactions';
+import { CommentReactions } from './comment-reactions';
 
 export type CommentView = {
   id: string;
@@ -12,6 +14,14 @@ export type CommentView = {
   statusTo: MaintenanceStatus | null;
   createdAt: Date;
   author: { name: string; avatarUrl: string | null; isStaff: boolean };
+  reactions: ReactionSummary[];
+};
+
+type RequestCommentsProps = {
+  comments: CommentView[];
+  workspaceId: string;
+  requestId: string;
+  viewerName: string;
 };
 
 function Bubble({ children }: { children: string }) {
@@ -46,7 +56,12 @@ function CommentBody({ comment }: { comment: CommentView }) {
   );
 }
 
-export function RequestComments({ comments }: { comments: CommentView[] }) {
+export function RequestComments({
+  comments,
+  workspaceId,
+  requestId,
+  viewerName,
+}: RequestCommentsProps) {
   return (
     <ol className="flex flex-col gap-4">
       {comments.map((comment) => (
@@ -63,6 +78,13 @@ export function RequestComments({ comments }: { comments: CommentView[] }) {
               <span className="text-xs text-text-3">{formatCairoDateTime(comment.createdAt)}</span>
             </p>
             <CommentBody comment={comment} />
+            <CommentReactions
+              workspaceId={workspaceId}
+              requestId={requestId}
+              commentId={comment.id}
+              reactions={comment.reactions}
+              viewerName={viewerName}
+            />
           </div>
         </li>
       ))}

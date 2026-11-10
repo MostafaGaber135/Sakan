@@ -78,6 +78,7 @@ model User {
   auditLogs           AuditLog[]
   notifications       Notification[]       @relation("NotificationRecipient")
   actedNotifications  Notification[]       @relation("NotificationActor")
+  commentReactions    CommentReaction[]
 }
 
 model Session {
@@ -329,10 +330,25 @@ model MaintenanceComment {
   statusTo  MaintenanceStatus?
   createdAt DateTime           @default(now())
 
-  request MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  author  User               @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  request   MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  author    User               @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  reactions CommentReaction[]
 
   @@index([requestId])
+}
+
+model CommentReaction {
+  id        String   @id @default(cuid())
+  commentId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  comment MaintenanceComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId, emoji])
+  @@index([commentId])
 }
 
 model Attachment {

@@ -22,6 +22,7 @@ import {
   assignMaintenanceRequest,
   updateMaintenanceStatus,
   createMaintenanceRequest,
+  toggleCommentReaction,
   type MaintenanceActor,
 } from '@/server/services/maintenance';
 import { attachReceipt, attachToRequest } from '@/server/services/attachment';
@@ -201,6 +202,25 @@ export async function commentAction(
   notifyAfterResponse(workspaceId, requestId, actor, { type: 'MAINTENANCE_COMMENT' });
 
   revalidatePath(workspacePath(workspaceId), 'layout');
+  return { success: true };
+}
+
+export async function toggleReactionAction(
+  workspaceId: string,
+  requestId: string,
+  commentId: string,
+  emoji: string,
+): Promise<FormState> {
+  const actor = await getMaintenanceActor(workspaceId);
+
+  const result = await tryDomainOperation(() =>
+    toggleCommentReaction(workspaceId, actor, commentId, emoji),
+  );
+  if (!result.ok) {
+    return result.state;
+  }
+
+  revalidatePath(maintenanceRequestPath(workspaceId, requestId));
   return { success: true };
 }
 

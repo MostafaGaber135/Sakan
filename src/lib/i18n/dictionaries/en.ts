@@ -70,6 +70,14 @@ export const en = {
     accountSection: 'Account',
   },
   theme: { light: 'Light', dark: 'Dark', system: 'System' },
+  reactions: {
+    add: 'Add a reaction',
+    summary: (emoji: string, count: number, mine: boolean) =>
+      mine ? `${emoji} ${count}, including you` : `${emoji} ${count}`,
+  },
+  comments: {
+    addEmoji: 'Add an emoji',
+  },
   notifications: {
     title: 'Notifications',
     bell: (unread: number) => (unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'),

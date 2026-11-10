@@ -9,6 +9,7 @@ import {
   listActiveRequests,
   listAssignees,
   listMaintenanceRequests,
+  toggleCommentReaction,
   type MaintenanceActor,
 } from '@/server/services/maintenance';
 import { addMember, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
@@ -442,5 +443,63 @@ describe('createMaintenanceComment', () => {
     await expect(
       createMaintenanceComment(workspace.id, actors.resident, request.id, 'Never mind.'),
     ).rejects.toThrow('This request is closed.');
+  });
+});
+
+describe('toggleCommentReaction', () => {
+  async function commentOnUnitRequest() {
+    const context = await setup();
+    const request = await createMaintenanceRequest(
+      context.workspace.id,
+      context.actors.resident,
+      requestInput(context.unit.id),
+    );
+    const comment = await createMaintenanceComment(
+      context.workspace.id,
+      context.actors.admin,
+      request.id,
+      'A plumber comes tomorrow.',
+    );
+    return { ...context, request, comment };
+  }
+
+  it('adds a reaction, then takes it back on the second tap', async () => {
+    const { workspace, actors, request, comment } = await commentOnUnitRequest();
+
+    expect(await toggleCommentReaction(workspace.id, actors.resident, comment.id, '👍')).toEqual({
+      reacted: true,
+    });
+    const found = await getMaintenanceRequest(workspace.id, actors.resident, request.id);
+    expect(found?.comments[0].reactions.map((reaction) => reaction.emoji)).toEqual(['👍']);
+
+    expect(await toggleCommentReaction(workspace.id, actors.resident, comment.id, '👍')).toEqual({
+      reacted: false,
+    });
+    expect(await prisma.commentReaction.count()).toBe(0);
+  });
+
+  it('refuses emojis that are not offered', async () => {
+    const { workspace, actors, comment } = await commentOnUnitRequest();
+
+    await expect(
+      toggleCommentReaction(workspace.id, actors.resident, comment.id, '🍕'),
+    ).rejects.toThrow('Pick one of the offered reactions.');
+  });
+
+  it("refuses a comment on a request the person can't see", async () => {
+    const { workspace, actors, comment } = await commentOnUnitRequest();
+
+    await expect(
+      toggleCommentReaction(workspace.id, actors.neighbor, comment.id, '👍'),
+    ).rejects.toThrow('Comment not found.');
+  });
+
+  it('refuses a comment from another workspace', async () => {
+    const { actors, comment } = await commentOnUnitRequest();
+    const other = await createWorkspaceWithAdmin('other@test.com');
+
+    await expect(
+      toggleCommentReaction(other.workspace.id, actors.admin, comment.id, '👍'),
+    ).rejects.toThrow('Comment not found.');
   });
 });

@@ -41,6 +41,7 @@ import { AssignForm } from '@/components/maintenance/assign-form';
 import { CommentForm } from '@/components/maintenance/comment-form';
 import { PhotoUploadButton } from '@/components/maintenance/photo-upload-button';
 import { RequestComments, type CommentView } from '@/components/maintenance/request-comments';
+import { summarizeReactions } from '@/lib/reactions';
 import { PriorityPill, StagePill } from '@/components/maintenance/request-pills';
 import { StatusActions } from '@/components/maintenance/status-actions';
 import { DIALOG_PARAM, REPORT_DIALOG } from '@/lib/dialogs';
@@ -72,7 +73,7 @@ function historyOf(request: Request): RequestHistory {
   };
 }
 
-function commentViews(request: Request): CommentView[] {
+function commentViews(request: Request, viewerId: string): CommentView[] {
   return request.comments.map((comment) => ({
     id: comment.id,
     body: comment.body,
@@ -83,6 +84,14 @@ function commentViews(request: Request): CommentView[] {
       avatarUrl: getAvatarUrl(comment.author),
       isStaff: comment.author.memberships[0]?.role === 'STAFF',
     },
+    reactions: summarizeReactions(
+      comment.reactions.map((reaction) => ({
+        emoji: reaction.emoji,
+        userId: reaction.userId,
+        userName: reaction.user.name,
+      })),
+      viewerId,
+    ),
   }));
 }
 
@@ -238,7 +247,12 @@ export default async function RequestPage({
             <h2 id="comments-heading" className="text-h3">
               Comments <span className="font-normal text-text-3">· {request.comments.length}</span>
             </h2>
-            <RequestComments comments={commentViews(request)} />
+            <RequestComments
+              comments={commentViews(request, membership.userId)}
+              workspaceId={workspaceId}
+              requestId={request.id}
+              viewerName={viewer.name}
+            />
             {!isFinal && (
               <CommentForm workspaceId={workspaceId} requestId={request.id} viewer={viewer} />
             )}

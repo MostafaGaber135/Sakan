@@ -68,6 +68,13 @@ export const ar: Dictionary = {
     accountSection: 'الحساب',
   },
   theme: { light: 'فاتح', dark: 'داكن', system: 'حسب الجهاز' },
+  reactions: {
+    add: 'أضف رد فعل',
+    summary: (emoji, count, mine) => (mine ? `${emoji} ${count}، وانت منهم` : `${emoji} ${count}`),
+  },
+  comments: {
+    addEmoji: 'أضف إيموجي',
+  },
   notifications: {
     title: 'الإشعارات',
     bell: (unread) => (unread > 0 ? `الإشعارات، ${unread} غير مقروء` : 'الإشعارات'),

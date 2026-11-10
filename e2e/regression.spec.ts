@@ -200,6 +200,43 @@ test.describe('admin workspace', () => {
     await admin.context.close();
   });
 
+  test('comments take emoji reactions and the composer inserts emojis', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/maintenance`);
+    await page
+      .getByRole('link', { name: /Water leaking/ })
+      .first()
+      .click();
+    await page.waitForURL(/\/maintenance\/[^/?]+$/);
+    const comments = page.locator('section[aria-labelledby="comments-heading"] ol > li');
+
+    await page.getByRole('button', { name: 'Add an emoji' }).click();
+    await page
+      .getByRole('group', { name: 'Add an emoji' })
+      .getByRole('button', { name: '🎉' })
+      .click();
+    await expect(page.getByLabel('Add a comment')).toHaveValue('🎉');
+
+    const firstComment = comments.first();
+    await firstComment.getByRole('button', { name: 'Add a reaction' }).click();
+    await firstComment
+      .getByRole('group', { name: 'Add a reaction' })
+      .getByRole('button', { name: '👍' })
+      .click();
+    const thumbs = firstComment.getByRole('button', { name: /^👍 \d+, including you$/ });
+    await expect(thumbs).toHaveAttribute('aria-pressed', 'true');
+
+    await page.reload();
+    const afterReload = comments.first().getByRole('button', { name: /^👍 \d+, including you$/ });
+    await expect(afterReload).toBeVisible();
+    await afterReload.click();
+    await expect(
+      comments.first().getByRole('button', { name: /^👍 \d+, including you$/ }),
+    ).toHaveCount(0);
+    await context.close();
+  });
+
   test('no page scrolls sideways on a phone', async ({ browser }) => {
     const { context, page } = await signedInPage(browser, 'admin', MOBILE_WIDTH);
     const workspace = await findWorkspaceId(page, 'Nile Tower');
