@@ -161,8 +161,11 @@ test.describe('admin workspace', () => {
     const { context, page } = await signedInPage(browser, 'admin');
     const workspace = await findWorkspaceId(page, 'Nile Tower');
     await page.goto(`/workspaces/${workspace}/units`);
+    // The loading skeleton streams first; measure once the real table has replaced it.
+    await expect(page.locator('table').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Units', level: 1 })).toBeVisible();
     const table = await page.locator('table').first().boundingBox();
-    const header = await page.getByRole('heading', { name: 'Units' }).first().boundingBox();
+    const header = await page.getByRole('heading', { name: 'Units', level: 1 }).boundingBox();
     const main = await page.locator('main').boundingBox();
     expect(table && main && header).toBeTruthy();
     expect(table!.width).toBeGreaterThan(main!.width * 0.8);

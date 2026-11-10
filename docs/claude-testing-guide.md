@@ -197,6 +197,9 @@ Dialogs open through the URL (`?dialog=…`, keys in `src/lib/dialogs.ts`): `inv
   doesn't freeze the function before sending. Preview at `/dev/emails`.
 - **PWA**: manifest, icons, `sw.js` (registered in production only; caches static assets + the
   offline page, **never** account pages), `/offline`.
+- **CSP**: `src/proxy.ts` sends `script-src 'self' 'nonce-…' 'strict-dynamic'` with a fresh nonce
+  per page request (`src/lib/csp.ts`); no `'unsafe-inline'` for scripts. Check: the header changes
+  on every reload and the console shows no CSP violations.
 - **Caching**: `experimental.staleTimes` (dynamic 30 s, static 300 s); skeletons
   (`loading.tsx`) fade in late.
 - **Errors**: `app/error.tsx`, `app/global-error.tsx`, `workspaces/[id]/error.tsx` (keeps the
