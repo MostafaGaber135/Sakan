@@ -50,7 +50,7 @@ Test data and a test server (always `.env.test`):
 npx vitest run --config e2e/vitest.seed.config.mts
 
 # 2. Production server on the test DB (build first with `pnpm build`)
-pnpm exec dotenv run -f .env.test --override -- env BETTER_AUTH_URL=http://localhost:3217 RESEND_API_KEY= CRON_SECRET=e2e-only pnpm exec next start -p 3217
+pnpm exec dotenv run -f .env.test --override -- env BETTER_AUTH_URL=http://localhost:3217 RESEND_API_KEY= EMAIL_LOG_BODIES=true CRON_SECRET=e2e-only pnpm exec next start -p 3217
 
 # 3. Browser checks
 E2E_BASE_URL=http://localhost:3217 npx playwright test --config e2e/playwright.config.ts regression
@@ -67,7 +67,8 @@ Gotchas that cost time:
 - Background servers survive "task stopped". Before starting one, check the port
   (`netstat -ano | grep :3217`) and only kill a process whose command line is this repo's Next.
 - With `RESEND_API_KEY` empty, emails are printed to the server log instead of sent. Activation
-  and reset links can be copied from there.
+  and reset links can be copied from there. A production build prints the body (with its links)
+  only when `EMAIL_LOG_BODIES=true`, which the test server command sets — never set it on Vercel.
 - `screens.spec.ts` writes into `docs/screenshots/`. Run it from another directory, or delete the
   output afterwards.
 

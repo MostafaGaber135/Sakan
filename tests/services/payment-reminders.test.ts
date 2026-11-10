@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '@/server/db';
-import { sendEmail } from '@/server/email';
+import { sendEmails, type EmailMessage } from '@/server/email';
 import { runPaymentReminders } from '@/server/jobs/payment-reminders';
 import { addMember, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
 vi.mock('@/server/email', () => ({
-  sendEmail: vi.fn(async () => {}),
+  sendEmails: vi.fn(async (messages: EmailMessage[]) => ({ sent: messages.length, failed: 0 })),
 }));
+
+const sentMessages = () => vi.mocked(sendEmails).mock.calls.flatMap(([messages]) => messages);
 
 beforeEach(async () => {
   await resetDatabase();
-  vi.mocked(sendEmail).mockClear();
+  vi.mocked(sendEmails).mockClear();
 });
 
 const NOVEMBER_10 = new Date('2026-11-10T07:00:00Z');
@@ -70,8 +72,8 @@ describe('runPaymentReminders', () => {
     const summary = await runPaymentReminders(NOVEMBER_10);
 
     expect(summary.emailed).toBe(1);
-    expect(sendEmail).toHaveBeenCalledTimes(1);
-    expect(sendEmail).toHaveBeenCalledWith(
+    expect(sentMessages()).toHaveLength(1);
+    expect(sentMessages()[0]).toEqual(
       expect.objectContaining({
         to: debtor.email,
         subject: expect.stringContaining('350.00 EGP'),
@@ -85,8 +87,8 @@ describe('runPaymentReminders', () => {
 
     const second = await runPaymentReminders(NOVEMBER_10);
 
-    expect(second).toEqual({ period: '2026-11', emailed: 0, alreadyReminded: 1 });
-    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(second).toEqual({ period: '2026-11', emailed: 0, failed: 0, alreadyReminded: 1 });
+    expect(sentMessages()).toHaveLength(1);
   });
 
   it('reminds again in the next month', async () => {
@@ -95,6 +97,15 @@ describe('runPaymentReminders', () => {
 
     await runPaymentReminders(DECEMBER_10);
 
-    expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect(sentMessages()).toHaveLength(2);
+  });
+
+  it('reports reminders the provider failed to deliver', async () => {
+    await setup();
+    vi.mocked(sendEmails).mockResolvedValueOnce({ sent: 0, failed: 1 });
+
+    const summary = await runPaymentReminders(NOVEMBER_10);
+
+    expect(summary).toEqual(expect.objectContaining({ emailed: 0, failed: 1 }));
   });
 });

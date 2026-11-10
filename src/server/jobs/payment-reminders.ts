@@ -6,11 +6,11 @@ import { unitStatementPath } from '@/lib/paths';
 import { appUrl } from '@/lib/app-url';
 import { paymentReminderEmail } from '@/lib/emails';
 import { listUnitBalances } from '@/server/services/ledger';
-import { sendEmail } from '@/server/email';
+import { sendEmails, type EmailMessage } from '@/server/email';
 
 type Workspace = { id: string; name: string };
 type OwingUnit = Awaited<ReturnType<typeof listUnitBalances>>[number];
-type ReminderTally = { emailed: number; alreadyReminded: number };
+type ReminderTally = { alreadyReminded: number };
 
 async function claimReminder(unitId: string, period: string) {
   try {
@@ -32,43 +32,41 @@ async function listActiveResidents(unitId: string) {
   return residencies.map((residency) => residency.user);
 }
 
-async function emailUnitResidents(workspace: Workspace, unit: OwingUnit, appUrl: string) {
-  let emailed = 0;
-  for (const user of await listActiveResidents(unit.id)) {
-    try {
-      await sendEmail({
-        to: user.email,
-        ...paymentReminderEmail({
-          name: user.name,
-          workspaceName: workspace.name,
-          unitLabel: `${unit.building.name} · Unit ${unit.number}`,
-          amount: formatPiasters(unit.balance),
-          link: `${appUrl}${unitStatementPath(workspace.id, unit.id)}`,
-        }),
-      });
-      emailed += 1;
-    } catch (error) {
-      console.error(`Payment reminder to ${user.email} failed`, error);
-    }
-  }
-  return emailed;
+async function remindersForUnit(
+  workspace: Workspace,
+  unit: OwingUnit,
+  appUrl: string,
+): Promise<EmailMessage[]> {
+  const residents = await listActiveResidents(unit.id);
+  return residents.map((user) => ({
+    to: user.email,
+    ...paymentReminderEmail({
+      name: user.name,
+      workspaceName: workspace.name,
+      unitLabel: `${unit.building.name} · Unit ${unit.number}`,
+      amount: formatPiasters(unit.balance),
+      link: `${appUrl}${unitStatementPath(workspace.id, unit.id)}`,
+    }),
+  }));
 }
 
-async function remindWorkspace(
+async function collectWorkspaceReminders(
   workspace: Workspace,
   period: string,
   appUrl: string,
   tally: ReminderTally,
 ) {
   const owing = (await listUnitBalances(workspace.id)).filter((unit) => unit.balance > 0);
+  const messages: EmailMessage[] = [];
 
   for (const unit of owing) {
     if (!(await claimReminder(unit.id, period))) {
       tally.alreadyReminded += 1;
       continue;
     }
-    tally.emailed += await emailUnitResidents(workspace, unit, appUrl);
+    messages.push(...(await remindersForUnit(workspace, unit, appUrl)));
   }
+  return messages;
 }
 
 export async function runPaymentReminders(now = new Date()) {
@@ -76,10 +74,12 @@ export async function runPaymentReminders(now = new Date()) {
   const baseUrl = appUrl();
   const workspaces = await prisma.workspace.findMany({ select: { id: true, name: true } });
 
-  const tally: ReminderTally = { emailed: 0, alreadyReminded: 0 };
+  const tally: ReminderTally = { alreadyReminded: 0 };
+  const messages: EmailMessage[] = [];
   for (const workspace of workspaces) {
-    await remindWorkspace(workspace, period, baseUrl, tally);
+    messages.push(...(await collectWorkspaceReminders(workspace, period, baseUrl, tally)));
   }
 
-  return { period, ...tally };
+  const { sent, failed } = await sendEmails(messages);
+  return { period, emailed: sent, failed, ...tally };
 }
