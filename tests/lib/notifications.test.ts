@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { ar } from '@/lib/i18n/dictionaries/ar';
 import {
+  describeNotification,
   notificationHref,
   notificationRecipients,
   notificationTitle,
@@ -57,6 +59,30 @@ describe('notificationTitle', () => {
     );
     expect(notificationTitle({ type: 'MAINTENANCE_COMMENT' }, context)).toBe(
       'Ahmed Samir commented on “Leak in the lobby”',
+    );
+  });
+});
+
+describe('describeNotification', () => {
+  const stored = {
+    type: 'MAINTENANCE_STATUS' as const,
+    statusTo: 'RESOLVED' as const,
+    title: 'Ahmed Samir moved “Leak in the lobby” to Resolved',
+    actor: { name: 'أحمد سمير' },
+    request: { title: 'تسريب في المدخل' },
+  };
+
+  it('writes the sentence in the reader’s language', () => {
+    expect(describeNotification(stored, ar)).toBe('نقل أحمد سمير «تسريب في المدخل» إلى «تم الحل»');
+  });
+
+  it('keeps the saved text when the status was not stored', () => {
+    expect(describeNotification({ ...stored, statusTo: null }, ar)).toBe(stored.title);
+  });
+
+  it('names a deleted actor generically', () => {
+    expect(describeNotification({ ...stored, type: 'MAINTENANCE_COMMENT', actor: null }, ar)).toBe(
+      'علّق شخص ما على «تسريب في المدخل»',
     );
   });
 });

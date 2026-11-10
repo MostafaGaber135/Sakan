@@ -13,6 +13,7 @@ import { formatCairoDayMonthTime } from '@/lib/format';
 import { HOME_PATH } from '@/lib/paths';
 import { cx } from '@/lib/class-names';
 import type { Dictionary, Locale } from '@/lib/i18n';
+import { describeNotification } from '@/lib/notifications';
 import { buttonClasses } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
@@ -46,7 +47,7 @@ function NotificationItem({ notification, dictionary, locale }: ItemProps) {
           />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className={cx('text-base text-text', unread && 'font-medium')}>
-              {notification.title}
+              {describeNotification(notification, dictionary)}
             </span>
             <span className="text-xs text-text-3">
               {notification.workspace.name} ·{' '}

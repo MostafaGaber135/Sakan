@@ -274,10 +274,14 @@ test.describe('platform', () => {
     }
   });
 
-  test('Arabic is the default, right to left, and the account menu switches language', async ({
+  test('an Arabic browser gets Arabic right to left, and the account menu switches language', async ({
     browser,
   }) => {
-    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    // An Arabic-language browser with no saved choice gets Arabic.
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+      locale: 'ar-EG',
+    });
     const page = await context.newPage();
     await page.goto('/sign-in');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');

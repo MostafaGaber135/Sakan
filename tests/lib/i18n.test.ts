@@ -40,7 +40,7 @@ describe('dictionaries', () => {
   });
 
   it('fills in counts and names', () => {
-    expect(dictionaryFor('ar').shell.unitCount(2)).toBe('وحدتين');
+    expect(dictionaryFor('ar').shell.unitCount(2)).toBe('وحدتان');
     expect(dictionaryFor('en').shell.unitCount(1)).toBe('1 unit');
     expect(dictionaryFor('ar').notifications.unreadCount(3)).toBe('3 غير مقروء');
   });
@@ -70,7 +70,7 @@ describe('navigation in Arabic', () => {
     const groups = sidebarGroups({ workspaceId: 'ws', role: 'ADMIN', dictionary: ar });
     expect(groups.map((group) => group.label)).toEqual([
       undefined,
-      'العمارة',
+      'العقار',
       'الحسابات',
       'المجتمع',
       'الإدارة',

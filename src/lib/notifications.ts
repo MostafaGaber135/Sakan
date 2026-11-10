@@ -1,5 +1,5 @@
 import type { NotificationType } from '@/generated/prisma/client';
-import { REQUEST_STAGE_LABELS } from '@/lib/labels';
+import { en, type Dictionary } from '@/lib/i18n/dictionaries/en';
 import type { MaintenanceStatus } from '@/lib/maintenance';
 import { maintenanceRequestPath, NOTIFICATIONS_PATH } from '@/lib/paths';
 
@@ -42,18 +42,48 @@ type TitleContext = { actorName: string; requestTitle: string };
 export function notificationTitle(
   event: MaintenanceEvent,
   { actorName, requestTitle }: TitleContext,
+  dictionary: Dictionary = en,
 ) {
-  const request = `“${requestTitle}”`;
+  const text = dictionary.notifications;
   switch (event.type) {
     case 'MAINTENANCE_REPORTED':
-      return `${actorName} reported ${request}`;
+      return text.reported(actorName, requestTitle);
     case 'MAINTENANCE_ASSIGNED':
-      return `${actorName} assigned ${request} to you`;
+      return text.assigned(actorName, requestTitle);
     case 'MAINTENANCE_STATUS':
-      return `${actorName} moved ${request} to ${REQUEST_STAGE_LABELS[event.status] ?? event.status}`;
+      return text.moved(actorName, requestTitle, dictionary.labels.requestStages[event.status]);
     case 'MAINTENANCE_COMMENT':
-      return `${actorName} commented on ${request}`;
+      return text.commented(actorName, requestTitle);
   }
+}
+
+type StoredNotification = {
+  type: NotificationType;
+  statusTo: MaintenanceStatus | null;
+  title: string;
+  actor: { name: string } | null;
+  request: { title: string } | null;
+};
+
+/** Writes a stored notification in the reader's language; rows from before keep their saved text. */
+export function describeNotification(notification: StoredNotification, dictionary: Dictionary) {
+  const event = eventOf(notification);
+  if (!event || !notification.request) {
+    return notification.title;
+  }
+  const actorName = notification.actor?.name ?? dictionary.common.someone;
+  return notificationTitle(
+    event,
+    { actorName, requestTitle: notification.request.title },
+    dictionary,
+  );
+}
+
+function eventOf({ type, statusTo }: StoredNotification): MaintenanceEvent | null {
+  if (type !== 'MAINTENANCE_STATUS') {
+    return { type };
+  }
+  return statusTo ? { type, status: statusTo } : null;
 }
 
 export function notificationHref(notification: { workspaceId: string; requestId: string | null }) {

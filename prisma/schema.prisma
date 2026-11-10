@@ -58,6 +58,8 @@ model User {
   emailVerified  Boolean  @default(false)
   image          String?
   avatarPathname String?
+  /// The language emails and notifications are written in; null until the person is seen.
+  locale         String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -469,15 +471,18 @@ enum NotificationType {
 }
 
 model Notification {
-  id          String           @id @default(cuid())
+  id          String             @id @default(cuid())
   userId      String
   workspaceId String
   type        NotificationType
   requestId   String?
   actorId     String?
+  /// The status a MAINTENANCE_STATUS notification moved the request to.
+  statusTo    MaintenanceStatus?
+  /// English text kept for old rows; the page renders the sentence in the reader's language.
   title       String
   readAt      DateTime?
-  createdAt   DateTime         @default(now())
+  createdAt   DateTime           @default(now())
 
   user      User                @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
   actor     User?               @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)

@@ -3,6 +3,7 @@ import { AlertCircle } from 'lucide-react';
 import { cx } from '@/lib/class-names';
 import { Appear } from '@/components/motion/appear';
 import { ShakeOnError } from '@/components/motion/shake-on-error';
+import { Message, OptionalLabel } from '@/components/i18n/message';
 
 type ControlProps = {
   id?: string;
@@ -32,7 +33,7 @@ export function Field({ label, helper, error, optional, aside, className, childr
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-sm font-medium text-text">
           {label}
-          {optional && <span className="font-normal text-text-3"> (optional)</span>}
+          {optional && <OptionalLabel />}
         </label>
         {aside}
       </div>
@@ -61,7 +62,7 @@ export function FieldError({ id, children }: { id?: string; children: ReactNode 
   return (
     <Appear id={id} className="flex items-start gap-1.5 text-xs text-danger-text">
       <AlertCircle size={14} strokeWidth={1.75} className="mt-px shrink-0" aria-hidden />
-      <span>{children}</span>
+      <span>{typeof children === 'string' ? <Message text={children} /> : children}</span>
     </Appear>
   );
 }

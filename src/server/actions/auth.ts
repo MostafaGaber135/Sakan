@@ -12,6 +12,8 @@ import { checkRateLimits } from '@/server/rate-limit';
 import { getClientIp } from '@/server/request';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData } from '@/lib/action-result';
+import { getLocale } from '@/server/i18n';
+import { rememberLocale, rememberLocaleForNewAccount } from '@/server/services/profile';
 
 export type AuthFormState = FormState<{ name?: string; email?: string }> & {
   verifyEmail?: string;
@@ -64,6 +66,7 @@ export async function signUpAction(
     throw error;
   }
 
+  await rememberLocaleForNewAccount(input.value.email, await getLocale());
   return { verifyEmail: input.value.email, values };
 }
 
@@ -86,11 +89,13 @@ export async function signInAction(
     return { error: limited, values };
   }
 
+  let userId: string;
   try {
-    await auth.api.signInEmail({
+    const { user } = await auth.api.signInEmail({
       body: { ...input.value, callbackURL: nextPathOf(formData) },
       headers: await headers(),
     });
+    userId = user.id;
   } catch (error) {
     if (error instanceof APIError && isUnverified(error)) {
       return { verifyEmail: input.value.email, values };
@@ -101,6 +106,7 @@ export async function signInAction(
     throw error;
   }
 
+  await rememberLocale(userId, await getLocale());
   redirect(nextPathOf(formData));
 }
 
