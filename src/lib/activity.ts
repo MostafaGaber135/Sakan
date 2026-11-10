@@ -24,6 +24,7 @@ export const ACTIVITY_CATEGORIES = {
   EXPENSES: { label: 'Expenses', prefixes: ['expense.'] },
   MEMBERS: { label: 'Members & roles', prefixes: ['member.', 'invitation.'] },
   RESIDENTS: { label: 'Residents', prefixes: ['resident.'] },
+  UNITS: { label: 'Buildings & units', prefixes: ['building.', 'unit.'] },
   MAINTENANCE: { label: 'Maintenance', prefixes: ['maintenance.'] },
   POLLS: { label: 'Polls', prefixes: ['poll.'] },
   ANNOUNCEMENTS: { label: 'Announcements', prefixes: ['announcement.'] },
@@ -212,6 +213,22 @@ const DESCRIBERS: Record<string, Describer> = {
     segments: [text('changed a unit representative')],
     meta: '',
   }),
+  'building.created': (entry) => ({
+    segments: [text('added building '), strong(stringOf(detailsOf(entry).name))],
+    meta: '',
+  }),
+  'unit.created': (entry, lookups) => ({
+    segments: [text('added unit '), unitSegment(lookups, stringOf(detailsOf(entry).unitId))],
+    meta: '',
+  }),
+  'unit.updated': (entry, lookups) => ({
+    segments: [text('edited unit '), unitSegment(lookups, stringOf(detailsOf(entry).unitId))],
+    meta: '',
+  }),
+  'maintenance.created': (entry, lookups) => ({
+    segments: [text('reported '), requestSegment(lookups, entry.targetId)],
+    meta: stringOf(detailsOf(entry).priority).toLowerCase(),
+  }),
   'maintenance.assigned': (entry, lookups) => ({
     segments: [
       text('assigned request '),
@@ -232,6 +249,14 @@ const DESCRIBERS: Record<string, Describer> = {
       meta: '',
     };
   },
+  'announcement.posted': (entry) => ({
+    segments: [text('posted '), strong(`“${stringOf(detailsOf(entry).title)}”`)],
+    meta: '',
+  }),
+  'announcement.updated': (entry) => ({
+    segments: [text('edited '), strong(`“${stringOf(detailsOf(entry).title)}”`)],
+    meta: '',
+  }),
   'announcement.deleted': () => ({ segments: [text('deleted an announcement')], meta: '' }),
   'poll.created': (entry, lookups) => ({
     segments: [text('created poll '), pollSegment(lookups, entry.targetId)],

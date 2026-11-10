@@ -61,6 +61,21 @@ describe('describeActivity', () => {
     );
   });
 
+  it('describes buildings, units, new requests and announcements', () => {
+    expect(sentence('building.created', { name: 'Block C' }).text).toBe('added building Block C');
+    expect(sentence('unit.created', { unitId: 'unit-301' }).text).toBe('added unit A-301');
+    expect(sentence('unit.updated', { unitId: 'unit-301' }).text).toBe('edited unit A-301');
+    expect(sentence('maintenance.created', { priority: 'URGENT' }, 'req-41')).toMatchObject({
+      text: 'reported Water leaking from bathroom ceiling',
+      meta: 'urgent',
+    });
+    expect(sentence('announcement.posted', { title: 'Water cut' }).text).toBe('posted “Water cut”');
+    expect(sentence('announcement.updated', { title: 'Water cut' }).text).toBe(
+      'edited “Water cut”',
+    );
+    expect(categoryPrefixes('UNITS')).toEqual(['building.', 'unit.']);
+  });
+
   it('names people and roles', () => {
     expect(sentence('maintenance.assigned', { assigneeId: 'user-ahmed' }, 'req-41').text).toBe(
       'assigned request Water leaking from bathroom ceiling to Ahmed Samir',

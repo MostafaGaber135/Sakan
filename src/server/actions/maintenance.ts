@@ -46,6 +46,11 @@ export async function createRequestAction(
     return input.state;
   }
 
+  const limited = await checkUserRateLimit('maintenanceRequest', actor.userId);
+  if (limited) {
+    return { error: limited };
+  }
+
   const photo = await readOptionalImage(formData, PHOTO_FIELD, actor.userId);
   if (!photo.ok) {
     return photo.state;
@@ -57,6 +62,14 @@ export async function createRequestAction(
   if (!result.ok) {
     return result.state;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: actor.userId,
+    action: 'maintenance.created',
+    targetId: result.value.id,
+    details: { priority: input.value.priority },
+  });
 
   revalidatePath(workspacePath(workspaceId), 'layout');
   const requestPath = maintenanceRequestPath(workspaceId, result.value.id);
@@ -159,6 +172,11 @@ export async function commentAction(
     return input.state;
   }
 
+  const limited = await checkUserRateLimit('maintenanceComment', actor.userId);
+  if (limited) {
+    return { error: limited };
+  }
+
   const result = await tryDomainOperation(() =>
     createMaintenanceComment(workspaceId, actor, requestId, input.value.body),
   );
@@ -170,8 +188,10 @@ export async function commentAction(
   return { success: true };
 }
 
-async function checkUploadRateLimit(userId: string) {
-  return checkRateLimits([rateLimitCheck('upload', userId)]);
+type UserRateLimit = 'upload' | 'maintenanceRequest' | 'maintenanceComment';
+
+async function checkUserRateLimit(name: UserRateLimit, userId: string) {
+  return checkRateLimits([rateLimitCheck(name, userId)]);
 }
 
 export async function uploadRequestPhotoAction(
@@ -182,7 +202,7 @@ export async function uploadRequestPhotoAction(
 ): Promise<FormState> {
   const actor = await getMaintenanceActor(workspaceId);
 
-  const limited = await checkUploadRateLimit(actor.userId);
+  const limited = await checkUserRateLimit('upload', actor.userId);
   if (limited) {
     return { error: limited };
   }
@@ -211,7 +231,7 @@ export async function uploadReceiptAction(
 ): Promise<FormState> {
   const actor = await getMaintenanceActor(workspaceId);
 
-  const limited = await checkUploadRateLimit(actor.userId);
+  const limited = await checkUserRateLimit('upload', actor.userId);
   if (limited) {
     return { error: limited };
   }

@@ -23,7 +23,7 @@ describe('chunk', () => {
 
 describe('sendInBatches', () => {
   it('sends at most one full batch per provider call', async () => {
-    const send = vi.fn(async () => OK);
+    const send = vi.fn<(batch: string[]) => Promise<BatchOutcome>>(async () => OK);
 
     const tally = await sendInBatches(messages(MAX_BATCH_SIZE + 1), send, { wait: noWait });
 
@@ -33,11 +33,12 @@ describe('sendInBatches', () => {
   });
 
   it('retries a rate-limited batch with growing waits, then succeeds', async () => {
-    const send = vi.fn<() => Promise<BatchOutcome>>()
+    const send = vi
+      .fn<() => Promise<BatchOutcome>>()
       .mockResolvedValueOnce(RATE_LIMITED)
       .mockResolvedValueOnce(RATE_LIMITED)
       .mockResolvedValueOnce(OK);
-    const wait = vi.fn(noWait);
+    const wait = vi.fn<(milliseconds: number) => Promise<void>>(async () => {});
 
     const tally = await sendInBatches(messages(3), send, { wait });
 
@@ -55,7 +56,8 @@ describe('sendInBatches', () => {
   });
 
   it('does not retry other errors and still sends the next batch', async () => {
-    const send = vi.fn<() => Promise<BatchOutcome>>()
+    const send = vi
+      .fn<() => Promise<BatchOutcome>>()
       .mockResolvedValueOnce(REJECTED)
       .mockResolvedValueOnce(OK);
 

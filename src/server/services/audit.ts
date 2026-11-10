@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/server/db';
 import type { AuditAction, AuditDetails } from '@/lib/audit';
+import type { Prisma } from '@/generated/prisma/client';
 
 export const AUDIT_PAGE_SIZE = 50;
 
@@ -12,20 +13,38 @@ type AuditEntry = {
   details?: AuditDetails;
 };
 
+function toAuditData(entry: AuditEntry) {
+  return {
+    workspaceId: entry.workspaceId,
+    actorId: entry.actorId,
+    action: entry.action,
+    targetId: entry.targetId ?? null,
+    details: entry.details ?? undefined,
+  };
+}
+
+/** Best effort: a failed audit write is logged and never undoes the action. */
 export async function recordAudit(entry: AuditEntry) {
   try {
-    await prisma.auditLog.create({
-      data: {
-        workspaceId: entry.workspaceId,
-        actorId: entry.actorId,
-        action: entry.action,
-        targetId: entry.targetId ?? null,
-        details: entry.details ?? undefined,
-      },
-    });
+    await prisma.auditLog.create({ data: toAuditData(entry) });
   } catch (error) {
     console.error(`Could not record audit entry ${entry.action}`, error);
   }
+}
+
+/** Runs the operation and its audit entry in one transaction: both are saved, or neither. */
+export async function withAudit<Result>(
+  operation: (transaction: Prisma.TransactionClient) => Promise<Result>,
+  entryFor: (result: Result) => AuditEntry | null,
+) {
+  return prisma.$transaction(async (transaction) => {
+    const result = await operation(transaction);
+    const entry = entryFor(result);
+    if (entry) {
+      await transaction.auditLog.create({ data: toAuditData(entry) });
+    }
+    return result;
+  });
 }
 
 export const AUDIT_EXPORT_LIMIT = 5000;

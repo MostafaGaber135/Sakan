@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requirePermission } from '@/server/auth/permissions';
-import { recordAudit } from '@/server/services/audit';
+import { withAudit } from '@/server/services/audit';
 import { expenseSchema } from '@/lib/validators/ledger';
 import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
@@ -23,23 +23,31 @@ export async function recordExpenseAction(
   const { amount, ...expense } = input.value;
 
   const result = await tryDomainOperation(() =>
-    recordExpense(workspaceId, membership.userId, { ...expense, amountPiasters: amount }),
+    withAudit(
+      (transaction) =>
+        recordExpense(
+          workspaceId,
+          membership.userId,
+          { ...expense, amountPiasters: amount },
+          transaction,
+        ),
+      (recorded) => ({
+        workspaceId,
+        actorId: membership.userId,
+        action: 'expense.recorded',
+        targetId: recorded.id,
+        details: {
+          description: expense.description,
+          category: expense.category,
+          amountPiasters: amount,
+          splitMethod: expense.splitMethod ?? null,
+        },
+      }),
+    ),
   );
   if (!result.ok) {
     return result.state;
   }
-
-  await recordAudit({
-    workspaceId,
-    actorId: membership.userId,
-    action: 'expense.recorded',
-    details: {
-      description: expense.description,
-      category: expense.category,
-      amountPiasters: amount,
-      splitMethod: expense.splitMethod,
-    },
-  });
 
   revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Expense recorded.' };

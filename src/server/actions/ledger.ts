@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requirePermission } from '@/server/auth/permissions';
-import { recordAudit } from '@/server/services/audit';
+import { recordAudit, withAudit } from '@/server/services/audit';
 import { feePlanSchema, paymentSchema } from '@/lib/validators/ledger';
 import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
@@ -28,18 +28,19 @@ export async function setFeePlanAction(
   const { method, amount } = input.value;
 
   const result = await tryDomainOperation(() =>
-    updateFeePlan(workspaceId, { method, amountPiasters: amount }),
+    withAudit(
+      (transaction) => updateFeePlan(workspaceId, { method, amountPiasters: amount }, transaction),
+      () => ({
+        workspaceId,
+        actorId: membership.userId,
+        action: 'fees.plan_set',
+        details: { method, amountPiasters: amount },
+      }),
+    ),
   );
   if (!result.ok) {
     return result.state;
   }
-
-  await recordAudit({
-    workspaceId,
-    actorId: membership.userId,
-    action: 'fees.plan_set',
-    details: { method, amountPiasters: amount },
-  });
 
   revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Fee plan saved.' };
@@ -54,19 +55,20 @@ export async function generateChargesAction(
   const period = String(formData.get('period') ?? '');
 
   const result = await tryDomainOperation(() =>
-    generateMonthlyCharges(workspaceId, period, membership.userId),
+    withAudit(
+      (transaction) => generateMonthlyCharges(workspaceId, period, membership.userId, transaction),
+      (charged) => ({
+        workspaceId,
+        actorId: membership.userId,
+        action: 'fees.charges_generated',
+        details: { period, created: charged.created, skipped: charged.skipped },
+      }),
+    ),
   );
   if (!result.ok) {
     return result.state;
   }
   const { created, skipped } = result.value;
-
-  await recordAudit({
-    workspaceId,
-    actorId: membership.userId,
-    action: 'fees.charges_generated',
-    details: { period, created, skipped },
-  });
 
   revalidatePath(workspacePath(workspaceId), 'layout');
   return {
@@ -94,19 +96,26 @@ export async function recordPaymentAction(
   }
 
   const result = await tryDomainOperation(() =>
-    recordPayment(workspaceId, membership.userId, { unitId, amountPiasters: amount, description }),
+    withAudit(
+      (transaction) =>
+        recordPayment(
+          workspaceId,
+          membership.userId,
+          { unitId, amountPiasters: amount, description },
+          transaction,
+        ),
+      () => ({
+        workspaceId,
+        actorId: membership.userId,
+        action: 'payment.recorded',
+        targetId: unitId,
+        details: { unitId, amountPiasters: amount },
+      }),
+    ),
   );
   if (!result.ok) {
     return result.state;
   }
-
-  await recordAudit({
-    workspaceId,
-    actorId: membership.userId,
-    action: 'payment.recorded',
-    targetId: unitId,
-    details: { unitId, amountPiasters: amount },
-  });
   revalidatePath(workspacePath(workspaceId), 'layout');
 
   if (receipt.bytes) {
