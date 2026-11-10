@@ -19,7 +19,8 @@ import { formatCairoDate } from '@/lib/format';
 import { can } from '@/lib/permissions';
 import { workspacePath } from '@/lib/paths';
 import { withParams } from '@/lib/search-params';
-import { pluralize, shortPlaceName } from '@/lib/text';
+import { shortPlaceName } from '@/lib/text';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -30,17 +31,20 @@ import { FilterChips } from '@/components/ui/tabs';
 import { MobileHeader } from '@/components/shell/mobile-header';
 import { ActivityEntryRow, type ActivityRow } from '@/components/activity/activity-entry';
 
-const SYSTEM_NAME = 'Sakan (automatic)';
-
 type Entry = Awaited<ReturnType<typeof listAuditLog>>['entries'][number];
 
-function actorOf(entry: Entry): Pick<ActivityRow, 'actorName' | 'actorKind' | 'actorAvatarUrl'> {
+type ActorNames = { system: string; deleted: string };
+
+function actorOf(
+  entry: Entry,
+  names: ActorNames,
+): Pick<ActivityRow, 'actorName' | 'actorKind' | 'actorAvatarUrl'> {
   if (!entry.actor) {
-    return { actorName: SYSTEM_NAME, actorKind: 'system', actorAvatarUrl: null };
+    return { actorName: names.system, actorKind: 'system', actorAvatarUrl: null };
   }
   const deleted = entry.actor.name === DELETED_USER_NAME;
   return {
-    actorName: entry.actor.name,
+    actorName: deleted ? names.deleted : entry.actor.name,
     actorKind: deleted ? 'deleted' : 'user',
     actorAvatarUrl: deleted ? null : getAvatarUrl(entry.actor),
   };
@@ -59,15 +63,19 @@ export default async function AuditPage({
 
   const query = parseActivityQuery(search);
   const filters = { actor: query.actor, actionPrefixes: categoryPrefixes(query.category) };
-  const [{ entries, nextBefore }, actors] = await Promise.all([
+  const [{ entries, nextBefore }, actors, dictionary, locale] = await Promise.all([
     listAuditLog(workspaceId, { ...filters, before: query.before }),
     listAuditActors(workspaceId),
+    getDictionary(),
+    getLocale(),
   ]);
+  const text = dictionary.activity;
+  const names = { system: text.system, deleted: dictionary.common.deletedUser };
   const lookups = await loadAuditTargets(workspaceId, collectTargets(entries));
   const rows: ActivityRow[] = entries.map((entry) => ({
     id: entry.id,
-    ...actorOf(entry),
-    ...describeActivity(entry, lookups),
+    ...actorOf(entry, names),
+    ...describeActivity(entry, lookups, dictionary),
     createdAt: entry.createdAt,
   }));
 
@@ -75,19 +83,19 @@ export default async function AuditPage({
   const link = (changes: Record<string, string | null>) =>
     withParams(basePath, search, { before: null, ...changes });
   const exportHref = withParams(`${basePath}/activity.csv`, search, { before: null });
-  const groups = groupByDay(rows, new Date());
+  const groups = groupByDay(rows, new Date(), locale, dictionary);
   const oldest = rows.at(-1);
 
   return (
     <PageReveal>
-      <MobileHeader title="Activity" backHref={workspacePath(workspaceId)} />
+      <MobileHeader title={text.mobileTitle} backHref={workspacePath(workspaceId)} />
       <div className="hidden md:block">
         <PageHeader
-          title="Activity log"
-          description={`Who did what in ${shortPlaceName(workspace.name)}. Only admins see this. Entries can't be edited or deleted.`}
+          title={text.title}
+          description={text.description(shortPlaceName(workspace.name))}
           actions={
             <ButtonLink href={exportHref} icon={Download} prefetch={false}>
-              Export CSV
+              {text.exportCsv}
             </ButtonLink>
           }
         />
@@ -95,24 +103,24 @@ export default async function AuditPage({
 
       <div className="flex flex-wrap items-center gap-2">
         <LinkSelect
-          label="Person"
+          label={text.person}
           value={query.actor}
           className="w-full sm:w-50"
           options={[
-            { value: ANY_ACTOR, label: 'Everyone', href: link({ actor: null }) },
+            { value: ANY_ACTOR, label: text.everyone, href: link({ actor: null }) },
             ...actors.map((actor) => ({
               value: actor.id,
               label: actor.name,
               href: link({ actor: actor.id }),
             })),
-            { value: SYSTEM_ACTOR, label: SYSTEM_NAME, href: link({ actor: SYSTEM_ACTOR }) },
+            { value: SYSTEM_ACTOR, label: text.system, href: link({ actor: SYSTEM_ACTOR }) },
           ]}
         />
         <FilterChips
-          label="Kind of activity"
+          label={text.kind}
           items={(Object.keys(ACTIVITY_CATEGORIES) as ActivityCategory[]).map((category) => ({
             href: link({ category: category === 'ALL' ? null : category }),
-            label: ACTIVITY_CATEGORIES[category].label,
+            label: text.categories[category],
             active: query.category === category,
           }))}
         />
@@ -120,11 +128,7 @@ export default async function AuditPage({
 
       {rows.length === 0 ? (
         <Card>
-          <EmptyState
-            icon={History}
-            title="Nothing recorded here"
-            body="Try another person or kind of activity."
-          />
+          <EmptyState icon={History} title={text.emptyTitle} body={text.emptyBody} />
         </Card>
       ) : (
         <TableWrap>
@@ -132,7 +136,7 @@ export default async function AuditPage({
             <section key={group.key} aria-label={group.label}>
               <header className="flex items-center justify-between border-b border-border bg-surface-2 px-5 py-2.5 text-xs">
                 <span className="font-semibold text-text-2">{group.label}</span>
-                {index === 0 && <span className="text-text-3">Cairo time</span>}
+                {index === 0 && <span className="text-text-3">{text.cairoTime}</span>}
               </header>
               <ul>
                 {group.entries.map((row) => (
@@ -143,8 +147,7 @@ export default async function AuditPage({
           ))}
           <TableFooter>
             <span>
-              Showing {pluralize(rows.length, 'entry', 'entries')}
-              {oldest && ` from ${formatCairoDate(oldest.createdAt)}`}
+              {text.showing(rows.length, oldest ? formatCairoDate(oldest.createdAt, locale) : null)}
             </span>
             {nextBefore && (
               <ButtonLink
@@ -152,7 +155,7 @@ export default async function AuditPage({
                 size="sm"
                 icon={ChevronDown}
               >
-                Older entries
+                {text.olderEntries}
               </ButtonLink>
             )}
           </TableFooter>

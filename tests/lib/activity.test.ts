@@ -8,6 +8,7 @@ import {
   plainText,
   type ActivityLookups,
 } from '@/lib/activity';
+import { ar } from '@/lib/i18n/dictionaries/ar';
 
 const lookups: ActivityLookups = {
   workspaceId: 'ws',
@@ -105,6 +106,29 @@ describe('describeActivity', () => {
       text: 'recorded an expense',
       meta: 'Elevator · EGP 3,200.00 · no split',
     });
+  });
+});
+
+describe('describeActivity in Arabic', () => {
+  const arabic = (action: string, details: unknown, targetId: string | null = null) =>
+    plainText(describeActivity({ action, details, targetId }, lookups, ar).segments);
+
+  it('keeps the links and writes the sentence around them', () => {
+    expect(arabic('payment.recorded', { unitId: 'unit-301', amountPiasters: 1 })).toBe(
+      'سجّل دفعة للوحدة A-301',
+    );
+    expect(arabic('maintenance.status_changed', { status: 'RESOLVED' }, 'req-41')).toBe(
+      'نقل الطلب Water leaking from bathroom ceiling إلى تم الحل',
+    );
+    expect(arabic('poll.closed', {}, 'poll-1')).toBe(
+      'أنهى التصويت «Allow pets in the garden?» مبكرًا',
+    );
+  });
+
+  it('labels days in Arabic', () => {
+    const now = new Date('2026-10-31T18:00:00Z');
+    const [group] = groupByDay([{ createdAt: now }], now, 'ar', ar);
+    expect(group.label).toBe('اليوم · السبت، 31 أكتوبر 2026');
   });
 });
 

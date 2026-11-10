@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Segment } from '@/lib/activity';
 import { formatCairoTime } from '@/lib/format';
 import { Avatar, type AvatarKind } from '@/components/ui/avatar';
+import { getLocale } from '@/server/i18n';
 
 export type ActivityRow = {
   id: string;
@@ -23,7 +24,8 @@ function SegmentText({ segment }: { segment: Segment }) {
   return segment.text;
 }
 
-export function ActivityEntryRow({ row }: { row: ActivityRow }) {
+export async function ActivityEntryRow({ row }: { row: ActivityRow }) {
+  const locale = await getLocale();
   return (
     <li className="flex min-h-14 items-center gap-3 border-b border-border px-5 py-3 last:border-b-0">
       <Avatar name={row.actorName} src={row.actorAvatarUrl} kind={row.actorKind} size="sm" />
@@ -44,7 +46,7 @@ export function ActivityEntryRow({ row }: { row: ActivityRow }) {
         dateTime={row.createdAt.toISOString()}
         className="shrink-0 text-xs whitespace-nowrap text-text-3"
       >
-        {formatCairoTime(row.createdAt)}
+        {formatCairoTime(row.createdAt, locale)}
       </time>
     </li>
   );

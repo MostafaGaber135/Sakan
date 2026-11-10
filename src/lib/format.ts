@@ -26,6 +26,8 @@ function partsFormatter(locale: Locale) {
 
 type CairoParts = Record<Intl.DateTimeFormatPartTypes, string>;
 
+const COMMAS: Record<Locale, string> = { en: ',', ar: '،' };
+
 function cairoParts(date: Date, locale: Locale) {
   const parts = partsFormatter(locale).formatToParts(date);
   return Object.fromEntries(parts.map((part) => [part.type, part.value])) as CairoParts;
@@ -33,7 +35,7 @@ function cairoParts(date: Date, locale: Locale) {
 
 export function formatCairoDateTime(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) {
   const parts = cairoParts(date, locale);
-  return `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
+  return `${parts.day} ${parts.month} ${parts.year}${COMMAS[locale]} ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
 }
 
 export function formatCairoDate(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) {
@@ -48,7 +50,7 @@ export function formatCairoDayMonth(date: Date, locale: Locale = DEFAULT_FORMAT_
 
 export function formatCairoDayMonthTime(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) {
   const parts = cairoParts(date, locale);
-  return `${parts.day} ${parts.month}, ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
+  return `${parts.day} ${parts.month}${COMMAS[locale]} ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
 }
 
 export function formatCairoTime(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) {
@@ -58,7 +60,7 @@ export function formatCairoTime(date: Date, locale: Locale = DEFAULT_FORMAT_LOCA
 
 export function formatCairoLongDate(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) {
   const parts = cairoParts(date, locale);
-  return `${parts.weekday}, ${parts.day} ${parts.month} ${parts.year}`;
+  return `${parts.weekday}${COMMAS[locale]} ${parts.day} ${parts.month} ${parts.year}`;
 }
 
 function monthName(month: number, locale: Locale) {

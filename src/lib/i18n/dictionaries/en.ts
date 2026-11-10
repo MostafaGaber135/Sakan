@@ -11,6 +11,8 @@ import { expenses } from './en/expenses';
 import { statement } from './en/statement';
 import { maintenance } from './en/maintenance';
 import { community } from './en/community';
+import { activity } from './en/activity';
+import { search } from './en/search';
 
 export const en = {
   ...core,
@@ -26,6 +28,8 @@ export const en = {
   statement,
   maintenance,
   community,
+  activity,
+  search,
 };
 
 export type Dictionary = typeof en;
