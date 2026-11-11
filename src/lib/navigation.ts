@@ -1,5 +1,6 @@
 import type { MemberRole } from '@/generated/prisma/client';
 import { PROFILE_PATH, unitStatementPath, workspacePath } from '@/lib/paths';
+import { en, type Dictionary } from '@/lib/i18n/dictionaries/en';
 
 export type NavKey =
   | 'dashboard'
@@ -27,31 +28,33 @@ export type NavItem = {
 
 export type NavGroup = { label?: string; items: NavItem[] };
 
-type GroupPlan = { label?: string; keys: NavKey[] };
+type GroupKey = keyof Dictionary['nav']['groups'];
+
+type GroupPlan = { group?: GroupKey; keys: NavKey[] };
 
 const SIDEBAR_PLAN: Record<MemberRole, GroupPlan[]> = {
   ADMIN: [
     { keys: ['dashboard'] },
-    { label: 'Building', keys: ['members', 'units'] },
-    { label: 'Money', keys: ['finance', 'expenses'] },
-    { label: 'Community', keys: ['maintenance', 'announcements', 'polls'] },
-    { label: 'Admin', keys: ['activity'] },
+    { group: 'building', keys: ['members', 'units'] },
+    { group: 'money', keys: ['finance', 'expenses'] },
+    { group: 'community', keys: ['maintenance', 'announcements', 'polls'] },
+    { group: 'admin', keys: ['activity'] },
   ],
   TREASURER: [
     { keys: ['dashboard'] },
-    { label: 'Building', keys: ['units'] },
-    { label: 'Money', keys: ['finance', 'expenses'] },
-    { label: 'Community', keys: ['maintenance', 'announcements', 'polls'] },
+    { group: 'building', keys: ['units'] },
+    { group: 'money', keys: ['finance', 'expenses'] },
+    { group: 'community', keys: ['maintenance', 'announcements', 'polls'] },
   ],
   STAFF: [
     { keys: ['dashboard'] },
-    { label: 'Work', keys: ['assigned'] },
-    { label: 'Community', keys: ['announcements'] },
+    { group: 'work', keys: ['assigned'] },
+    { group: 'community', keys: ['announcements'] },
   ],
   RESIDENT: [
     { keys: ['dashboard', 'myUnit'] },
-    { label: 'Money', keys: ['expenses'] },
-    { label: 'Community', keys: ['maintenance', 'announcements', 'polls'] },
+    { group: 'money', keys: ['expenses'] },
+    { group: 'community', keys: ['maintenance', 'announcements', 'polls'] },
   ],
 };
 
@@ -67,57 +70,63 @@ type NavContext = {
   role: MemberRole;
   myUnit?: { id: string; number: string };
   counts?: NavCounts;
+  dictionary?: Dictionary;
 };
 
 function describe(key: NavKey, context: NavContext): Omit<NavItem, 'count'> | null {
   const { workspaceId, role, myUnit } = context;
+  const nav = (context.dictionary ?? en).nav;
   const items: Record<NavKey, Omit<NavItem, 'key' | 'count'> | null> = {
     dashboard: {
-      label: role === 'RESIDENT' ? 'Home' : 'Dashboard',
-      shortLabel: 'Home',
+      label: role === 'RESIDENT' ? nav.home : nav.dashboard,
+      shortLabel: nav.home,
       href: workspacePath(workspaceId),
     },
     members: {
-      label: 'Members',
-      shortLabel: 'Members',
+      label: nav.members,
+      shortLabel: nav.members,
       href: workspacePath(workspaceId, 'members'),
     },
-    units: { label: 'Units', shortLabel: 'Units', href: workspacePath(workspaceId, 'units') },
+    units: { label: nav.units, shortLabel: nav.units, href: workspacePath(workspaceId, 'units') },
     myUnit: myUnit
       ? {
-          label: `My unit · ${myUnit.number}`,
-          shortLabel: 'My unit',
+          label: nav.myUnit(myUnit.number),
+          shortLabel: nav.myUnitShort,
           href: unitStatementPath(workspaceId, myUnit.id),
         }
       : null,
-    finance: { label: 'Finance', shortLabel: 'Money', href: workspacePath(workspaceId, 'finance') },
+    finance: {
+      label: nav.finance,
+      shortLabel: nav.financeShort,
+      href: workspacePath(workspaceId, 'finance'),
+    },
     expenses: {
-      label: 'Expenses',
-      shortLabel: 'Expenses',
+      label: nav.expenses,
+      shortLabel: nav.expenses,
       href: workspacePath(workspaceId, 'expenses'),
     },
     maintenance: {
-      label: 'Maintenance',
-      shortLabel: 'Requests',
+      label: nav.maintenance,
+      shortLabel: nav.requestsShort,
       href: workspacePath(workspaceId, 'maintenance'),
     },
     assigned: {
-      label: 'Assigned to me',
-      shortLabel: 'Requests',
+      label: nav.assigned,
+      shortLabel: nav.requestsShort,
       href: workspacePath(workspaceId, 'maintenance'),
     },
     announcements: {
-      label: 'Announcements',
-      shortLabel: role === 'STAFF' ? 'News' : 'Community',
+      label: nav.announcements,
+      shortLabel: role === 'STAFF' ? nav.newsShort : nav.communityShort,
       href: workspacePath(workspaceId, 'announcements'),
     },
-    polls: { label: 'Polls', shortLabel: 'Polls', href: workspacePath(workspaceId, 'polls') },
+    polls: { label: nav.polls, shortLabel: nav.polls, href: workspacePath(workspaceId, 'polls') },
     activity: {
-      label: 'Activity log',
-      shortLabel: 'Activity',
+      label: nav.activity,
+      shortLabel: nav.activityShort,
       href: workspacePath(workspaceId, 'audit'),
     },
-    account: { label: 'Profile and security', shortLabel: 'Account', href: PROFILE_PATH },
+    account: { label: nav.account, shortLabel: nav.accountShort, href: PROFILE_PATH },
   };
   const item = items[key];
   return item ? { key, ...item } : null;
@@ -132,7 +141,10 @@ function toItems(keys: NavKey[], context: NavContext): NavItem[] {
 
 export function sidebarGroups(context: NavContext): NavGroup[] {
   return SIDEBAR_PLAN[context.role]
-    .map((group) => ({ label: group.label, items: toItems(group.keys, context) }))
+    .map((plan) => ({
+      label: plan.group && (context.dictionary ?? en).nav.groups[plan.group],
+      items: toItems(plan.keys, context),
+    }))
     .filter((group) => group.items.length > 0);
 }
 

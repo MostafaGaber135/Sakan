@@ -6,6 +6,7 @@ import { endResidencyAction, setRepresentativeAction } from '@/server/actions/re
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useToast } from '@/components/ui/toast';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 type ResidentActionsProps = {
   workspaceId: string;
@@ -26,6 +27,7 @@ export function ResidentActions({
   const [confirmingEnd, setConfirmingEnd] = useState(false);
   const [endError, setEndError] = useState<string>();
   const showToast = useToast();
+  const text = useDictionary().units.residentActions;
 
   function makeRepresentative() {
     startTransition(async () => {
@@ -33,7 +35,7 @@ export function ResidentActions({
       showToast(
         result.error
           ? { tone: 'danger', title: result.error }
-          : { tone: 'success', title: `${residentName} now votes for ${unitNumber}` },
+          : { tone: 'success', title: text.nowVotes(residentName, unitNumber) },
       );
     });
   }
@@ -46,7 +48,7 @@ export function ResidentActions({
         return;
       }
       setConfirmingEnd(false);
-      showToast({ tone: 'success', title: `${residentName} moved out of ${unitNumber}` });
+      showToast({ tone: 'success', title: text.movedOut(residentName, unitNumber) });
     });
   }
 
@@ -54,7 +56,7 @@ export function ResidentActions({
     <div className="flex flex-wrap gap-2">
       {!isRepresentative && (
         <Button size="sm" onClick={makeRepresentative} disabled={pending}>
-          Make representative
+          {text.makeRepresentative}
         </Button>
       )}
       <Button
@@ -63,14 +65,14 @@ export function ResidentActions({
         onClick={() => setConfirmingEnd(true)}
         disabled={pending}
       >
-        End residency
+        {text.endResidency}
       </Button>
       <ConfirmDialog
         open={confirmingEnd}
         onClose={() => setConfirmingEnd(false)}
-        title={`End ${residentName}'s residency?`}
-        body={`They stop being a resident of ${unitNumber} today and lose its statement and vote. Their payments stay on the statement.`}
-        confirmLabel="End residency"
+        title={text.confirmTitle(residentName)}
+        body={text.confirmBody(unitNumber)}
+        confirmLabel={text.endResidency}
         pending={pending}
         error={endError}
         formAction={endResidency}

@@ -6,6 +6,7 @@ import type { FormState } from '@/lib/form-state';
 import { acceptInvitationAction, declineInvitationAction } from '@/server/actions/invitation';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 type InvitationBannerProps = {
   token: string;
@@ -17,6 +18,7 @@ export function InvitationBanner({ token, title, meta }: InvitationBannerProps) 
   const showToast = useToast();
   const [accepting, startAccepting] = useTransition();
   const [declining, startDeclining] = useTransition();
+  const text = useDictionary().workspaces.invitation;
 
   function run(action: (token: string) => Promise<FormState>, start: typeof startAccepting) {
     start(async () => {
@@ -42,7 +44,7 @@ export function InvitationBanner({ token, title, meta }: InvitationBannerProps) 
           disabled={accepting}
           onClick={() => run(declineInvitationAction, startDeclining)}
         >
-          Decline
+          {text.decline}
         </Button>
         <Button
           size="sm"
@@ -50,7 +52,7 @@ export function InvitationBanner({ token, title, meta }: InvitationBannerProps) 
           disabled={declining}
           onClick={() => run(acceptInvitationAction, startAccepting)}
         >
-          Accept
+          {text.accept}
         </Button>
       </div>
     </li>

@@ -4,11 +4,12 @@ import { StaggerItem, StaggerList } from '@/components/motion/stagger-list';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { ChevronRight, LayoutGrid, LogOut, Menu as MenuIcon } from 'lucide-react';
+import { Bell, ChevronRight, LayoutGrid, LogOut, Menu as MenuIcon } from 'lucide-react';
 import { cx } from '@/lib/class-names';
 import { activeNavKey, type NavGroup, type NavItem } from '@/lib/navigation';
-import { HOME_PATH, PROFILE_PATH } from '@/lib/paths';
+import { HOME_PATH, NOTIFICATIONS_PATH, PROFILE_PATH } from '@/lib/paths';
 import { signOutAction } from '@/server/actions/auth';
+import { useDictionary } from '@/components/i18n/locale-provider';
 import { Avatar } from '@/components/ui/avatar';
 import { Modal } from '@/components/ui/modal';
 import { DIRECTIONAL_NAV_KEYS, NAV_ICONS } from './nav-icons';
@@ -29,11 +30,12 @@ export function MobileNav({ tabs, moreGroups, allItems, user }: MobileNavProps) 
   const [moreOpen, setMoreOpen] = useState(false);
   const active = activeNavKey(pathname, allItems);
   const activeInTabs = tabs.some((tab) => tab.key === active);
+  const dictionary = useDictionary();
 
   return (
     <>
       <nav
-        aria-label="Workspace"
+        aria-label={dictionary.nav.workspace}
         className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-5 border-t border-border bg-surface md:hidden"
       >
         {tabs.map((tab) => {
@@ -71,10 +73,10 @@ export function MobileNav({ tabs, moreGroups, allItems, user }: MobileNavProps) 
             aria-hidden
             className={!activeInTabs && active ? 'text-accent' : ''}
           />
-          More
+          {dictionary.nav.more}
         </button>
       </nav>
-      <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
+      <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title={dictionary.nav.more}>
         <MoreList
           groups={moreGroups}
           user={user}
@@ -118,6 +120,7 @@ function MoreList({
   open: boolean;
   onNavigate: () => void;
 }) {
+  const dictionary = useDictionary();
   return (
     <StaggerList show={open} className="flex flex-col">
       {groups.map((group) => (
@@ -140,14 +143,25 @@ function MoreList({
         </StaggerItem>
       ))}
       <StaggerItem>
-        <p className="pt-4 pb-1 text-xs font-medium text-text-3">Account</p>
+        <p className="pt-4 pb-1 text-xs font-medium text-text-3">
+          {dictionary.accountMenu.accountSection}
+        </p>
+        <MoreRow href={NOTIFICATIONS_PATH} onNavigate={onNavigate}>
+          <Bell size={18} strokeWidth={1.75} aria-hidden className="text-text-3" />
+          <span className="flex-1">{dictionary.notifications.title}</span>
+          {user.unreadNotifications > 0 && (
+            <span className="text-sm font-medium text-accent tabular-nums">
+              {dictionary.notifications.newCount(user.unreadNotifications)}
+            </span>
+          )}
+        </MoreRow>
         <MoreRow href={PROFILE_PATH} onNavigate={onNavigate}>
           <Avatar name={user.name} src={user.avatarUrl} size="sm" />
-          <span className="flex-1">Profile and security</span>
+          <span className="flex-1">{dictionary.accountMenu.profile}</span>
         </MoreRow>
         <MoreRow href={HOME_PATH} onNavigate={onNavigate}>
           <LayoutGrid size={18} strokeWidth={1.75} aria-hidden className="text-text-3" />
-          <span className="flex-1">Switch workspace</span>
+          <span className="flex-1">{dictionary.accountMenu.switchWorkspace}</span>
         </MoreRow>
         <form action={signOutAction}>
           <button
@@ -155,7 +169,7 @@ function MoreList({
             className="-mx-6 flex min-h-14 w-[calc(100%+48px)] items-center gap-3 px-6 text-start text-base"
           >
             <LogOut size={18} strokeWidth={1.75} aria-hidden className="icon-flip text-text-3" />
-            Sign out
+            {dictionary.accountMenu.signOut}
           </button>
         </form>
       </StaggerItem>

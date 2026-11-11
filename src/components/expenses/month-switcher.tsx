@@ -6,6 +6,7 @@ import { shiftPeriod } from '@/lib/money';
 import { ButtonLink } from '@/components/ui/button';
 import { MonthPicker } from '@/components/ui/date-pickers';
 import { useHrefWith } from '@/components/ui/use-href-with';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 const PERIOD_PARAM = 'period';
 
@@ -13,6 +14,7 @@ export function MonthSwitcher({ period, current }: { period: string; current: st
   const router = useRouter();
   const hrefWith = useHrefWith();
   const hrefFor = (next: string) => hrefWith({ [PERIOD_PARAM]: next });
+  const text = useDictionary().expenses;
 
   return (
     <div className="flex items-center gap-2">
@@ -20,7 +22,7 @@ export function MonthSwitcher({ period, current }: { period: string; current: st
         href={hrefFor(shiftPeriod(period, -1))}
         iconOnly
         icon={ChevronLeft}
-        aria-label="Previous month"
+        aria-label={text.previousMonth}
         className="icon-flip"
         scroll={false}
       />
@@ -34,7 +36,7 @@ export function MonthSwitcher({ period, current }: { period: string; current: st
         href={hrefFor(shiftPeriod(period, 1))}
         iconOnly
         icon={ChevronRight}
-        aria-label="Next month"
+        aria-label={text.nextMonth}
         className="icon-flip"
         scroll={false}
       />

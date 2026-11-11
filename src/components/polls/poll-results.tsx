@@ -1,9 +1,12 @@
 import { RefreshCw } from 'lucide-react';
 import { majorityThreshold, pollOutcome, type PollTally } from '@/lib/polls';
-import { pluralize } from '@/lib/text';
+import type { Dictionary } from '@/lib/i18n';
+import { getDictionary } from '@/server/i18n';
 import { Bar, percentOf } from '@/components/ui/bar';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Pill } from '@/components/ui/pill';
+
+type ResultsText = Dictionary['community']['polls']['results'];
 
 type ResultsCardProps = {
   tally: PollTally;
@@ -11,17 +14,18 @@ type ResultsCardProps = {
   myUnitsByOption: Map<string, string[]>;
 };
 
-export function ResultsCard({ tally, isOpen, myUnitsByOption }: ResultsCardProps) {
+export async function ResultsCard({ tally, isOpen, myUnitsByOption }: ResultsCardProps) {
+  const text = (await getDictionary()).community.polls.results;
   const outcome = pollOutcome(tally);
   return (
     <Card aria-labelledby="results-heading">
       <CardHeader
-        title={<span id="results-heading">{isOpen ? 'Live results' : 'Final results'}</span>}
+        title={<span id="results-heading">{isOpen ? text.live : text.final}</span>}
         aside={
           isOpen && (
             <span className="flex items-center gap-1.5">
               <RefreshCw size={12} strokeWidth={1.75} aria-hidden />
-              Updates live · counted per unit
+              {text.updatesLive}
             </span>
           )
         }
@@ -40,9 +44,7 @@ export function ResultsCard({ tally, isOpen, myUnitsByOption }: ResultsCardProps
               </span>
               <span className="flex items-center gap-3 text-sm tabular-nums">
                 <span className="text-text-3">{percentOf(option.votes, tally.totalVotes)}%</span>
-                <span className="w-16 text-end font-semibold">
-                  {pluralize(option.votes, 'unit')}
-                </span>
+                <span className="w-16 text-end font-semibold">{text.units(option.votes)}</span>
               </span>
             </div>
             <Bar
@@ -50,19 +52,19 @@ export function ResultsCard({ tally, isOpen, myUnitsByOption }: ResultsCardProps
               total={tally.eligibleUnits}
               lead={outcome.leader?.id === option.id}
               large
-              label={`${option.label}: ${pluralize(option.votes, 'unit')}`}
+              label={text.optionUnits(option.label, option.votes)}
             />
           </div>
         ))}
         <div className="flex justify-between border-t border-border pt-4 text-sm">
           <span className="text-text-2">
             <span className="font-semibold text-text tabular-nums">
-              {tally.totalVotes} of {tally.eligibleUnits}
+              {text.votedOf(tally.totalVotes, tally.eligibleUnits)}
             </span>{' '}
-            units voted
+            {text.unitsVoted}
           </span>
           <span className="text-text-3 tabular-nums">
-            {tally.eligibleUnits - tally.totalVotes} haven&apos;t voted
+            {text.notVoted(tally.eligibleUnits - tally.totalVotes)}
           </span>
         </div>
       </CardBody>
@@ -70,41 +72,48 @@ export function ResultsCard({ tally, isOpen, myUnitsByOption }: ResultsCardProps
   );
 }
 
-function pluralityText(tally: PollTally) {
+function pluralityText(tally: PollTally, text: ResultsText) {
   const outcome = pollOutcome(tally);
   if (outcome.kind === 'none') {
-    return { title: 'No votes yet', body: 'The leading option appears after the first vote.' };
+    return { title: text.noVotesTitle, body: text.noVotesBody };
   }
   if (outcome.kind === 'tie') {
-    const names = outcome.leaders.map((option) => option.label).join(' and ');
-    return { title: 'Tie', body: `${names} have ${pluralize(outcome.topVotes, 'unit')} each.` };
+    const names = outcome.leaders.map((option) => option.label);
+    return { title: text.tie, body: text.tieBody(names, outcome.topVotes) };
   }
   return {
     title: outcome.leader?.label ?? '',
-    body: `${outcome.topVotes} of ${pluralize(tally.totalVotes, 'vote')} cast · ${percentOf(outcome.topVotes, tally.totalVotes)}% of voters.`,
+    body: text.leaderBody(
+      outcome.topVotes,
+      tally.totalVotes,
+      percentOf(outcome.topVotes, tally.totalVotes),
+    ),
   };
 }
 
-function majorityText(tally: PollTally) {
+function majorityText(tally: PollTally, text: ResultsText) {
   const outcome = pollOutcome(tally);
-  const needed = majorityThreshold(tally.eligibleUnits);
   if (outcome.kind === 'majority') {
-    return `${outcome.leader?.label} has more than half of all ${tally.eligibleUnits} units.`;
+    return text.majorityReached(outcome.leader?.label ?? '', tally.eligibleUnits);
   }
-  const more = outcome.unitsShort;
-  return `No option has ${needed} of ${tally.eligibleUnits} units yet. ${more} more ${more === 1 ? 'unit is' : 'units are'} needed for the leading option.`;
+  const needed = majorityThreshold(tally.eligibleUnits);
+  return text.majorityMissing(needed, tally.eligibleUnits, outcome.unitsShort);
 }
 
-export function OutcomeCards({ tally }: { tally: PollTally }) {
+export async function OutcomeCards({ tally }: { tally: PollTally }) {
+  const text = (await getDictionary()).community.polls.results;
   const outcome = pollOutcome(tally);
-  const plurality = pluralityText(tally);
+  const plurality = pluralityText(tally, text);
   const reached = outcome.kind === 'majority';
   const needed = majorityThreshold(tally.eligibleUnits);
 
   return (
     <>
       <Card aria-labelledby="plurality-heading">
-        <CardHeader title={<span id="plurality-heading">Plurality</span>} aside="Most votes" />
+        <CardHeader
+          title={<span id="plurality-heading">{text.plurality}</span>}
+          aside={text.mostVotes}
+        />
         <CardBody className="flex flex-col gap-1.5">
           <span className="text-h2">{plurality.title}</span>
           <span className="text-sm text-text-2">{plurality.body}</span>
@@ -112,50 +121,51 @@ export function OutcomeCards({ tally }: { tally: PollTally }) {
       </Card>
       <Card aria-labelledby="majority-heading">
         <CardHeader
-          title={<span id="majority-heading">Absolute majority</span>}
-          aside="More than half of all units"
+          title={<span id="majority-heading">{text.majority}</span>}
+          aside={text.moreThanHalf}
         />
         <CardBody className="flex flex-col gap-3">
           <Pill tone={reached ? 'success' : 'warning'} className="self-start">
-            {reached ? 'Reached' : 'Not reached'}
+            {reached ? text.reached : text.notReached}
           </Pill>
           <Bar
             value={outcome.topVotes}
             total={tally.eligibleUnits}
             tone={reached ? 'success' : 'warning'}
-            label={`${outcome.topVotes} of ${tally.eligibleUnits} units, ${needed} needed`}
+            label={text.barLabel(outcome.topVotes, tally.eligibleUnits, needed)}
           />
           <div className="flex justify-between text-xs text-text-3">
-            <span>
-              {outcome.topVotes} of {tally.eligibleUnits} units
-            </span>
-            <span>{needed} needed</span>
+            <span>{text.unitsOf(outcome.topVotes, tally.eligibleUnits)}</span>
+            <span>{text.needed(needed)}</span>
           </div>
-          <p className="text-sm text-text-2">{majorityText(tally)}</p>
+          <p className="text-sm text-text-2">{majorityText(tally, text)}</p>
         </CardBody>
       </Card>
     </>
   );
 }
 
-export function UnitsVotedCard({ units }: { units: { number: string; voted: boolean }[] }) {
+export async function UnitsVotedCard({ units }: { units: { number: string; voted: boolean }[] }) {
+  const text = (await getDictionary()).community.polls.results;
   return (
     <Card aria-labelledby="units-voted-heading">
       <CardBody className="flex flex-col gap-3">
         <h2 id="units-voted-heading" className="text-sm font-semibold">
-          Units that voted
+          {text.unitsThatVoted}
         </h2>
         <ul className="flex flex-wrap gap-1.5">
           {units.map((unit) => (
             <li key={unit.number}>
               <Pill tone={unit.voted ? 'success' : 'outline'}>
-                <span className="sr-only">{unit.voted ? 'Voted: ' : 'Not voted: '}</span>
+                <span className="sr-only">
+                  {unit.voted ? text.votedPrefix : text.notVotedPrefix}
+                </span>
                 {unit.number}
               </Pill>
             </li>
           ))}
         </ul>
-        <p className="text-xs text-text-3">Which option each unit chose is not shown.</p>
+        <p className="text-xs text-text-3">{text.secret}</p>
       </CardBody>
     </Card>
   );

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 const INITIAL_STATE: FormState = {};
 
@@ -19,6 +20,7 @@ type ClosePollButtonProps = {
 export function ClosePollButton({ workspaceId, pollId, summary }: ClosePollButtonProps) {
   const showToast = useToast();
   const [open, setOpen] = useState(false);
+  const text = useDictionary().community.polls.close;
   const [state, formAction, pending] = useActionState(
     () => closePollAction(workspaceId, pollId),
     INITIAL_STATE,
@@ -26,18 +28,18 @@ export function ClosePollButton({ workspaceId, pollId, summary }: ClosePollButto
 
   useActionSuccess(state, () => {
     setOpen(false);
-    showToast({ tone: 'success', title: 'Poll closed', body: 'These are now the final results.' });
+    showToast({ tone: 'success', title: text.done, body: text.doneBody });
   });
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Close poll early</Button>
+      <Button onClick={() => setOpen(true)}>{text.button}</Button>
       <ConfirmDialog
         open={open}
         onClose={() => setOpen(false)}
-        title="Close this poll now?"
+        title={text.title}
         body={summary}
-        confirmLabel="Close poll"
+        confirmLabel={text.confirm}
         pending={pending}
         error={state.error}
         formAction={formAction}

@@ -13,11 +13,9 @@ import { cairoToday } from '@/lib/dates';
 import { toIsoDate } from '@/lib/calendar';
 import { formatCairoDateTime } from '@/lib/format';
 import { can } from '@/lib/permissions';
+import { getDictionary, getLocale } from '@/server/i18n';
 
 type RouteContext = { params: Promise<{ workspaceId: string }> };
-
-const HEADER = ['Time (Cairo)', 'Person', 'What happened', 'Details'];
-const SYSTEM_NAME = 'Sakan (automatic)';
 
 export async function GET(request: Request, { params }: RouteContext) {
   const { workspaceId } = await params;
@@ -31,17 +29,24 @@ export async function GET(request: Request, { params }: RouteContext) {
     actor: query.actor,
     actionPrefixes: categoryPrefixes(query.category),
   });
-  const lookups = await loadAuditTargets(workspaceId, collectTargets(entries));
+  const [lookups, dictionary, locale] = await Promise.all([
+    loadAuditTargets(workspaceId, collectTargets(entries)),
+    getDictionary(),
+    getLocale(),
+  ]);
 
   const rows = entries.map((entry) => {
-    const description = describeActivity(entry, lookups);
+    const description = describeActivity(entry, lookups, dictionary);
     return [
-      formatCairoDateTime(entry.createdAt),
-      entry.actor?.name ?? SYSTEM_NAME,
+      formatCairoDateTime(entry.createdAt, locale),
+      entry.actor?.name ?? dictionary.activity.system,
       plainText(description.segments),
       description.meta,
     ];
   });
 
-  return csvResponse(`activity-${toIsoDate(cairoToday())}.csv`, toCsv(HEADER, rows));
+  return csvResponse(
+    `activity-${toIsoDate(cairoToday())}.csv`,
+    toCsv(dictionary.activity.csv.header, rows),
+  );
 }

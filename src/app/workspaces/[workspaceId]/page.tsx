@@ -3,6 +3,7 @@ import { requireMember } from '@/server/auth/permissions';
 import { loadManagerDashboard, loadResidentHome, loadStaffHome } from '@/server/dashboard';
 import { formatCairoLongDate, greetingFor } from '@/lib/format';
 import { PageHeader } from '@/components/ui/page-header';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { ManagerActions, ManagerDashboard } from '@/components/dashboard/manager-dashboard';
 import { ResidentHome } from '@/components/dashboard/resident-home';
 import { StaffHome } from '@/components/dashboard/staff-home';
@@ -20,12 +21,13 @@ export default async function WorkspaceDashboardPage({
   const { user, membership } = await requireMember(workspaceId);
   const now = new Date();
   const isManager = MANAGER_ROLES.has(membership.role);
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
 
   return (
     <PageReveal>
       <PageHeader
-        eyebrow={formatCairoLongDate(now)}
-        title={`${greetingFor(now)}, ${firstName(user.name)}`}
+        eyebrow={formatCairoLongDate(now, locale)}
+        title={dictionary.dashboard.greeting(greetingFor(now, locale), firstName(user.name))}
         actions={
           isManager && (
             <div className="hidden gap-2 md:flex">

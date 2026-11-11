@@ -1,10 +1,11 @@
 import { balanceStatus, type BalanceStatus } from '@/lib/balances';
 import { Pill, type PillTone } from '@/components/ui/pill';
+import { getDictionary } from '@/server/i18n';
 
-const STATUS_PILLS: Record<BalanceStatus, { tone: PillTone; label: string }> = {
-  owes: { tone: 'danger', label: 'Owes' },
-  paid: { tone: 'neutral', label: 'Paid up' },
-  credit: { tone: 'success', label: 'Credit' },
+const STATUS_TONES: Record<BalanceStatus, PillTone> = {
+  owes: 'danger',
+  paid: 'neutral',
+  credit: 'success',
 };
 
 const STATUS_TEXT_CLASSES: Record<BalanceStatus, string> = {
@@ -13,11 +14,12 @@ const STATUS_TEXT_CLASSES: Record<BalanceStatus, string> = {
   credit: 'text-success-text',
 };
 
-export function BalancePill({ balance }: { balance: number }) {
-  const { tone, label } = STATUS_PILLS[balanceStatus(balance)];
+export async function BalancePill({ balance }: { balance: number }) {
+  const status = balanceStatus(balance);
+  const labels = (await getDictionary()).labels.balancePills;
   return (
-    <Pill tone={tone} dot>
-      {label}
+    <Pill tone={STATUS_TONES[status]} dot>
+      {labels[status]}
     </Pill>
   );
 }

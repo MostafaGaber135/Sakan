@@ -13,7 +13,9 @@ import {
   type SortDirection,
 } from '@/components/ui/table';
 import { cx } from '@/lib/class-names';
-import { balanceWord } from '@/lib/balances';
+import { balanceStatus } from '@/lib/balances';
+import type { Dictionary } from '@/lib/i18n';
+import { getDictionary } from '@/server/i18n';
 import { BalancePill, balanceTextClass } from '@/components/money/balance-pill';
 
 type UnitResident = { userId: string; name: string; type: string; isRepresentative: boolean };
@@ -43,10 +45,12 @@ type UnitsTableProps = {
 
 const MAX_AVATARS = 2;
 
-function ResidentsCell({ unit }: { unit: UnitRow }) {
+type TableText = Dictionary['units']['table'];
+
+function ResidentsCell({ unit, text }: { unit: UnitRow; text: TableText }) {
   const lead = unit.representative;
   if (!lead) {
-    return <span className="text-text-3">No residents</span>;
+    return <span className="text-text-3">{text.noResidents}</span>;
   }
   const others = unit.residents.length - 1;
   return (
@@ -66,13 +70,13 @@ function ResidentsCell({ unit }: { unit: UnitRow }) {
         ))}
       </span>
       <span className="truncate">{lead.name}</span>
-      {lead.type === 'TENANT' && <span className="text-sm text-text-3">tenant</span>}
+      {lead.type === 'TENANT' && <span className="text-sm text-text-3">{text.tenant}</span>}
       {others > 0 && <span className="text-sm text-text-3">+{others}</span>}
     </div>
   );
 }
 
-export function UnitsTable({
+export async function UnitsTable({
   rows,
   selectedUnitId,
   showBalances,
@@ -81,6 +85,7 @@ export function UnitsTable({
   sort,
   totals,
 }: UnitsTableProps) {
+  const text = (await getDictionary()).units.table;
   const directionOf = (column: UnitSortColumn) =>
     sort.column === column ? sort.direction : undefined;
 
@@ -89,21 +94,21 @@ export function UnitsTable({
       <Table>
         <thead>
           <tr>
-            <SortHeader label="Unit" href={sortHref('unit')} direction={directionOf('unit')} />
-            <Th numeric>Floor</Th>
+            <SortHeader label={text.unit} href={sortHref('unit')} direction={directionOf('unit')} />
+            <Th numeric>{text.floor}</Th>
             <SortHeader
-              label="Area m²"
+              label={text.area}
               href={sortHref('area')}
               direction={directionOf('area')}
               align="end"
             />
-            <Th numeric>Occupants</Th>
-            <Th>Residents</Th>
+            <Th numeric>{text.occupants}</Th>
+            <Th>{text.residents}</Th>
             {showBalances && (
               <>
-                <Th aria-label="Status" />
+                <Th aria-label={text.status} />
                 <SortHeader
-                  label="Balance"
+                  label={text.balance}
                   href={sortHref('balance')}
                   direction={directionOf('balance')}
                   align="end"
@@ -129,7 +134,7 @@ export function UnitsTable({
                 <Td numeric>{unit.areaSqm}</Td>
                 <Td numeric>{unit.occupants}</Td>
                 <Td>
-                  <ResidentsCell unit={unit} />
+                  <ResidentsCell unit={unit} text={text} />
                 </Td>
                 {showBalances && (
                   <>
@@ -146,7 +151,7 @@ export function UnitsTable({
           </MotionRows>
         </tbody>
         <TotalRow>
-          <Td>{totals.count} units</Td>
+          <Td>{text.totalUnits(totals.count)}</Td>
           <Td />
           <Td numeric>{totals.areaSqm.toLocaleString('en-US')}</Td>
           <Td numeric>{totals.occupants}</Td>
@@ -158,7 +163,7 @@ export function UnitsTable({
                 <Money
                   piasters={totals.owedPiasters}
                   tone={totals.owedPiasters > 0 ? 'owed' : 'neutral'}
-                  suffix="owed"
+                  suffix={text.owed}
                 />
               </Td>
             </>
@@ -169,7 +174,7 @@ export function UnitsTable({
   );
 }
 
-export function UnitsList({
+export async function UnitsList({
   rows,
   showBalances,
   unitHref,
@@ -178,6 +183,7 @@ export function UnitsList({
   showBalances: boolean;
   unitHref: (unitId: string) => string;
 }) {
+  const dictionary = await getDictionary();
   return (
     <ul className="-mx-4 border-y border-border bg-surface md:hidden">
       {rows.map((unit) => (
@@ -189,10 +195,15 @@ export function UnitsList({
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{unit.number}</span>
               <span className="block text-xs text-text-3">
-                Floor {unit.floor} · {unit.areaSqm} m² · {unit.occupants} people
+                {dictionary.units.table.mobileMeta(unit.floor, unit.areaSqm, unit.occupants)}
               </span>
             </span>
-            {showBalances && <BalanceFigure balance={unit.balance} />}
+            {showBalances && (
+              <BalanceFigure
+                balance={unit.balance}
+                word={dictionary.workspaces.balance[balanceStatus(unit.balance)]}
+              />
+            )}
           </Link>
         </li>
       ))}
@@ -200,14 +211,12 @@ export function UnitsList({
   );
 }
 
-function BalanceFigure({ balance }: { balance: number }) {
+function BalanceFigure({ balance, word }: { balance: number; word: string }) {
   const tone = balanceTextClass(balance);
   return (
     <span className="text-end">
       <span className={cx('block tabular-nums', tone)}>{formatAmount(Math.abs(balance))}</span>
-      <span className={cx('block text-xs', balance === 0 ? 'text-text-3' : tone)}>
-        {balanceWord(balance)}
-      </span>
+      <span className={cx('block text-xs', balance === 0 ? 'text-text-3' : tone)}>{word}</span>
     </span>
   );
 }

@@ -1,6 +1,7 @@
 import type { MaintenancePriority, MaintenanceStatus } from '@/generated/prisma/client';
 import { firstParam, oneOf, type SearchParams, type SortDirection } from '@/lib/search-params';
 import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
+import { en } from '@/lib/i18n/dictionaries/en';
 
 export const REQUEST_STAGES = [
   'OPEN',
@@ -140,48 +141,29 @@ export function shapeRequestList<Request extends ListedRequest>(
   };
 }
 
-export function attentionSummary(requests: ListedRequest[]) {
+export function attentionSummary(
+  requests: ListedRequest[],
+  text: typeof en.maintenance.summary = en.maintenance.summary,
+) {
   const active = requests.filter((request) => isActiveStage(requestStage(request)));
   const urgent = active.filter((request) => request.priority === 'URGENT').length;
   if (active.length === 0) {
-    return 'Nothing needs attention';
+    return text.nothing;
   }
-  return urgent > 0
-    ? `${active.length} need attention · ${urgent} urgent`
-    : `${active.length} need attention`;
+  return urgent > 0 ? text.activeUrgent(active.length, urgent) : text.active(active.length);
 }
 
-const STAGE_WORDS: Record<StageFilter, string> = {
-  ALL: '',
-  OPEN: 'open',
-  ASSIGNED: 'assigned',
-  IN_PROGRESS: 'in-progress',
-  RESOLVED: 'resolved',
-  CLOSED: 'closed',
-  CANCELLED: 'cancelled',
-};
-
-const PRIORITY_WORDS: Record<PriorityFilter, string> = {
-  ALL: '',
-  URGENT: 'urgent',
-  NORMAL: 'normal-priority',
-  LOW: 'low-priority',
-};
-
-const LOCATION_PHRASES: Record<LocationFilter, string> = {
-  all: '',
-  units: ' in units',
-  common: ' in common areas',
-};
-
-export function emptyListTitle(query: MaintenanceListQuery) {
+export function emptyListTitle(
+  query: MaintenanceListQuery,
+  text: typeof en.maintenance.empty = en.maintenance.empty,
+) {
   if (query.search) {
-    return `No requests match "${query.search}"`;
+    return text.matching(query.search);
   }
-  const words = [PRIORITY_WORDS[query.priority], STAGE_WORDS[query.stage], 'requests']
+  const words = [text.priorities[query.priority], text.stages[query.stage]]
     .filter(Boolean)
     .join(' ');
-  return `No ${words}${LOCATION_PHRASES[query.location]}`;
+  return text.title(words, text.locations[query.location]);
 }
 
 export function isFiltered(query: MaintenanceListQuery, defaultAssignee: string) {

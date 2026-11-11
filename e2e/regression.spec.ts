@@ -1,0 +1,314 @@
+import { expect, test, type Page } from '@playwright/test';
+import { DEMO_PASSWORD, findWorkspaceId, signedInPage } from './session';
+
+const MOBILE_WIDTH = 390;
+const NEW_PASSWORD = 'Nile-Tower-7';
+
+function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  return errors;
+}
+
+async function horizontalOverflow(page: Page) {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  );
+}
+
+test.describe('auth', () => {
+  test('password field has a show/hide toggle and the rules checklist', async ({ page }) => {
+    await page.goto('/sign-up');
+    const password = page.getByLabel('Password', { exact: true });
+    await password.fill('abc');
+    await expect(password).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Show password' }).first().click();
+    await expect(password).toHaveAttribute('type', 'text');
+    for (const rule of [
+      'At least 8 characters',
+      'Uppercase and lowercase letters',
+      'At least one number',
+    ]) {
+      await expect(page.locator('li', { hasText: rule })).toBeVisible();
+    }
+  });
+
+  test('sign-up validates every field inline and keeps typed passwords', async ({ page }) => {
+    await page.goto('/sign-up');
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByText('Name must be at least 2 characters.')).toBeVisible();
+    await expect(page.getByText('Enter your email.')).toBeVisible();
+    await page.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
+    await page.getByLabel('Confirm password').fill('Different-1');
+    await page.getByLabel('Confirm password').blur();
+    await expect(page.getByText("Passwords don't match.")).toBeVisible();
+    await expect(page.getByLabel('Password', { exact: true })).toHaveValue(NEW_PASSWORD);
+  });
+
+  test('sign-up asks to activate the email before any session exists', async ({ page }) => {
+    await page.goto('/sign-up');
+    await page.getByLabel('Full name').fill('Regression Tester');
+    await page.getByLabel('Email').fill(`regression-${Date.now()}@example.com`);
+    await page.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
+    await page.getByLabel('Confirm password').fill(NEW_PASSWORD);
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Resend link' })).toBeVisible();
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/sign-in/);
+  });
+
+  test('a wrong password keeps the typed password and shows an inline error', async ({ page }) => {
+    await page.goto('/sign-in');
+    await page.getByLabel('Email').fill('mostafa.gaber@gmail.com');
+    await page.getByLabel('Password', { exact: true }).fill('Wrong-password-1');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
+    await expect(page.getByLabel('Password', { exact: true })).toHaveValue('Wrong-password-1');
+  });
+
+  test('auth pages show the side panel on desktop only', async ({ browser }) => {
+    for (const [width, visible] of [
+      [1280, true],
+      [MOBILE_WIDTH, false],
+    ] as const) {
+      const context = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await context.newPage();
+      await page.goto('/sign-in');
+      const panel = page.getByText('Run your building like everyone can see the books.');
+      await (visible ? expect(panel).toBeVisible() : expect(panel).toBeHidden());
+      await context.close();
+    }
+  });
+});
+
+test.describe('admin workspace', () => {
+  test('dialog buttons open their dialogs (invite, add building, add unit, record expense)', async ({
+    browser,
+  }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const errors = collectErrors(page);
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    const cases = [
+      ['members', 'Invite member', 'Invite member'],
+      ['units', 'Add building', 'Add building'],
+      ['units', 'Add unit', 'Add unit'],
+      ['expenses', 'Record expense', 'Record expense'],
+    ] as const;
+    for (const [section, button, title] of cases) {
+      await page.goto(`/workspaces/${workspace}/${section}`);
+      await page.getByRole('link', { name: button, exact: true }).last().click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(page.getByRole('dialog').getByRole('heading', { name: title })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toBeHidden();
+    }
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+
+  test('expenses page has exactly one record button and no inline form', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/expenses?period=2026-12`);
+    await expect(page.getByRole('link', { name: 'Record expense' })).toHaveCount(1);
+    await expect(page.getByLabel('Description')).toBeHidden();
+    await context.close();
+  });
+
+  test('theme defaults to light and offers light, dark and system', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    for (const theme of ['Light', 'Dark', 'System']) {
+      await expect(page.getByRole('menuitemradio', { name: theme })).toBeVisible();
+    }
+    await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    await page.getByRole('menuitemradio', { name: 'Light' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await context.close();
+  });
+
+  test('sign out ends the session', async ({ browser }) => {
+    // A fresh session: signing out ends it on the server, and other tests reuse the saved one.
+    const { context, page } = await signedInPage(browser, 'admin', { fresh: true });
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(/\/sign-in/);
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/sign-in/);
+    await context.close();
+  });
+
+  test('long lists are paginated', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    for (const section of ['members', 'finance', 'units']) {
+      await page.goto(`/workspaces/${workspace}/${section}`);
+      await expect(page.getByRole('navigation', { name: 'Pagination' }).first()).toBeVisible();
+    }
+    await page.goto(`/workspaces/${workspace}/members`);
+    await page.getByRole('link', { name: 'Next page' }).first().click();
+    await expect(page).toHaveURL(/page=2/);
+    await context.close();
+  });
+
+  test('units table uses the full width when no unit is selected', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/units`);
+    // The loading skeleton streams first; measure once the real table has replaced it.
+    await expect(page.locator('table').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Units', level: 1 })).toBeVisible();
+    const table = await page.locator('table').first().boundingBox();
+    const header = await page.getByRole('heading', { name: 'Units', level: 1 }).boundingBox();
+    const main = await page.locator('main').boundingBox();
+    expect(table && main && header).toBeTruthy();
+    expect(table!.width).toBeGreaterThan(main!.width * 0.8);
+    await context.close();
+  });
+
+  test('a new maintenance request notifies the admin in the app', async ({ browser }) => {
+    const title = `Lobby light flickers ${Date.now()}`;
+    const resident = await signedInPage(browser, 'resident');
+    const workspace = await findWorkspaceId(resident.page, 'Nile Tower');
+    await resident.page.goto(`/workspaces/${workspace}/maintenance?dialog=report`);
+    await resident.page.getByLabel("What's wrong?").fill(title);
+    await resident.page
+      .getByLabel('Details')
+      .fill('The light in the lobby keeps flickering at night.');
+    await resident.page.getByRole('button', { name: 'Send request' }).click();
+    await resident.page.waitForURL(/\/maintenance\/[^/?]+/);
+    await resident.context.close();
+
+    const admin = await signedInPage(browser, 'admin');
+    await admin.page.goto('/');
+    await expect(admin.page.getByRole('link', { name: /Notifications, \d+ unread/ })).toBeVisible();
+    await admin.page.goto('/notifications');
+    const item = admin.page.getByRole('button', { name: new RegExp(title) });
+    await expect(item).toBeVisible();
+    await item.click();
+    await admin.page.waitForURL(/\/maintenance\/[^/?]+/);
+    await expect(admin.page.getByRole('heading', { name: title })).toBeVisible();
+    await admin.page.goto('/notifications');
+    await expect(admin.page.getByText('Unread')).toHaveCount(0);
+    await admin.context.close();
+  });
+
+  test('comments take emoji reactions and the composer inserts emojis', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/maintenance`);
+    await page
+      .getByRole('link', { name: /Water leaking/ })
+      .first()
+      .click();
+    await page.waitForURL(/\/maintenance\/[^/?]+$/);
+    const comments = page.locator('section[aria-labelledby="comments-heading"] ol > li');
+
+    await page.getByRole('button', { name: 'Add an emoji' }).click();
+    await page
+      .getByRole('group', { name: 'Add an emoji' })
+      .getByRole('button', { name: '🎉' })
+      .click();
+    await expect(page.getByLabel('Add a comment')).toHaveValue('🎉');
+
+    const firstComment = comments.first();
+    await firstComment.getByRole('button', { name: 'Add a reaction' }).click();
+    await firstComment
+      .getByRole('group', { name: 'Add a reaction' })
+      .getByRole('button', { name: '👍' })
+      .click();
+    const thumbs = firstComment.getByRole('button', { name: /^👍 \d+, including you$/ });
+    await expect(thumbs).toHaveAttribute('aria-pressed', 'true');
+
+    await page.reload();
+    const afterReload = comments.first().getByRole('button', { name: /^👍 \d+, including you$/ });
+    await expect(afterReload).toBeVisible();
+    await afterReload.click();
+    await expect(
+      comments.first().getByRole('button', { name: /^👍 \d+, including you$/ }),
+    ).toHaveCount(0);
+    await context.close();
+  });
+
+  test('no page scrolls sideways on a phone', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'admin', MOBILE_WIDTH);
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    for (const section of [
+      '',
+      '/members',
+      '/units',
+      '/finance',
+      '/expenses',
+      '/maintenance',
+      '/announcements',
+      '/polls',
+      '/audit',
+    ]) {
+      await page.goto(`/workspaces/${workspace}${section}`);
+      expect(await horizontalOverflow(page), `overflow on ${section || 'dashboard'}`).toBe(false);
+    }
+    await context.close();
+  });
+});
+
+test.describe('platform', () => {
+  test('PWA manifest, icons, service worker and offline page are served', async ({ request }) => {
+    for (const path of [
+      '/manifest.webmanifest',
+      '/icon/32',
+      '/icon/192',
+      '/icon/512',
+      '/apple-icon',
+      '/sw.js',
+      '/offline',
+    ]) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(200);
+    }
+  });
+
+  test('an Arabic browser gets Arabic right to left, and the account menu switches language', async ({
+    browser,
+  }) => {
+    // An Arabic-language browser with no saved choice gets Arabic.
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+      locale: 'ar-EG',
+    });
+    const page = await context.newPage();
+    await page.goto('/sign-in');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+    await page.getByLabel(/Email|البريد/).fill('mostafa.gaber@gmail.com');
+    await page.getByLabel(/^(Password|كلمة المرور)$/).fill(DEMO_PASSWORD);
+    await page.locator('button[type="submit"]').click();
+    await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
+
+    await page.getByRole('button', { name: 'قائمة الحساب' }).click();
+    await page.getByRole('menuitemradio', { name: 'English' }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
+    await context.close();
+  });
+
+  test('unknown pages show the Sakan 404 screen', async ({ page }) => {
+    const response = await page.goto('/this-page-does-not-exist');
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  });
+
+  test('seeded accounts still sign in with the demo password', async ({ page }) => {
+    await page.goto('/sign-in');
+    await page.getByLabel('Email').fill('mariam.adel@gmail.com');
+    await page.getByLabel('Password', { exact: true }).fill(DEMO_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).not.toHaveURL(/\/sign-in/);
+  });
+});

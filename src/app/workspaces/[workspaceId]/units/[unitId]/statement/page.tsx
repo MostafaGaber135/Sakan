@@ -12,12 +12,11 @@ import { describeStatementEntry } from '@/lib/statement-entry';
 import {
   buildStatementView,
   parseStatementQuery,
-  RANGE_LABELS,
   rangeStart,
   STATEMENT_RANGES,
   widerRange,
 } from '@/lib/statement';
-import { pluralize } from '@/lib/text';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { ButtonLink } from '@/components/ui/button';
 import { LinkSelect } from '@/components/ui/link-select';
 import { Money } from '@/components/ui/money';
@@ -26,7 +25,7 @@ import { StatStrip } from '@/components/ui/stat-strip';
 import { TableFooter } from '@/components/ui/table';
 import { SegmentedControl } from '@/components/ui/tabs';
 import { MobileHeader } from '@/components/shell/mobile-header';
-import { balanceWord } from '@/lib/balances';
+import { balanceStatus } from '@/lib/balances';
 import {
   StatementList,
   StatementTable,
@@ -47,17 +46,19 @@ export default async function StatementPage({
   );
 
   const now = new Date();
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.statement;
   const query = parseStatementQuery(search);
   const start = rangeStart(query.range, now);
   const view = buildStatementView(entries, { start, kind: query.kind });
-  const since = start ? `since ${formatCairoDate(start)}` : 'all time';
+  const since = start ? text.since(formatCairoDate(start, locale)) : text.allTime;
   const basePath = `${workspacePath(workspaceId, 'units')}/${unit.id}/statement`;
   const link = (changes: Record<string, string | null>) => withParams(basePath, search, changes);
   const older = widerRange(query.range);
   const context = { unitId: unit.id, unit, feePlan, splitUnits };
 
   const rows: StatementRow[] = view.entries.map((entry) => {
-    const { title, detail } = describeStatementEntry(entry, context);
+    const { title, detail } = describeStatementEntry(entry, context, text.entry);
     const receipt = entry.attachments[0];
     return {
       id: entry.id,
@@ -77,7 +78,7 @@ export default async function StatementPage({
   const nextFee = feePlan ? calculateMonthlyFee(feePlan, unit) : null;
   const subtitle = [
     unit.building.name,
-    `floor ${unit.floor}`,
+    text.floor(unit.floor),
     `${unit.areaSqm} m²`,
     ...(residentNames.length > 0 ? [residentNames.join(', ')] : []),
   ].join(' · ');
@@ -89,16 +90,19 @@ export default async function StatementPage({
       <div className="hidden md:block">
         <PageHeader
           crumbs={[
-            { label: 'Units', href: isManager ? workspacePath(workspaceId, 'units') : undefined },
+            {
+              label: text.crumbUnits,
+              href: isManager ? workspacePath(workspaceId, 'units') : undefined,
+            },
             { label: unit.number },
-            { label: 'Statement' },
+            { label: text.crumbStatement },
           ]}
-          title={`Statement — ${unit.number}`}
+          title={text.title(unit.number)}
           description={subtitle}
           actions={
             isManager && (
               <ButtonLink href={recordPaymentHref} variant="primary" icon={Plus}>
-                Record payment
+                {text.recordPayment}
               </ButtonLink>
             )
           }
@@ -108,17 +112,17 @@ export default async function StatementPage({
       <StatStrip
         items={[
           {
-            label: 'Balance',
+            label: text.balance,
             value: <Money animated piasters={view.closingBalance} tone="auto" />,
-            meta: balanceWord(view.closingBalance),
+            meta: dictionary.workspaces.balance[balanceStatus(view.closingBalance)],
           },
           {
-            label: `Charges · ${since}`,
+            label: text.chargesSince(since),
             value: <Money animated piasters={view.chargesPiasters} />,
-            meta: `${pluralize(view.monthlyFees, 'monthly fee')}, ${pluralize(view.sharedBills, 'shared bill')}`,
+            meta: text.chargesMeta(view.monthlyFees, view.sharedBills),
           },
           {
-            label: `Payments · ${since}`,
+            label: text.paymentsSince(since),
             value: (
               <Money
                 animated
@@ -126,45 +130,49 @@ export default async function StatementPage({
                 tone={view.paymentsPiasters > 0 ? 'credit' : 'neutral'}
               />
             ),
-            meta: pluralize(view.paymentCount, 'payment'),
+            meta: text.paymentsMeta(view.paymentCount),
           },
           {
-            label: 'Next monthly fee',
+            label: text.nextFee,
             value: nextFee === null ? '—' : <Money piasters={nextFee} />,
             meta:
               nextFee === null
-                ? 'No fee plan yet'
-                : `${formatCairoDate(nextMonthlyRun(MONTHLY_CHARGES_SCHEDULE, now))} · automatic`,
+                ? text.noPlan
+                : text.automatic(
+                    formatCairoDate(nextMonthlyRun(MONTHLY_CHARGES_SCHEDULE, now), locale),
+                  ),
           },
         ]}
       />
 
       <div className="flex flex-wrap items-center gap-2">
         <LinkSelect
-          label="Date range"
+          label={text.dateRange}
           value={query.range}
           className="w-50"
           options={STATEMENT_RANGES.map((range) => ({
             value: range,
-            label: RANGE_LABELS[range],
+            label: text.ranges[range],
             href: link({ range }),
           }))}
         />
         <SegmentedControl
-          label="Entry kind"
+          label={text.entryKind}
           items={[
-            { href: link({ kind: null }), label: 'All', active: query.kind === 'all' },
-            { href: link({ kind: 'charges' }), label: 'Charges', active: query.kind === 'charges' },
+            { href: link({ kind: null }), label: text.kinds.all, active: query.kind === 'all' },
+            {
+              href: link({ kind: 'charges' }),
+              label: text.kinds.charges,
+              active: query.kind === 'charges',
+            },
             {
               href: link({ kind: 'payments' }),
-              label: 'Payments',
+              label: text.kinds.payments,
               active: query.kind === 'payments',
             },
           ]}
         />
-        <span className="ms-auto hidden text-sm text-text-3 md:inline">
-          Newest first · Cairo time
-        </span>
+        <span className="ms-auto hidden text-sm text-text-3 md:inline">{text.newestFirst}</span>
       </div>
 
       <div className="hidden md:block">
@@ -174,18 +182,16 @@ export default async function StatementPage({
           deletedName={DELETED_USER_NAME}
           openingLabel={
             start
-              ? `Opening balance on ${formatCairoDate(start)}: ${formatEGP(view.openingBalance)}`
-              : 'Since the first entry'
+              ? text.openingOn(formatCairoDate(start, locale), formatEGP(view.openingBalance))
+              : text.sinceFirst
           }
           totals={view}
           footer={
             <TableFooter>
-              <span>
-                {pluralize(view.inRangeCount, 'entry', 'entries')} {since}
-              </span>
+              <span>{text.entries(view.inRangeCount, since)}</span>
               {older && view.hasOlder && (
                 <ButtonLink href={link({ range: older })} size="sm" scroll={false}>
-                  Older entries
+                  {text.olderEntries}
                   <ChevronDown size={16} strokeWidth={1.75} aria-hidden />
                 </ButtonLink>
               )}
@@ -194,10 +200,7 @@ export default async function StatementPage({
         />
       </div>
       <StatementList rows={rows} />
-      <p className="text-sm text-text-3">
-        Charges add to the balance and payments reduce it. A balance below zero is credit and is
-        used by the next charge.
-      </p>
+      <p className="text-sm text-text-3">{text.explainer}</p>
     </PageReveal>
   );
 }

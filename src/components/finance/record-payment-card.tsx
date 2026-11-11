@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState, useRef, useState } from 'react';
 import type { FormState } from '@/lib/form-state';
 import { formatEGP, parseEgpToPiasters, toAmountInput } from '@/lib/money';
@@ -12,6 +13,8 @@ import { Input, Select } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useDictionary } from '@/components/i18n/locale-provider';
+import type { Dictionary } from '@/lib/i18n';
 
 type PayableUnit = { id: string; number: string; balance: number };
 
@@ -23,13 +26,13 @@ type RecordPaymentCardProps = {
 
 const INITIAL_STATE: FormState = {};
 
-function unitOptionLabel(unit: PayableUnit) {
+function unitOptionLabel(unit: PayableUnit, text: Dictionary['finance']['payment']) {
   if (unit.balance > 0) {
-    return `${unit.number} · owes ${formatEGP(unit.balance)}`;
+    return text.owes(unit.number, formatEGP(unit.balance));
   }
   return unit.balance < 0
-    ? `${unit.number} · credit ${formatEGP(-unit.balance)}`
-    : `${unit.number} · paid up`;
+    ? text.credit(unit.number, formatEGP(-unit.balance))
+    : text.paidUp(unit.number);
 }
 
 function suggestedAmount(unit: PayableUnit | undefined) {
@@ -39,6 +42,8 @@ function suggestedAmount(unit: PayableUnit | undefined) {
 export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordPaymentCardProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const showToast = useToast();
+  const dictionary = useDictionary();
+  const text = dictionary.finance.payment;
   const [unitId, setUnitId] = useState(
     defaultUnitId ?? units.find((unit) => unit.balance > 0)?.id ?? units[0]?.id ?? '',
   );
@@ -53,8 +58,10 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
   useActionSuccess(state, (result) => {
     showToast({
       tone: 'success',
-      title: result.message ?? 'Payment recorded',
-      body: unit ? `${formatEGP(parseEgpToPiasters(amount) ?? 0)} for ${unit.number}` : undefined,
+      title: result.message ?? text.recorded,
+      body: unit
+        ? text.recordedBody(formatEGP(parseEgpToPiasters(amount) ?? 0), unit.number)
+        : undefined,
     });
     setFormKey((key) => key + 1);
   });
@@ -64,9 +71,9 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
 
   return (
     <Card id="record-payment" className="scroll-mt-20">
-      <CardHeader title="Record payment" />
+      <CardHeader title={text.title} />
       <form key={formKey} ref={formRef} action={formAction} className="flex flex-col gap-4 p-5">
-        <Field label="Unit" error={errors.unitId?.[0]}>
+        <Field label={text.unit} error={errors.unitId?.[0]}>
           <Select
             name="unitId"
             value={unitId}
@@ -78,34 +85,29 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
           >
             {units.map((option) => (
               <option key={option.id} value={option.id}>
-                {unitOptionLabel(option)}
+                {unitOptionLabel(option, text)}
               </option>
             ))}
           </Select>
         </Field>
         <Field
-          label="Amount"
-          helper={
-            unit && unit.balance > 0
-              ? 'Pays the balance in full. Pay more to leave credit.'
-              : 'Up to 2 decimals.'
-          }
+          label={text.amount}
+          helper={unit && unit.balance > 0 ? text.paysInFull : text.decimals}
           error={errors.amount?.[0]}
         >
           <MoneyInput key={unitId} name="amount" defaultValue={amount} onAmountChange={setAmount} />
         </Field>
-        <Field
-          label="Note"
-          optional
-          helper="Shown on the unit's statement."
-          error={errors.description?.[0]}
-        >
-          <Input name="description" placeholder="e.g. InstaPay · ref 7731 0942" maxLength={200} />
+        <Field label={text.note} optional helper={text.noteHelper} error={errors.description?.[0]}>
+          <Input name="description" placeholder={text.notePlaceholder} maxLength={200} />
         </Field>
-        <Field label="Receipt" optional error={errors.receipt?.[0]}>
-          <FileUpload name="receipt" label="Drop a receipt here or" />
+        <Field label={text.receipt} optional error={errors.receipt?.[0]}>
+          <FileUpload name="receipt" label={dictionary.ui.dropReceipt} />
         </Field>
-        {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+        {state.error && (
+          <p className="text-sm text-danger-text">
+            <Message text={state.error} />
+          </p>
+        )}
         <Button
           type="submit"
           variant="primary"
@@ -113,11 +115,9 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
           loading={pending}
           disabled={!unit || !piasters}
         >
-          {unit && piasters ? `Record ${formatEGP(piasters)} for ${unit.number}` : 'Record payment'}
+          {unit && piasters ? text.recordFor(formatEGP(piasters), unit.number) : text.title}
         </Button>
-        <p className="text-xs text-text-3">
-          Payments can&apos;t be edited or deleted. The ledger keeps every entry.
-        </p>
+        <p className="text-xs text-text-3">{text.permanent}</p>
       </form>
     </Card>
   );

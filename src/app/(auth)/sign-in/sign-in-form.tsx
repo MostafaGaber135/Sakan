@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { startTransition, useActionState, type FormEvent } from 'react';
-import { Lock } from 'lucide-react';
+import { Lock, MailCheck } from 'lucide-react';
 import { NEXT_PARAM } from '@/lib/auth-ui';
 import { signInSchema } from '@/lib/validators/auth';
 import { signInAction, type AuthFormState } from '@/server/actions/auth';
+import { useDictionary } from '@/components/i18n/locale-provider';
+import { Message } from '@/components/i18n/message';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -18,6 +20,7 @@ const INITIAL_STATE: AuthFormState = {};
 export function SignInForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(signInAction, INITIAL_STATE);
   const { formProps, validate, errorFor } = useFormValidation(signInSchema);
+  const text = useDictionary().auth;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,13 +37,21 @@ export function SignInForm({ next }: { next: string }) {
         <Alert
           tone="danger"
           icon={Lock}
-          title={state.error}
-          body="For your security we paused sign-in for a while."
+          title={<Message text={state.error} />}
+          body={text.signIn.pausedBody}
+        />
+      )}
+      {state.verifyEmail && (
+        <Alert
+          tone="info"
+          icon={MailCheck}
+          title={text.signIn.confirmFirstTitle}
+          body={text.signIn.confirmFirstBody(state.verifyEmail)}
         />
       )}
       <input type="hidden" name={NEXT_PARAM} value={next} />
       <div className="flex flex-col gap-4">
-        <Field label="Email" error={errorFor('email', state.fieldErrors)}>
+        <Field label={text.email} error={errorFor('email', state.fieldErrors)}>
           <Input
             name="email"
             type="email"
@@ -50,10 +61,10 @@ export function SignInForm({ next }: { next: string }) {
           />
         </Field>
         <Field
-          label="Password"
+          label={text.password}
           aside={
             <Link href="/forgot-password" className="text-sm">
-              Forgot password?
+              {text.signIn.forgot}
             </Link>
           }
           error={errorFor('password', state.fieldErrors)}
@@ -62,7 +73,7 @@ export function SignInForm({ next }: { next: string }) {
         </Field>
       </div>
       <Button type="submit" variant="primary" size="lg" block loading={pending}>
-        Sign in
+        {text.signIn.submit}
       </Button>
     </form>
   );

@@ -1,5 +1,5 @@
 import 'server-only';
-import { prisma } from '@/server/db';
+import { prisma, type DbClient } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { calculateMonthlyFee, isValidPeriod, periodRange, type FeePlanInput } from '@/lib/money';
 
@@ -17,10 +17,14 @@ export async function getFeePlan(workspaceId: string) {
   return prisma.feePlan.findUnique({ where: { workspaceId } });
 }
 
-export async function updateFeePlan(workspaceId: string, plan: FeePlanInput) {
+export async function updateFeePlan(
+  workspaceId: string,
+  plan: FeePlanInput,
+  db: DbClient = prisma,
+) {
   assertPositiveAmount(plan.amountPiasters);
 
-  return prisma.feePlan.upsert({
+  return db.feePlan.upsert({
     where: { workspaceId },
     create: { workspaceId, ...plan },
     update: plan,
@@ -31,11 +35,12 @@ export async function recordPayment(
   workspaceId: string,
   recordedById: string,
   input: PaymentInput,
+  db: DbClient = prisma,
 ) {
   assertPositiveAmount(input.amountPiasters);
-  await assertUnitInWorkspace(workspaceId, input.unitId);
+  await assertUnitInWorkspace(workspaceId, input.unitId, db);
 
-  return prisma.ledgerEntry.create({
+  return db.ledgerEntry.create({
     data: {
       workspaceId,
       unitId: input.unitId,
@@ -51,22 +56,23 @@ export async function generateMonthlyCharges(
   workspaceId: string,
   period: string,
   createdById: string | null,
+  db: DbClient = prisma,
 ) {
   if (!isValidPeriod(period)) {
     throw new LedgerError('The period must look like 2026-11.');
   }
 
-  const plan = await getFeePlan(workspaceId);
+  const plan = await db.feePlan.findUnique({ where: { workspaceId } });
   if (!plan) {
     throw new LedgerError('Set a fee plan before generating charges.');
   }
 
-  const units = await prisma.unit.findMany({
+  const units = await db.unit.findMany({
     where: { workspaceId },
     select: { id: true, areaSqm: true },
   });
 
-  const result = await prisma.ledgerEntry.createMany({
+  const result = await db.ledgerEntry.createMany({
     data: units.map((unit) => ({
       workspaceId,
       unitId: unit.id,
@@ -137,8 +143,8 @@ function assertPositiveAmount(amountPiasters: number) {
   }
 }
 
-async function assertUnitInWorkspace(workspaceId: string, unitId: string) {
-  const unit = await prisma.unit.findFirst({
+async function assertUnitInWorkspace(workspaceId: string, unitId: string, db: DbClient = prisma) {
+  const unit = await db.unit.findFirst({
     where: { id: unitId, workspaceId },
     select: { id: true },
   });

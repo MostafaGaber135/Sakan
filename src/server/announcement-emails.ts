@@ -2,7 +2,8 @@ import 'server-only';
 import { announcementEmail } from '@/lib/emails';
 import { workspacePath } from '@/lib/paths';
 import { absoluteUrl } from '@/lib/app-url';
-import { sendEmail } from '@/server/email';
+import { sendEmails } from '@/server/email';
+import { storedEmailLanguage } from '@/server/email-language';
 import { listAnnouncementRecipients } from '@/server/services/announcement';
 
 type Announcement = { title: string; body: string };
@@ -17,21 +18,20 @@ export async function emailAnnouncement(
   const link = absoluteUrl(workspacePath(workspace.id, 'announcements'));
   const recipients = await listAnnouncementRecipients(workspace.id, author.id);
 
-  for (const recipient of recipients) {
-    try {
-      await sendEmail({
-        to: recipient.email,
-        ...announcementEmail({
+  return sendEmails(
+    recipients.map((recipient) => ({
+      to: recipient.email,
+      ...announcementEmail(
+        {
           name: recipient.name,
           workspaceName: workspace.name,
           authorName: author.name,
           title: announcement.title,
           body: announcement.body,
           link,
-        }),
-      });
-    } catch (error) {
-      console.error(`Announcement email to ${recipient.email} failed`, error);
-    }
-  }
+        },
+        storedEmailLanguage(recipient.locale),
+      ),
+    })),
+  );
 }

@@ -11,6 +11,8 @@ import {
   MAX_IMAGE_MEGABYTES,
 } from '@/lib/files';
 import { Button } from './button';
+import { useDictionary } from '@/components/i18n/locale-provider';
+import { Message } from '@/components/i18n/message';
 
 const ACCEPTED_TYPES = 'image/jpeg,image/png,image/webp';
 const HEADER_BYTES = 16;
@@ -29,18 +31,13 @@ async function readHeader(file: File) {
   return new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer());
 }
 
-export function FileUpload({
-  name,
-  id,
-  label = 'Drop an image here or',
-  compact = false,
-  disabled,
-}: FileUploadProps) {
+export function FileUpload({ name, id, label, compact = false, disabled }: FileUploadProps) {
   const inputId = id ?? `${name}-file`;
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const text = useDictionary().ui;
 
   async function accept(file: File | undefined) {
     if (!file) {
@@ -114,7 +111,7 @@ export function FileUpload({
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{picked.name}</p>
             <p className="text-xs text-text-3">
-              {formatFileSize(picked.size)} · checked: {picked.type}
+              {formatFileSize(picked.size)} · {text.checked(picked.type)}
             </p>
           </div>
           <Button
@@ -122,7 +119,7 @@ export function FileUpload({
             size="sm"
             iconOnly
             icon={Trash2}
-            aria-label="Remove file"
+            aria-label={text.removeFile}
             onClick={clear}
           />
         </div>
@@ -150,19 +147,17 @@ export function FileUpload({
             <ImageIcon size={18} strokeWidth={1.75} aria-hidden />
           )}
           <span className={compact ? '' : 'text-base font-medium text-text'}>
-            {dragging ? 'Release to upload' : label}{' '}
-            {!dragging && <span className="font-medium text-accent-text">browse</span>}
+            {dragging ? text.releaseToUpload : (label ?? text.dropImage)}{' '}
+            {!dragging && <span className="font-medium text-accent-text">{text.browse}</span>}
           </span>
           {!compact && (
-            <span className="text-xs text-text-3">
-              JPG, PNG or WebP · up to {MAX_IMAGE_MEGABYTES} MB
-            </span>
+            <span className="text-xs text-text-3">{text.imageTypes(MAX_IMAGE_MEGABYTES)}</span>
           )}
         </label>
       )}
       {error && (
         <p role="alert" className="text-xs text-danger-text">
-          {error}
+          <Message text={error} />
         </p>
       )}
     </div>

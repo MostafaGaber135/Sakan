@@ -1,37 +1,86 @@
 import 'server-only';
 import { after } from 'next/server';
 import { Resend } from 'resend';
+import { sendInBatches, type BatchOutcome } from '@/lib/email-batches';
 
-type EmailMessage = {
+export type EmailMessage = {
   to: string;
   subject: string;
   text: string;
   html?: string;
 };
 
+const RATE_LIMITED_STATUS = 429;
+
 const apiKey = process.env.RESEND_API_KEY;
 const from = process.env.EMAIL_FROM ?? 'Sakan <onboarding@resend.dev>';
 const resend = apiKey ? new Resend(apiKey) : null;
+const isProduction = process.env.NODE_ENV === 'production';
+// Bodies carry sign-in and reset links, so they reach the log only in development or a test server.
+const logBodies = !isProduction || process.env.EMAIL_LOG_BODIES === 'true';
 
-export async function sendEmail(message: EmailMessage) {
-  if (!resend) {
-    if (process.env.NODE_ENV === 'production') {
-      console.warn('[email] RESEND_API_KEY is not set, so no email was sent.');
-    }
-    console.info(`[email] to=${message.to} subject="${message.subject}"\n${message.text}`);
+function logInsteadOfSending(message: EmailMessage) {
+  if (isProduction && !logBodies) {
+    console.warn(`[email] RESEND_API_KEY is not set, so "${message.subject}" was not sent.`);
     return;
   }
+  console.info(`[email] to=${message.to} subject="${message.subject}"\n${message.text}`);
+}
 
-  const { error } = await resend.emails.send({
+function toPayload(message: EmailMessage) {
+  return {
     from,
     to: message.to,
     subject: message.subject,
     text: message.text,
     ...(message.html && { html: message.html }),
-  });
-  if (error) {
-    throw new Error(`Email to ${message.to} failed: ${error.message}`);
+  };
+}
+
+export async function sendEmail(message: EmailMessage) {
+  if (!resend) {
+    logInsteadOfSending(message);
+    return;
   }
+
+  const { error } = await resend.emails.send(toPayload(message));
+  if (error) {
+    throw new Error(`Email "${message.subject}" failed: ${error.message}`);
+  }
+}
+
+async function sendBatch(client: Resend, batch: EmailMessage[]): Promise<BatchOutcome> {
+  let error;
+  try {
+    ({ error } = await client.batch.send(batch.map(toPayload)));
+  } catch (thrown) {
+    return { ok: false, rateLimited: false, message: String(thrown) };
+  }
+  if (!error) {
+    return { ok: true };
+  }
+  return {
+    ok: false,
+    rateLimited: error.statusCode === RATE_LIMITED_STATUS || error.name === 'rate_limit_exceeded',
+    message: error.message,
+  };
+}
+
+/** Sends many emails in provider batches. Returns how many were sent and failed; never throws. */
+export async function sendEmails(messages: EmailMessage[]) {
+  if (!resend) {
+    messages.forEach(logInsteadOfSending);
+    return { sent: messages.length, failed: 0 };
+  }
+
+  const client = resend;
+  const { sent, failed, errors } = await sendInBatches(messages, (batch) =>
+    sendBatch(client, batch),
+  );
+  if (failed > 0) {
+    console.error('[email] batch send failed', { sent, failed, errors });
+  }
+  return { sent, failed };
 }
 
 export function sendEmailAfterResponse(message: EmailMessage) {

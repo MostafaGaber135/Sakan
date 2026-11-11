@@ -1,4 +1,9 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
+import { NONCE_HEADER } from '@/lib/csp';
+import { directionOf } from '@/lib/i18n';
+import { getLocale } from '@/server/i18n';
+import { LocaleProvider } from '@/components/i18n/locale-provider';
 import localFont from 'next/font/local';
 import { getThemePreference } from '@/server/theme';
 import { SYSTEM_THEME_SCRIPT } from '@/lib/theme';
@@ -50,26 +55,29 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
-  const theme = await getThemePreference();
+  const [theme, locale] = await Promise.all([getThemePreference(), getLocale()]);
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   const fontVariables = `${plexSans.variable} ${plexArabic.variable} ${plexMono.variable}`;
 
   return (
     <html
-      lang="en"
-      dir="ltr"
+      lang={locale}
+      dir={directionOf(locale)}
       data-theme={theme === 'system' ? undefined : theme}
       className={`${fontVariables} h-full`}
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">
         <ThemeSync preference={theme} />
         <ServiceWorker />
-        <MotionProvider>
-          <ToastProvider>{children}</ToastProvider>
-        </MotionProvider>
+        <LocaleProvider locale={locale}>
+          <MotionProvider>
+            <ToastProvider>{children}</ToastProvider>
+          </MotionProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

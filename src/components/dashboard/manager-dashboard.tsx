@@ -6,6 +6,8 @@ import { formatCairoDayMonth, formatCairoTime, formatPeriodMonth } from '@/lib/f
 import { formatEGP } from '@/lib/money';
 import { recordExpensePath, unitStatementPath, workspacePath } from '@/lib/paths';
 import { nextMonthlyRun, PAYMENT_REMINDERS_SCHEDULE } from '@/lib/schedule';
+import type { Dictionary } from '@/lib/i18n';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { ButtonLink } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
 import { StatStrip } from '@/components/ui/stat-strip';
@@ -23,43 +25,45 @@ type ManagerDashboardProps = {
   now: Date;
 };
 
-function spentChangeNote(change: number, previousMonth: string) {
+type Text = Dictionary['dashboard'];
+
+function spentChangeNote(change: number, previousMonth: string, text: Text) {
   if (change === 0) {
-    return `Same as ${previousMonth}`;
+    return text.sameAs(previousMonth);
   }
-  const direction = change > 0 ? 'more' : 'less';
-  return `${formatEGP(Math.abs(change))} ${direction} than ${previousMonth}`;
+  const amount = formatEGP(Math.abs(change));
+  return change > 0 ? text.moreThan(amount, previousMonth) : text.lessThan(amount, previousMonth);
 }
 
-function quickLinksFor(workspaceId: string, role: MemberRole): QuickLink[] {
+function quickLinksFor(workspaceId: string, role: MemberRole, text: Text['links']): QuickLink[] {
   const links: (QuickLink & { allowed: boolean })[] = [
     {
-      label: 'Generate monthly charges',
+      label: text.generateCharges,
       href: `${workspacePath(workspaceId, 'finance')}#generate`,
       icon: Calendar,
       allowed: can(role, 'fees:manage'),
     },
     {
-      label: 'Invite a member',
+      label: text.invite,
       href: `${workspacePath(workspaceId, 'members')}?dialog=invite`,
       icon: UserPlus,
       allowed: can(role, 'members:invite'),
     },
     {
-      label: 'New announcement',
+      label: text.newAnnouncement,
       href: `${workspacePath(workspaceId, 'announcements')}#new`,
       icon: Megaphone,
       flip: true,
       allowed: can(role, 'announcements:manage'),
     },
     {
-      label: 'Start a poll',
+      label: text.startPoll,
       href: `${workspacePath(workspaceId, 'polls')}?new=1`,
       icon: Vote,
       allowed: can(role, 'polls:manage'),
     },
     {
-      label: 'Activity log',
+      label: text.activity,
       href: workspacePath(workspaceId, 'audit'),
       icon: Activity,
       allowed: can(role, 'audit:view'),
@@ -68,34 +72,36 @@ function quickLinksFor(workspaceId: string, role: MemberRole): QuickLink[] {
   return links.filter((link) => link.allowed);
 }
 
-export function ManagerDashboard({ workspaceId, role, data, now }: ManagerDashboardProps) {
-  const month = formatPeriodMonth(data.period);
-  const previousMonth = formatPeriodMonth(data.previousPeriod);
+export async function ManagerDashboard({ workspaceId, role, data, now }: ManagerDashboardProps) {
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.dashboard;
+  const month = formatPeriodMonth(data.period, locale);
+  const previousMonth = formatPeriodMonth(data.previousPeriod, locale);
   const nextReminder = nextMonthlyRun(PAYMENT_REMINDERS_SCHEDULE, now);
 
   return (
     <>
       <div className="flex flex-wrap gap-2 md:hidden">
         <ButtonLink href={recordExpensePath(workspaceId)} icon={Receipt} className="flex-1">
-          Record expense
+          {text.recordExpense}
         </ButtonLink>
         <ButtonLink
           href={`${workspacePath(workspaceId, 'finance')}#record-payment`}
           variant="primary"
           className="flex-1"
         >
-          Record payment
+          {text.recordPayment}
         </ButtonLink>
       </div>
       <StatStrip
         items={[
           {
-            label: 'Fund balance',
+            label: text.fundBalance,
             value: <Money animated piasters={data.fund.balancePiasters} />,
-            meta: `After ${previousMonth} expenses`,
+            meta: text.afterExpenses(previousMonth),
           },
           {
-            label: 'Owed by units',
+            label: text.owedByUnits,
             value: (
               <Money
                 animated
@@ -103,23 +109,23 @@ export function ManagerDashboard({ workspaceId, role, data, now }: ManagerDashbo
                 tone={data.owedPiasters > 0 ? 'owed' : 'neutral'}
               />
             ),
-            meta: `${data.owingCount} of ${data.unitCount} units · incl. ${month}`,
+            meta: text.owingMeta(data.owingCount, data.unitCount, month),
           },
           {
-            label: `Expenses · ${month}`,
+            label: text.expensesIn(month),
             value: <Money animated piasters={data.summary.totalPiasters} />,
-            meta: spentChangeNote(data.spentChange, previousMonth),
+            meta: spentChangeNote(data.spentChange, previousMonth, text),
           },
           {
-            label: `Collected · ${month}`,
+            label: text.collectedIn(month),
             value: <Money animated piasters={data.collected.collectedPiasters} />,
-            meta: `From ${data.collected.payments} payment${data.collected.payments === 1 ? '' : 's'}`,
+            meta: text.fromPayments(data.collected.payments),
           },
         ]}
       />
       <div className="grid gap-6 *:h-full *:card-lift lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <ExpenseCategoriesCard
-          title={`${month} expenses by category`}
+          title={text.expensesByCategory(month)}
           categories={data.summary.byCategory}
           totalPiasters={data.summary.totalPiasters}
           allHref={workspacePath(workspaceId, 'expenses')}
@@ -128,7 +134,10 @@ export function ManagerDashboard({ workspaceId, role, data, now }: ManagerDashbo
           units={data.owing}
           allHref={workspacePath(workspaceId, 'finance')}
           statementHref={(unitId) => unitStatementPath(workspaceId, unitId)}
-          reminderNote={`Reminders go out automatically on ${formatCairoDayMonth(nextReminder)} at ${formatCairoTime(nextReminder)}.`}
+          reminderNote={text.remindersOn(
+            formatCairoDayMonth(nextReminder, locale),
+            formatCairoTime(nextReminder, locale),
+          )}
         />
       </div>
       <div className="grid gap-6 *:h-full *:card-lift lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -136,24 +145,25 @@ export function ManagerDashboard({ workspaceId, role, data, now }: ManagerDashbo
           announcements={data.pinned}
           allHref={workspacePath(workspaceId, 'announcements')}
         />
-        <QuickLinksCard links={quickLinksFor(workspaceId, role)} />
+        <QuickLinksCard links={quickLinksFor(workspaceId, role, text.links)} />
       </div>
     </>
   );
 }
 
-export function ManagerActions({ workspaceId }: { workspaceId: string }) {
+export async function ManagerActions({ workspaceId }: { workspaceId: string }) {
+  const text = (await getDictionary()).dashboard;
   return (
     <>
       <ButtonLink href={recordExpensePath(workspaceId)} icon={Receipt}>
-        Record expense
+        {text.recordExpense}
       </ButtonLink>
       <ButtonLink
         href={`${workspacePath(workspaceId, 'finance')}#record-payment`}
         variant="primary"
         icon={Plus}
       >
-        Record payment
+        {text.recordPayment}
       </ButtonLink>
     </>
   );

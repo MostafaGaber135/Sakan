@@ -11,7 +11,7 @@ import { isValidPeriod, periodOf } from '@/lib/money';
 import { unitStatementPath, workspacePath } from '@/lib/paths';
 import { MONTHLY_CHARGES_SCHEDULE, nextMonthlyRun } from '@/lib/schedule';
 import { firstParam, nextSort, withParams } from '@/lib/search-params';
-import { pluralize } from '@/lib/text';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -28,12 +28,7 @@ import { FeePlanCard } from '@/components/finance/fee-plan-card';
 import { GenerateChargesCard } from '@/components/finance/generate-charges-card';
 import { RecordPaymentCard } from '@/components/finance/record-payment-card';
 
-const STATUS_CHIPS = [
-  { value: 'all', label: 'All' },
-  { value: 'owes', label: 'Owes' },
-  { value: 'paid', label: 'Paid up' },
-  { value: 'credit', label: 'Credit' },
-] as const;
+const STATUS_CHIPS = ['all', 'owes', 'paid', 'credit'] as const;
 
 export default async function FinancePage({
   params,
@@ -55,11 +50,14 @@ export default async function FinancePage({
     requestedPeriod && isValidPeriod(requestedPeriod) ? requestedPeriod : currentPeriod;
   const selectedUnitId = firstParam(search, 'unit') ?? null;
 
-  const [plan, units, chargedUnitIds] = await Promise.all([
+  const [plan, units, chargedUnitIds, dictionary, locale] = await Promise.all([
     getFeePlan(workspaceId),
     listUnitBalanceDetails(workspaceId),
     listChargedUnitIds(workspaceId, period),
+    getDictionary(),
+    getLocale(),
   ]);
+  const text = dictionary.finance;
 
   const query = parseBalanceQuery(search);
   const counts = countByStatus(units);
@@ -74,14 +72,14 @@ export default async function FinancePage({
   return (
     <PageFeedbackProvider>
       <PageReveal>
-        <MobileHeader title="Money" backHref={workspacePath(workspaceId)} />
+        <MobileHeader title={text.mobileTitle} backHref={workspacePath(workspaceId)} />
         <div className="hidden md:block">
           <PageHeader
-            title="Finance"
-            description="Fees, monthly charges and payments. The ledger is append-only: corrections are new entries."
+            title={text.title}
+            description={text.description}
             actions={
               <ButtonLink href={`${basePath}/balances.csv`} icon={Download} prefetch={false}>
-                Export balances
+                {text.exportBalances}
               </ButtonLink>
             }
           />
@@ -89,7 +87,7 @@ export default async function FinancePage({
         <PageFeedbackAlert />
         <dl className="grid grid-cols-2 rounded-md border border-border bg-surface md:hidden">
           <div className="flex flex-col gap-0.5 border-e border-border px-3 py-2.5">
-            <dt className="text-xs text-text-3">Owed · {pluralize(counts.owes, 'unit')}</dt>
+            <dt className="text-xs text-text-3">{text.owedCount(counts.owes)}</dt>
             <dd>
               <Money
                 animated
@@ -100,7 +98,7 @@ export default async function FinancePage({
             </dd>
           </div>
           <div className="flex flex-col gap-0.5 px-3 py-2.5">
-            <dt className="text-xs text-text-3">Credit · {pluralize(counts.credit, 'unit')}</dt>
+            <dt className="text-xs text-text-3">{text.creditCount(counts.credit)}</dt>
             <dd>
               <Money
                 animated
@@ -117,14 +115,14 @@ export default async function FinancePage({
             <FeePlanCard
               workspaceId={workspaceId}
               plan={plan}
-              lastChanged={plan ? formatCairoDate(plan.updatedAt) : null}
+              lastChanged={plan ? formatCairoDate(plan.updatedAt, locale) : null}
               units={units}
             />
             <GenerateChargesCard
               workspaceId={workspaceId}
               period={period}
               currentPeriod={currentPeriod}
-              autoNote={`Auto on the 1st, ${formatCairoTime(nextRun)}`}
+              autoNote={text.autoNote(formatCairoTime(nextRun, locale))}
               preview={chargePreview(plan, units, chargedUnitIds)}
               hasPlan={plan !== null}
             />
@@ -139,17 +137,17 @@ export default async function FinancePage({
         >
           <section className="flex min-w-0 flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-h2">Unit balances</h2>
+              <h2 className="text-h2">{text.unitBalances}</h2>
               <SegmentedControl
-                label="Filter by balance"
+                label={text.filterByBalance}
                 items={STATUS_CHIPS.map((chip) => ({
                   href: link({
-                    status: chip.value === 'all' ? null : chip.value,
+                    status: chip === 'all' ? null : chip,
                     [PAGE_PARAM]: null,
                   }),
-                  label: chip.label,
-                  count: counts[chip.value],
-                  active: query.status === chip.value,
+                  label: text.statusChips[chip],
+                  count: counts[chip],
+                  active: query.status === chip,
                 }))}
               />
             </div>
@@ -157,11 +155,11 @@ export default async function FinancePage({
               <Card>
                 <EmptyState
                   icon={Building2}
-                  title="No units yet"
-                  body="Add units first. Their balances, charges and payments show up here."
+                  title={text.noUnitsTitle}
+                  body={text.noUnitsBody}
                   action={
                     <ButtonLink href={workspacePath(workspaceId, 'units')} size="sm">
-                      Go to Units
+                      {text.goToUnits}
                     </ButtonLink>
                   }
                 />
@@ -182,7 +180,7 @@ export default async function FinancePage({
                     }}
                     recordHref={(unitId) => `${link({ unit: unitId })}#record-payment`}
                     totals={totals}
-                    footer={<Pagination page={page} hrefFor={pageHref} noun="units" />}
+                    footer={<Pagination page={page} hrefFor={pageHref} noun={text.noun} />}
                   />
                 </div>
                 <BalancesList
@@ -192,7 +190,7 @@ export default async function FinancePage({
                 <Pagination
                   page={page}
                   hrefFor={pageHref}
-                  noun="units"
+                  noun={text.noun}
                   className="border-t-0 px-0 md:hidden"
                 />
               </>
@@ -214,7 +212,7 @@ export default async function FinancePage({
             icon={Plus}
             className="fixed inset-e-4 bottom-20 z-20 shadow-2 md:hidden"
           >
-            Record payment
+            {text.recordPayment}
           </ButtonLink>
         )}
       </PageReveal>

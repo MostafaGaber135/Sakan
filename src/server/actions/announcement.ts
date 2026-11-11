@@ -35,6 +35,14 @@ export async function createAnnouncementAction(
     return result.state;
   }
 
+  await recordAudit({
+    workspaceId,
+    actorId: user.id,
+    action: 'announcement.posted',
+    targetId: result.value.id,
+    details: { title: input.value.title },
+  });
+
   after(() => emailAnnouncement(workspace, user, input.value));
   revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Announcement posted.' };
@@ -46,7 +54,7 @@ export async function updateAnnouncementAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requirePermission(workspaceId, 'announcements:manage');
+  const { membership } = await requirePermission(workspaceId, 'announcements:manage');
 
   const input = parseFormData(announcementSchema, formData);
   if (!input.ok) {
@@ -59,6 +67,14 @@ export async function updateAnnouncementAction(
   if (!result.ok) {
     return result.state;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'announcement.updated',
+    targetId: announcementId,
+    details: { title: input.value.title },
+  });
 
   revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Saved.' };

@@ -1,32 +1,35 @@
+import type {
+  ExpenseCategory,
+  MaintenancePriority,
+  MemberRole,
+  ResidentType,
+  SplitMethod,
+} from '@/generated/prisma/client';
 import type { MaintenanceStatus } from '@/lib/maintenance';
 import { formatCairoLongDate } from '@/lib/format';
-import {
-  EXPENSE_CATEGORY_LABELS,
-  REQUEST_STAGE_LABELS,
-  RESIDENT_TYPE_LABELS,
-  SPLIT_METHOD_LABELS,
-} from '@/lib/labels';
 import { formatEGP } from '@/lib/money';
-import { ROLE_LABELS } from '@/lib/navigation';
 import { maintenanceRequestPath, pollPath, unitStatementPath } from '@/lib/paths';
 import { toIsoDate } from '@/lib/calendar';
 import { cairoToday } from '@/lib/dates';
 import { getAuditLabel } from '@/lib/audit';
 import { firstParam, oneOf, type SearchParams } from '@/lib/search-params';
+import { en, type Dictionary } from '@/lib/i18n/dictionaries/en';
+import type { Locale } from '@/lib/i18n/locales';
 
 export const SYSTEM_ACTOR = 'system';
 export const ANY_ACTOR = 'all';
 
 export const ACTIVITY_CATEGORIES = {
-  ALL: { label: 'All', prefixes: [] },
-  PAYMENTS: { label: 'Payments', prefixes: ['payment.'] },
-  CHARGES: { label: 'Charges', prefixes: ['fees.'] },
-  EXPENSES: { label: 'Expenses', prefixes: ['expense.'] },
-  MEMBERS: { label: 'Members & roles', prefixes: ['member.', 'invitation.'] },
-  RESIDENTS: { label: 'Residents', prefixes: ['resident.'] },
-  MAINTENANCE: { label: 'Maintenance', prefixes: ['maintenance.'] },
-  POLLS: { label: 'Polls', prefixes: ['poll.'] },
-  ANNOUNCEMENTS: { label: 'Announcements', prefixes: ['announcement.'] },
+  ALL: { prefixes: [] },
+  PAYMENTS: { prefixes: ['payment.'] },
+  CHARGES: { prefixes: ['fees.'] },
+  EXPENSES: { prefixes: ['expense.'] },
+  MEMBERS: { prefixes: ['member.', 'invitation.'] },
+  RESIDENTS: { prefixes: ['resident.'] },
+  UNITS: { prefixes: ['building.', 'unit.'] },
+  MAINTENANCE: { prefixes: ['maintenance.'] },
+  POLLS: { prefixes: ['poll.'] },
+  ANNOUNCEMENTS: { prefixes: ['announcement.'] },
 } as const;
 
 export type ActivityCategory = keyof typeof ACTIVITY_CATEGORIES;
@@ -90,163 +93,238 @@ function joinMeta(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(' · ');
 }
 
-function unitSegment(lookups: ActivityLookups, unitId: string) {
+type Context = { lookups: ActivityLookups; dictionary: Dictionary };
+
+/** Interleaves a sentence's text parts with the things it mentions, dropping empty parts. */
+function sentence(context: Context, key: string, ...things: Segment[]): Segment[] {
+  const parts = context.dictionary.activity.sentences[key] ?? [];
+  return parts.flatMap((part, index) => {
+    const pieces = part ? [text(part)] : [];
+    return index < things.length ? [...pieces, things[index]] : pieces;
+  });
+}
+
+function unitSegment({ lookups, dictionary }: Context, unitId: string) {
   const number = lookups.units.get(unitId);
   return number
     ? link(number, unitStatementPath(lookups.workspaceId, unitId))
-    : text('a unit that was removed');
+    : text(dictionary.activity.missing.unit);
 }
 
-function requestSegment(lookups: ActivityLookups, requestId: string | null) {
+function requestSegment({ lookups, dictionary }: Context, requestId: string | null) {
   const title = requestId ? lookups.requests.get(requestId) : undefined;
   return title && requestId
     ? link(title, maintenanceRequestPath(lookups.workspaceId, requestId))
-    : text('a request');
+    : text(dictionary.activity.missing.request);
 }
 
-function pollSegment(lookups: ActivityLookups, pollId: string | null) {
+function pollSegment({ lookups, dictionary }: Context, pollId: string | null) {
   const question = pollId ? lookups.polls.get(pollId) : undefined;
   return question && pollId
-    ? link(`“${question}”`, pollPath(lookups.workspaceId, pollId))
-    : text('a poll');
+    ? link(dictionary.activity.quote(question), pollPath(lookups.workspaceId, pollId))
+    : text(dictionary.activity.missing.poll);
 }
 
-function personName(lookups: ActivityLookups, userId: string) {
-  return lookups.people.get(userId) ?? 'a former member';
+function personName({ lookups, dictionary }: Context, userId: string) {
+  return lookups.people.get(userId) ?? dictionary.activity.missing.person;
+}
+
+function roleLabel(dictionary: Dictionary, role: string) {
+  return dictionary.roles[role as MemberRole] ?? '';
 }
 
 type Description = { segments: Segment[]; meta: string };
-type Describer = (entry: ActivityEntry, lookups: ActivityLookups) => Description;
+type Describer = (entry: ActivityEntry, context: Context) => Description;
+
+const only =
+  (key: string): Describer =>
+  (_entry, context) => ({
+    segments: sentence(context, key),
+    meta: '',
+  });
 
 const DESCRIBERS: Record<string, Describer> = {
-  'fees.charges_generated': (entry) => {
+  'fees.charges_generated': (entry, context) => {
     const details = detailsOf(entry);
+    const meta = context.dictionary.activity.meta;
     return {
-      segments: [text('generated monthly charges for '), strong(stringOf(details.period))],
+      segments: sentence(context, 'chargesGenerated', strong(stringOf(details.period))),
       meta: joinMeta(
-        `${numberOf(details.created)} units charged`,
-        `${numberOf(details.skipped)} already charged`,
+        meta.unitsCharged(numberOf(details.created)),
+        meta.alreadyCharged(numberOf(details.skipped)),
       ),
     };
   },
-  'fees.plan_set': (entry) => {
+  'fees.plan_set': (entry, context) => {
     const details = detailsOf(entry);
-    const method = stringOf(details.method);
+    const meta = context.dictionary.activity.meta;
     return {
-      segments: [text('changed the fee plan')],
+      segments: sentence(context, 'planSet'),
       meta: joinMeta(
-        method === 'BY_AREA' ? 'Per m²' : 'Fixed per unit',
+        stringOf(details.method) === 'BY_AREA' ? meta.perSqm : meta.fixedPerUnit,
         formatEGP(numberOf(details.amountPiasters)),
       ),
     };
   },
-  'payment.recorded': (entry, lookups) => {
+  'payment.recorded': (entry, context) => {
     const details = detailsOf(entry);
     return {
-      segments: [text('recorded a payment for '), unitSegment(lookups, stringOf(details.unitId))],
+      segments: sentence(
+        context,
+        'paymentRecorded',
+        unitSegment(context, stringOf(details.unitId)),
+      ),
       meta: formatEGP(numberOf(details.amountPiasters)),
     };
   },
-  'payment.receipt_attached': () => ({ segments: [text('attached a payment receipt')], meta: '' }),
-  'expense.recorded': (entry) => {
+  'payment.receipt_attached': only('receiptAttached'),
+  'expense.recorded': (entry, context) => {
     const details = detailsOf(entry);
-    const category = stringOf(details.category) as keyof typeof EXPENSE_CATEGORY_LABELS;
-    const split = (stringOf(details.splitMethod) || 'NONE') as keyof typeof SPLIT_METHOD_LABELS;
+    const { labels, activity } = context.dictionary;
+    const category = stringOf(details.category) as ExpenseCategory;
+    const split = (stringOf(details.splitMethod) || 'NONE') as SplitMethod | 'NONE';
     return {
-      segments: [text('recorded an expense')],
+      segments: sentence(context, 'expenseRecorded'),
       meta: joinMeta(
-        stringOf(details.description) || EXPENSE_CATEGORY_LABELS[category],
+        stringOf(details.description) || labels.expenseCategories[category],
         formatEGP(numberOf(details.amountPiasters)),
-        split === 'NONE' ? 'no split' : `split ${SPLIT_METHOD_LABELS[split].toLowerCase()}`,
+        split === 'NONE' ? activity.meta.noSplit : activity.meta.split(labels.splitMethods[split]),
       ),
     };
   },
-  'member.invited': (entry) => {
+  'member.invited': (entry, context) => {
     const details = detailsOf(entry);
-    const role = stringOf(details.role) as keyof typeof ROLE_LABELS;
     return {
-      segments: [text('invited '), strong(stringOf(details.email))],
-      meta: ROLE_LABELS[role] ?? '',
+      segments: sentence(context, 'memberInvited', strong(stringOf(details.email))),
+      meta: roleLabel(context.dictionary, stringOf(details.role)),
     };
   },
-  'invitation.renewed': (entry) => ({
-    segments: [
-      text('sent the invitation to '),
-      strong(stringOf(detailsOf(entry).email)),
-      text(' again'),
-    ],
+  'invitation.renewed': (entry, context) => ({
+    segments: sentence(context, 'invitationRenewed', strong(stringOf(detailsOf(entry).email))),
     meta: '',
   }),
-  'invitation.deleted': () => ({ segments: [text('revoked an invitation')], meta: '' }),
-  'invitation.declined': () => ({ segments: [text('declined the invitation')], meta: '' }),
-  'member.role_changed': (entry, lookups) => {
-    const role = stringOf(detailsOf(entry).role) as keyof typeof ROLE_LABELS;
-    const name = (entry.targetId && lookups.memberNames.get(entry.targetId)) || 'a former member';
+  'invitation.deleted': only('invitationDeleted'),
+  'invitation.declined': only('invitationDeclined'),
+  'member.role_changed': (entry, context) => {
+    const role = roleLabel(context.dictionary, stringOf(detailsOf(entry).role));
+    const name =
+      (entry.targetId && context.lookups.memberNames.get(entry.targetId)) ||
+      context.dictionary.activity.missing.person;
     return {
-      segments: [text('changed '), strong(name), text('’s role')],
-      meta: ROLE_LABELS[role] ? `Now ${ROLE_LABELS[role]}` : '',
+      segments: sentence(context, 'roleChanged', strong(name)),
+      meta: role ? context.dictionary.activity.meta.now(role) : '',
     };
   },
-  'member.removed': (entry, lookups) => ({
-    segments: [text('removed '), strong(personName(lookups, stringOf(detailsOf(entry).userId)))],
+  'member.removed': (entry, context) => ({
+    segments: sentence(
+      context,
+      'memberRemoved',
+      strong(personName(context, stringOf(detailsOf(entry).userId))),
+    ),
     meta: '',
   }),
-  'resident.added': (entry, lookups) => {
+  'resident.added': (entry, context) => {
     const details = detailsOf(entry);
-    const type = stringOf(details.type) as keyof typeof RESIDENT_TYPE_LABELS;
+    const type = stringOf(details.type) as ResidentType;
     return {
-      segments: [
-        text('added '),
-        strong(personName(lookups, stringOf(details.userId))),
-        text(' to '),
-        unitSegment(lookups, stringOf(details.unitId)),
-      ],
+      segments: sentence(
+        context,
+        'residentAdded',
+        strong(personName(context, stringOf(details.userId))),
+        unitSegment(context, stringOf(details.unitId)),
+      ),
       meta: joinMeta(
-        RESIDENT_TYPE_LABELS[type],
-        details.isRepresentative === true && 'representative',
+        context.dictionary.labels.residentTypes[type],
+        details.isRepresentative === true && context.dictionary.activity.meta.representative,
       ),
     };
   },
-  'resident.ended': () => ({ segments: [text('ended a residency')], meta: '' }),
-  'resident.representative_set': () => ({
-    segments: [text('changed a unit representative')],
+  'resident.ended': only('residentEnded'),
+  'resident.representative_set': only('representativeSet'),
+  'building.created': (entry, context) => ({
+    segments: sentence(context, 'buildingCreated', strong(stringOf(detailsOf(entry).name))),
     meta: '',
   }),
-  'maintenance.assigned': (entry, lookups) => ({
-    segments: [
-      text('assigned request '),
-      requestSegment(lookups, entry.targetId),
-      text(' to '),
-      strong(personName(lookups, stringOf(detailsOf(entry).assigneeId))),
-    ],
+  'unit.created': (entry, context) => ({
+    segments: sentence(
+      context,
+      'unitCreated',
+      unitSegment(context, stringOf(detailsOf(entry).unitId)),
+    ),
     meta: '',
   }),
-  'maintenance.status_changed': (entry, lookups) => {
-    const status = stringOf(detailsOf(entry).status) as MaintenanceStatus;
+  'unit.updated': (entry, context) => ({
+    segments: sentence(
+      context,
+      'unitUpdated',
+      unitSegment(context, stringOf(detailsOf(entry).unitId)),
+    ),
+    meta: '',
+  }),
+  'maintenance.created': (entry, context) => {
+    const priority = stringOf(detailsOf(entry).priority) as MaintenancePriority;
     return {
-      segments: [
-        text('moved request '),
-        requestSegment(lookups, entry.targetId),
-        text(` to ${REQUEST_STAGE_LABELS[status] ?? status}`),
-      ],
+      segments: sentence(context, 'maintenanceCreated', requestSegment(context, entry.targetId)),
+      meta: (context.dictionary.labels.priorities[priority] ?? priority).toLowerCase(),
+    };
+  },
+  'maintenance.assigned': (entry, context) => ({
+    segments: sentence(
+      context,
+      'maintenanceAssigned',
+      requestSegment(context, entry.targetId),
+      strong(personName(context, stringOf(detailsOf(entry).assigneeId))),
+    ),
+    meta: '',
+  }),
+  'maintenance.status_changed': (entry, context) => {
+    const status = stringOf(detailsOf(entry).status) as MaintenanceStatus;
+    const label = context.dictionary.labels.requestStages[status] ?? status;
+    return {
+      segments: sentence(
+        context,
+        'statusChanged',
+        requestSegment(context, entry.targetId),
+        text(label),
+      ),
       meta: '',
     };
   },
-  'announcement.deleted': () => ({ segments: [text('deleted an announcement')], meta: '' }),
-  'poll.created': (entry, lookups) => ({
-    segments: [text('created poll '), pollSegment(lookups, entry.targetId)],
+  'announcement.posted': (entry, context) => ({
+    segments: sentence(
+      context,
+      'announcementPosted',
+      strong(context.dictionary.activity.quote(stringOf(detailsOf(entry).title))),
+    ),
     meta: '',
   }),
-  'poll.closed': (entry, lookups) => ({
-    segments: [text('closed poll '), pollSegment(lookups, entry.targetId), text(' early')],
+  'announcement.updated': (entry, context) => ({
+    segments: sentence(
+      context,
+      'announcementUpdated',
+      strong(context.dictionary.activity.quote(stringOf(detailsOf(entry).title))),
+    ),
+    meta: '',
+  }),
+  'announcement.deleted': only('announcementDeleted'),
+  'poll.created': (entry, context) => ({
+    segments: sentence(context, 'pollCreated', pollSegment(context, entry.targetId)),
+    meta: '',
+  }),
+  'poll.closed': (entry, context) => ({
+    segments: sentence(context, 'pollClosed', pollSegment(context, entry.targetId)),
     meta: '',
   }),
 };
 
-export function describeActivity(entry: ActivityEntry, lookups: ActivityLookups): Description {
+export function describeActivity(
+  entry: ActivityEntry,
+  lookups: ActivityLookups,
+  dictionary: Dictionary = en,
+): Description {
   const describe = DESCRIBERS[entry.action];
   if (describe) {
-    return describe(entry, lookups);
+    return describe(entry, { lookups, dictionary });
   }
   return { segments: [text(getAuditLabel(entry.action).toLowerCase())], meta: '' };
 }
@@ -255,7 +333,12 @@ export function plainText(segments: Segment[]) {
   return segments.map((segment) => segment.text).join('');
 }
 
-export function groupByDay<Entry extends { createdAt: Date }>(entries: Entry[], now: Date) {
+export function groupByDay<Entry extends { createdAt: Date }>(
+  entries: Entry[],
+  now: Date,
+  locale: Locale = 'en',
+  dictionary: Dictionary = en,
+) {
   const today = toIsoDate(cairoToday(now));
   const groups: { key: string; label: string; entries: Entry[] }[] = [];
   for (const entry of entries) {
@@ -265,8 +348,12 @@ export function groupByDay<Entry extends { createdAt: Date }>(entries: Entry[], 
       last.entries.push(entry);
       continue;
     }
-    const long = formatCairoLongDate(entry.createdAt);
-    groups.push({ key, label: key === today ? `Today · ${long}` : long, entries: [entry] });
+    const long = formatCairoLongDate(entry.createdAt, locale);
+    groups.push({
+      key,
+      label: key === today ? dictionary.activity.today(long) : long,
+      entries: [entry],
+    });
   }
   return groups;
 }

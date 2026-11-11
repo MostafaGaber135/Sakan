@@ -8,6 +8,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 const INITIAL_STATE: FormState = {};
 const CONFIRM_WORD = 'DELETE';
@@ -19,6 +20,7 @@ type DeleteAccountCardProps = {
 export function DeleteAccountCard({ blockingWorkspace }: DeleteAccountCardProps) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(deleteAccountAction, INITIAL_STATE);
+  const text = useDictionary().profile.deleteAccount;
   const error = state.error ?? state.fieldErrors?.password?.[0] ?? state.fieldErrors?.confirm?.[0];
 
   return (
@@ -30,25 +32,21 @@ export function DeleteAccountCard({ blockingWorkspace }: DeleteAccountCardProps)
       <CardHeader
         title={
           <span id="delete-heading" className="text-danger-text">
-            Delete account
+            {text.title}
           </span>
         }
       />
       <div className="flex flex-col gap-4 p-5">
-        <p className="max-w-160 text-sm text-text-2">
-          Your name, email, photo, sessions and memberships are removed for good. Payments, expenses
-          and comments you recorded stay in each building&apos;s books under “Deleted user”, so the
-          ledger still adds up.
-        </p>
+        <p className="max-w-160 text-sm text-text-2">{text.body}</p>
         {blockingWorkspace && (
           <Alert
             tone="warning"
-            title={`You're the last admin of ${blockingWorkspace.name}.`}
+            title={text.lastAdminTitle(blockingWorkspace.name)}
             body={
               <>
-                A workspace needs at least one admin.{' '}
-                <Link href={blockingWorkspace.membersHref}>Make someone else an admin</Link> first,
-                then come back.
+                {text.lastAdminBefore}{' '}
+                <Link href={blockingWorkspace.membersHref}>{text.lastAdminLink}</Link>{' '}
+                {text.lastAdminAfter}
               </>
             }
           />
@@ -59,15 +57,15 @@ export function DeleteAccountCard({ blockingWorkspace }: DeleteAccountCardProps)
           disabled={Boolean(blockingWorkspace)}
           onClick={() => setOpen(true)}
         >
-          Delete my account
+          {text.button}
         </Button>
       </div>
       <ConfirmDialog
         open={open}
         onClose={() => setOpen(false)}
-        title="Delete your account?"
-        body="This can't be undone. You leave every workspace and are signed out everywhere."
-        confirmLabel="Delete my account"
+        title={text.confirmTitle}
+        body={text.confirmBody}
+        confirmLabel={text.button}
         requireText={CONFIRM_WORD}
         requirePassword
         pending={pending}

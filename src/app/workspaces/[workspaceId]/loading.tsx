@@ -1,11 +1,17 @@
 import { Skeleton } from '@/components/ui/skeleton';
+import { getDictionary } from '@/server/i18n';
 
 const STAT_COUNT = 4;
 const ROW_COUNT = 5;
 
-export default function WorkspaceLoading() {
+export default async function WorkspaceLoading() {
+  const text = (await getDictionary()).common;
   return (
-    <div aria-busy="true" aria-label="Loading" className="flex animate-fade-in-late flex-col gap-6">
+    <div
+      aria-busy="true"
+      aria-label={text.loading}
+      className="flex animate-fade-in-late flex-col gap-6"
+    >
       <div className="flex flex-col gap-2">
         <Skeleton className="h-7 w-48" />
         <Skeleton className="h-4 w-72" />

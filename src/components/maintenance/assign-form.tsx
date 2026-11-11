@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState } from 'react';
 import type { FormState } from '@/lib/form-state';
 import { assignAction } from '@/server/actions/maintenance';
@@ -7,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 const INITIAL_STATE: FormState = {};
 
@@ -24,12 +26,13 @@ export function AssignForm({
   currentAssigneeId,
 }: AssignFormProps) {
   const showToast = useToast();
+  const text = useDictionary().maintenance.assign;
   const [state, formAction, pending] = useActionState(
     assignAction.bind(null, workspaceId, requestId),
     INITIAL_STATE,
   );
 
-  useActionSuccess(state, () => showToast({ tone: 'success', title: 'Request assigned' }));
+  useActionSuccess(state, () => showToast({ tone: 'success', title: text.done }));
 
   const error = state.fieldErrors?.assigneeId?.[0] ?? state.error;
 
@@ -38,7 +41,7 @@ export function AssignForm({
       <div className="flex items-start gap-2">
         <Select
           name="assigneeId"
-          aria-label="Assign to staff"
+          aria-label={text.toStaff}
           defaultValue={currentAssigneeId ?? assignees[0]?.id}
           className="min-w-0 flex-1"
           required
@@ -50,10 +53,14 @@ export function AssignForm({
           ))}
         </Select>
         <Button type="submit" loading={pending}>
-          {currentAssigneeId ? 'Reassign' : 'Assign'}
+          {currentAssigneeId ? text.reassign : text.assign}
         </Button>
       </div>
-      {error && <p className="text-sm text-danger-text">{error}</p>}
+      {error && (
+        <p className="text-sm text-danger-text">
+          <Message text={error} />
+        </p>
+      )}
     </form>
   );
 }

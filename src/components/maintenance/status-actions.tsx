@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState, useState } from 'react';
 import type { FormState } from '@/lib/form-state';
 import type { StatusActionChoice } from '@/lib/maintenance-detail';
@@ -10,6 +11,7 @@ import { Textarea } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 type StatusActionsProps = {
   workspaceId: string;
@@ -31,35 +33,35 @@ function CancelRequestDialog({
   requestId: string;
 }) {
   const showToast = useToast();
+  const text = useDictionary().maintenance.cancelDialog;
   const [state, formAction, pending] = useActionState(
     changeStatusAction.bind(null, workspaceId, requestId),
     INITIAL_STATE,
   );
 
   useActionSuccess(state, () => {
-    showToast({ tone: 'success', title: 'Request cancelled' });
+    showToast({ tone: 'success', title: text.done });
     onClose();
   });
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Cancel this request?"
-      description="It becomes read-only. Report a new problem if it happens again."
-    >
+    <Modal open={open} onClose={onClose} title={text.title} description={text.body}>
       <form action={formAction} className="flex flex-col gap-4">
         <input type="hidden" name="status" value="CANCELLED" />
-        <Field label="Reason" optional>
-          <Textarea name="note" placeholder="Fixed by the neighbour" maxLength={1000} />
+        <Field label={text.reason} optional>
+          <Textarea name="note" placeholder={text.reasonPlaceholder} maxLength={1000} />
         </Field>
-        {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+        {state.error && (
+          <p className="text-sm text-danger-text">
+            <Message text={state.error} />
+          </p>
+        )}
         <div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-border bg-surface-2 px-6 py-3.5 sm:rounded-b-lg">
           <Button variant="secondary" onClick={onClose}>
-            Keep request
+            {text.keep}
           </Button>
           <Button type="submit" variant="destructive" loading={pending}>
-            Cancel request
+            {text.confirm}
           </Button>
         </div>
       </form>
@@ -70,13 +72,14 @@ function CancelRequestDialog({
 export function StatusActions({ workspaceId, requestId, actions }: StatusActionsProps) {
   const showToast = useToast();
   const [cancelling, setCancelling] = useState(false);
+  const statusUpdated = useDictionary().maintenance.statusUpdated;
   const [state, formAction, pending] = useActionState(
     changeStatusAction.bind(null, workspaceId, requestId),
     INITIAL_STATE,
   );
 
   useActionSuccess(state, (result) => {
-    showToast({ tone: 'success', title: result.message ?? 'Status updated.' });
+    showToast({ tone: 'success', title: result.message ?? statusUpdated });
   });
 
   if (actions.length === 0) {
@@ -110,7 +113,11 @@ export function StatusActions({ workspaceId, requestId, actions }: StatusActions
           ),
         )}
       </form>
-      {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+      {state.error && (
+        <p className="text-sm text-danger-text">
+          <Message text={state.error} />
+        </p>
+      )}
       <CancelRequestDialog
         open={cancelling}
         onClose={() => setCancelling(false)}

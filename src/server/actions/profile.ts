@@ -13,6 +13,7 @@ import { readUploadedBytes } from '@/lib/uploads';
 import { rateLimitCheck } from '@/lib/rate-limits';
 import { checkRateLimits } from '@/server/rate-limit';
 import { sendEmailAfterResponse } from '@/server/email';
+import { requesterEmailLanguage } from '@/server/email-language';
 import { passwordChangedEmail } from '@/lib/emails';
 import { absoluteUrl } from '@/lib/app-url';
 import {
@@ -114,7 +115,10 @@ export async function changePasswordAction(
 
   sendEmailAfterResponse({
     to: user.email,
-    ...passwordChangedEmail({ name: user.name, link: absoluteUrl(SIGN_IN_PATH) }),
+    ...passwordChangedEmail(
+      { name: user.name, link: absoluteUrl(SIGN_IN_PATH) },
+      await requesterEmailLanguage(user.id),
+    ),
   });
 
   revalidatePath(PROFILE_PATH);

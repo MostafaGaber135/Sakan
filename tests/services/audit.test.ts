@@ -1,17 +1,82 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { prisma } from '@/server/db';
+import { prisma, type DbClient } from '@/server/db';
 import {
   AUDIT_PAGE_SIZE,
   listAuditActors,
   listAuditForExport,
   listAuditLog,
   recordAudit,
+  withAudit,
 } from '@/server/services/audit';
+import { recordPayment } from '@/server/services/ledger';
 import { getAuditLabel } from '@/lib/audit';
 import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
 beforeEach(async () => {
   await resetDatabase();
+});
+
+describe('withAudit', () => {
+  async function setupUnit() {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    const building = await prisma.building.create({
+      data: { workspaceId: workspace.id, name: 'Block A' },
+    });
+    const unit = await prisma.unit.create({
+      data: {
+        workspaceId: workspace.id,
+        buildingId: building.id,
+        number: '1',
+        floor: 1,
+        areaSqm: 90,
+      },
+    });
+    return { workspace, admin, unit };
+  }
+
+  const pay = (workspaceId: string, adminId: string, unitId: string) => (transaction: DbClient) =>
+    recordPayment(
+      workspaceId,
+      adminId,
+      { unitId, amountPiasters: 5000, description: '' },
+      transaction,
+    );
+
+  it('saves the payment and its audit entry together', async () => {
+    const { workspace, admin, unit } = await setupUnit();
+
+    await withAudit(pay(workspace.id, admin.id, unit.id), () => ({
+      workspaceId: workspace.id,
+      actorId: admin.id,
+      action: 'payment.recorded',
+      details: { unitId: unit.id, amountPiasters: 5000 },
+    }));
+
+    expect(await prisma.ledgerEntry.count({ where: { unitId: unit.id } })).toBe(1);
+    expect(await prisma.auditLog.count({ where: { action: 'payment.recorded' } })).toBe(1);
+  });
+
+  it('rolls the payment back when the audit entry cannot be written', async () => {
+    const { workspace, admin, unit } = await setupUnit();
+
+    await expect(
+      withAudit(pay(workspace.id, admin.id, unit.id), () => ({
+        workspaceId: 'missing-workspace',
+        actorId: admin.id,
+        action: 'payment.recorded',
+      })),
+    ).rejects.toThrow();
+
+    expect(await prisma.ledgerEntry.count({ where: { unitId: unit.id } })).toBe(0);
+  });
+
+  it('writes no entry when entryFor returns null', async () => {
+    const { workspace, admin, unit } = await setupUnit();
+
+    await withAudit(pay(workspace.id, admin.id, unit.id), () => null);
+
+    expect(await prisma.auditLog.count()).toBe(0);
+  });
 });
 
 describe('recordAudit', () => {

@@ -7,6 +7,7 @@ import { removeMemberAction } from '@/server/actions/member';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Menu, MenuButton, MenuLink, MenuSeparator } from '@/components/ui/menu';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 type MemberMenuProps = {
   workspaceId: string;
@@ -28,6 +29,7 @@ export function MemberMenu({
   activityHref,
 }: MemberMenuProps) {
   const [confirming, setConfirming] = useState(false);
+  const text = useDictionary().members.menu;
   const [state, formAction, pending] = useActionState(
     removeMemberAction.bind(null, workspaceId),
     INITIAL_STATE,
@@ -43,30 +45,30 @@ export function MemberMenu({
             size="sm"
             iconOnly
             icon={MoreHorizontal}
-            aria-label={`Actions for ${memberName}`}
+            aria-label={text.actionsFor(memberName)}
             {...triggerProps}
           />
         )}
       >
         {assignedRequestsHref && (
           <MenuLink href={assignedRequestsHref} icon={Wrench}>
-            Assigned requests
+            {text.assignedRequests}
           </MenuLink>
         )}
         <MenuLink href={activityHref} icon={Activity}>
-          View activity
+          {text.viewActivity}
         </MenuLink>
         <MenuSeparator />
         <MenuButton icon={Trash2} danger onClick={() => setConfirming(true)}>
-          Remove from workspace
+          {text.remove}
         </MenuButton>
       </Menu>
       <ConfirmDialog
         open={confirming}
         onClose={() => setConfirming(false)}
-        title={`Remove ${memberName}?`}
-        body={`They'll lose access to ${workspaceName} right away. Their payments, comments and history stay.`}
-        confirmLabel="Remove member"
+        title={text.confirmTitle(memberName)}
+        body={text.confirmBody(workspaceName)}
+        confirmLabel={text.confirmLabel}
         pending={pending}
         error={state.error}
         formAction={(formData) => {

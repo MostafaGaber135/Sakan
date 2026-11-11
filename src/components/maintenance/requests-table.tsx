@@ -9,6 +9,8 @@ import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
 import { SortHeader, Table, TableWrap, Td, Th, type SortDirection } from '@/components/ui/table';
 import { PriorityPill, StagePill } from './request-pills';
+import type { Dictionary, Locale } from '@/lib/i18n';
+import { getDictionary, getLocale } from '@/server/i18n';
 
 export type RequestRow = ListedRequest & {
   id: string;
@@ -27,11 +29,13 @@ type RequestsTableProps = {
   footer: ReactNode;
 };
 
-function locationLabel(row: RequestRow) {
-  return row.unitNumber ?? 'Common area';
+type Text = Dictionary['maintenance'];
+
+function locationLabel(row: RequestRow, text: Text) {
+  return row.unitNumber ?? text.commonArea;
 }
 
-function ActivityCounts({ row }: { row: RequestRow }) {
+function ActivityCounts({ row, text }: { row: RequestRow; text: Text }) {
   if (row.photoCount === 0 && row.commentCount === 0) {
     return null;
   }
@@ -39,14 +43,14 @@ function ActivityCounts({ row }: { row: RequestRow }) {
     <span className="ms-1.5 inline-flex items-center gap-1 align-middle text-xs text-text-3">
       {row.photoCount > 0 && (
         <>
-          <ImageIcon size={12} strokeWidth={1.75} aria-label="Photos" />
+          <ImageIcon size={12} strokeWidth={1.75} aria-label={text.table.photos} />
           {row.photoCount}
         </>
       )}
       {row.photoCount > 0 && row.commentCount > 0 && <span aria-hidden>·</span>}
       {row.commentCount > 0 && (
         <>
-          <MessageSquare size={12} strokeWidth={1.75} aria-label="Comments" />
+          <MessageSquare size={12} strokeWidth={1.75} aria-label={text.table.comments} />
           {row.commentCount}
         </>
       )}
@@ -54,7 +58,15 @@ function ActivityCounts({ row }: { row: RequestRow }) {
   );
 }
 
-function AssigneeCell({ row, assignHref }: { row: RequestRow; assignHref?: string }) {
+function AssigneeCell({
+  row,
+  assignHref,
+  text,
+}: {
+  row: RequestRow;
+  assignHref?: string;
+  text: Text;
+}) {
   if (row.assignee) {
     return (
       <span className="flex items-center gap-2">
@@ -68,31 +80,33 @@ function AssigneeCell({ row, assignHref }: { row: RequestRow; assignHref?: strin
   if (assignHref) {
     return (
       <ButtonLink href={assignHref} size="xs" icon={UserPlus} scroll={false}>
-        Assign
+        {text.table.assign}
       </ButtonLink>
     );
   }
   return <span className="text-sm text-text-3">—</span>;
 }
 
-export function RequestsTable({
+export async function RequestsTable({
   rows,
   direction,
   sortHref,
   assignHref,
   footer,
 }: RequestsTableProps) {
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.maintenance;
   return (
     <TableWrap>
       <Table>
         <thead>
           <tr>
-            <Th>Request</Th>
-            <Th>Location</Th>
-            <Th>Priority</Th>
-            <Th>Status</Th>
-            <Th>Assigned to</Th>
-            <SortHeader label="Updated" href={sortHref} direction={direction} />
+            <Th>{text.table.request}</Th>
+            <Th>{text.table.location}</Th>
+            <Th>{text.table.priority}</Th>
+            <Th>{text.table.status}</Th>
+            <Th>{text.table.assignedTo}</Th>
+            <SortHeader label={text.table.updated} href={sortHref} direction={direction} />
           </tr>
         </thead>
         <tbody>
@@ -112,9 +126,11 @@ export function RequestsTable({
                     >
                       {row.title}
                     </Link>
-                    <ActivityCounts row={row} />
+                    <ActivityCounts row={row} text={text} />
                   </Td>
-                  <Td className={active ? 'text-text-2' : 'text-text-3'}>{locationLabel(row)}</Td>
+                  <Td className={active ? 'text-text-2' : 'text-text-3'}>
+                    {locationLabel(row, text)}
+                  </Td>
                   <Td>
                     <PriorityPill priority={row.priority} />
                   </Td>
@@ -125,10 +141,11 @@ export function RequestsTable({
                     <AssigneeCell
                       row={row}
                       assignHref={canAssign ? assignHref(row.id) : undefined}
+                      text={text}
                     />
                   </Td>
                   <Td className={cx('whitespace-nowrap', active ? 'text-text-2' : 'text-text-3')}>
-                    {formatCairoDayMonthTime(row.updatedAt)}
+                    {formatCairoDayMonthTime(row.updatedAt, locale)}
                   </Td>
                 </MotionTr>
               );
@@ -141,9 +158,13 @@ export function RequestsTable({
   );
 }
 
-function RequestItem({ row }: { row: RequestRow }) {
+function RequestItem({ row, text, locale }: { row: RequestRow; text: Text; locale: Locale }) {
   const active = isActiveStage(row.stage);
-  const meta = [locationLabel(row), row.assignee?.name, formatCairoDayMonthTime(row.updatedAt)]
+  const meta = [
+    locationLabel(row, text),
+    row.assignee?.name,
+    formatCairoDayMonthTime(row.updatedAt, locale),
+  ]
     .filter(Boolean)
     .join(' · ');
 
@@ -167,13 +188,15 @@ function RequestItem({ row }: { row: RequestRow }) {
   );
 }
 
-export function RequestsList({
+export async function RequestsList({
   rows,
   groupEarlier,
 }: {
   rows: RequestRow[];
   groupEarlier: boolean;
 }) {
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.maintenance;
   const current = groupEarlier ? rows.filter((row) => isActiveStage(row.stage)) : rows;
   const earlier = groupEarlier ? rows.filter((row) => !isActiveStage(row.stage)) : [];
 
@@ -182,16 +205,16 @@ export function RequestsList({
       {current.length > 0 && (
         <ul className="border-y border-border bg-surface">
           {current.map((row) => (
-            <RequestItem key={row.id} row={row} />
+            <RequestItem key={row.id} row={row} text={text} locale={locale} />
           ))}
         </ul>
       )}
       {earlier.length > 0 && (
         <>
-          <h2 className="px-4 pt-6 pb-2 text-sm font-semibold text-text-2">Earlier</h2>
+          <h2 className="px-4 pt-6 pb-2 text-sm font-semibold text-text-2">{text.table.earlier}</h2>
           <ul className="border-y border-border bg-surface">
             {earlier.map((row) => (
-              <RequestItem key={row.id} row={row} />
+              <RequestItem key={row.id} row={row} text={text} locale={locale} />
             ))}
           </ul>
         </>

@@ -1,6 +1,6 @@
 import { AlertTriangle } from 'lucide-react';
 import type { MaintenancePriority } from '@/generated/prisma/client';
-import { MAINTENANCE_PRIORITY_LABELS, REQUEST_STAGE_LABELS } from '@/lib/labels';
+import { getDictionary } from '@/server/i18n';
 import type { RequestStage } from '@/lib/maintenance-list';
 import { Pill, type PillTone } from '@/components/ui/pill';
 
@@ -19,19 +19,21 @@ const PRIORITY_TONE: Record<MaintenancePriority, PillTone> = {
   LOW: 'outline',
 };
 
-export function StagePill({ stage }: { stage: RequestStage }) {
+export async function StagePill({ stage }: { stage: RequestStage }) {
   const { tone, dot } = STAGE_LOOK[stage];
+  const labels = (await getDictionary()).labels;
   return (
     <Pill tone={tone} dot={dot}>
-      {REQUEST_STAGE_LABELS[stage]}
+      {labels.requestStages[stage]}
     </Pill>
   );
 }
 
-export function PriorityPill({ priority }: { priority: MaintenancePriority }) {
+export async function PriorityPill({ priority }: { priority: MaintenancePriority }) {
+  const labels = (await getDictionary()).labels;
   return (
     <Pill tone={PRIORITY_TONE[priority]} icon={priority === 'URGENT' ? AlertTriangle : undefined}>
-      {MAINTENANCE_PRIORITY_LABELS[priority]}
+      {labels.priorities[priority]}
     </Pill>
   );
 }

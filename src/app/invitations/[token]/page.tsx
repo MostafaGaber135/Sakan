@@ -1,80 +1,85 @@
 import { ArrowRight, Mail } from 'lucide-react';
 import { getSession } from '@/server/auth/session';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { getAvatarUrl } from '@/server/services/profile';
 import { getInvitationByToken } from '@/server/services/invitation';
 import { signOutAction } from '@/server/actions/auth';
 import { NEXT_PARAM } from '@/lib/auth-ui';
 import { formatCairoDate, formatCairoDateTime } from '@/lib/format';
 import { isInvitationUsable } from '@/lib/invitations';
-import { ROLE_DUTIES, ROLE_WITH_ARTICLE } from '@/lib/labels';
+import type { Dictionary, Locale } from '@/lib/i18n';
 import { HOME_PATH, invitationPath } from '@/lib/paths';
 import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
-import { AuthFrame, AuthHeading } from '@/components/auth/auth-frame';
+import { AuthFrame } from '@/components/auth/auth-frame';
+import { AuthHeading } from '@/components/auth/auth-heading';
 import { WorkspaceMark } from '@/components/shell/brand';
 import { AcceptInvitationActions } from '@/components/invitations/accept-invitation-card';
 
 type Invitation = NonNullable<Awaited<ReturnType<typeof getInvitationByToken>>>;
+type Text = Dictionary['workspaces']['invitation'];
 
 function firstName(name: string) {
   return name.split(' ')[0];
 }
 
-function NotYou({ email }: { email: string }) {
+function NotYou({ email, text }: { email: string; text: Text }) {
   return (
     <form action={signOutAction} className="text-xs text-text-3">
-      Signed in as {email} ·{' '}
+      {text.signedInAs(email)}{' '}
       <button type="submit" className="cursor-pointer font-medium text-accent-text hover:underline">
-        Not you?
+        {text.notYou}
       </button>
     </form>
   );
 }
 
-function NoLongerValid({ invitation }: { invitation: Invitation | null }) {
+type NoLongerValidProps = { invitation: Invitation | null; text: Text; locale: Locale };
+
+function NoLongerValid({ invitation, text, locale }: NoLongerValidProps) {
   const description = invitation
-    ? `It expired on ${formatCairoDate(invitation.expiresAt)} or was already used. Ask ${invitation.invitedBy.name} to send a new one from Members.`
-    : 'It expired or was already used. Ask the building admin to send a new one from Members.';
+    ? text.expiredOn(formatCairoDate(invitation.expiresAt, locale), invitation.invitedBy.name)
+    : text.expiredGeneric;
   return (
     <>
-      <AuthHeading
-        icon={Mail}
-        title="This invitation is no longer valid"
-        description={description}
-      />
+      <AuthHeading icon={Mail} title={text.noLongerValidTitle} description={description} />
       <ButtonLink href={HOME_PATH} size="lg" block>
-        Go to my workspaces
+        {text.goToWorkspaces}
       </ButtonLink>
     </>
   );
 }
 
-function SignInFirst({ token }: { token: string }) {
+function SignInFirst({ token, text }: { token: string; text: Text }) {
   const next = `?${NEXT_PARAM}=${encodeURIComponent(invitationPath(token))}`;
   return (
     <>
-      <AuthHeading
-        icon={Mail}
-        title="You've been invited to Sakan"
-        description="Sign in or create an account with the email that was invited to see this invitation."
-      />
+      <AuthHeading icon={Mail} title={text.invitedTitle} description={text.invitedBody} />
       <div className="flex flex-col gap-2">
         <ButtonLink href={`/sign-in${next}`} variant="primary" size="lg" block>
-          Sign in
+          {text.signIn}
         </ButtonLink>
         <ButtonLink href={`/sign-up${next}`} variant="ghost" block>
-          Create an account
+          {text.createAccount}
         </ButtonLink>
       </div>
     </>
   );
 }
 
-function InvitationDetails({ invitation, email }: { invitation: Invitation; email: string }) {
+type DetailsProps = {
+  invitation: Invitation;
+  email: string;
+  dictionary: Dictionary;
+  locale: Locale;
+};
+
+function InvitationDetails({ invitation, email, dictionary, locale }: DetailsProps) {
+  const text = dictionary.workspaces.invitation;
   const place = [invitation.workspace.name, invitation.workspace.address]
     .filter(Boolean)
     .join(' · ');
-  const role = ROLE_WITH_ARTICLE[invitation.role];
+  const role = dictionary.roles[invitation.role].toLowerCase();
   return (
     <>
       <div className="flex items-center gap-3">
@@ -87,28 +92,37 @@ function InvitationDetails({ invitation, email }: { invitation: Invitation; emai
         <WorkspaceMark name={invitation.workspace.name} large />
       </div>
       <AuthHeading
-        title={`${firstName(invitation.invitedBy.name)} invited you to join ${invitation.workspace.name} as ${role}`}
-        description={`${place}. As ${role.replace(/^(an?|the) /, '')} you'll ${ROLE_DUTIES[invitation.role]}.`}
+        title={text.joinTitle(
+          firstName(invitation.invitedBy.name),
+          invitation.workspace.name,
+          dictionary.labels.roleWithArticle[invitation.role],
+        )}
+        description={text.joinBody(place, role, dictionary.labels.roleDuties[invitation.role])}
       />
       <dl className="grid grid-cols-[110px_1fr] gap-x-4 gap-y-2 text-sm">
-        <dt className="text-text-3">Invited email</dt>
+        <dt className="text-text-3">{text.invitedEmail}</dt>
         <dd className="font-medium">{invitation.email}</dd>
-        <dt className="text-text-3">Expires</dt>
-        <dd>{formatCairoDateTime(invitation.expiresAt)}</dd>
+        <dt className="text-text-3">{text.expires}</dt>
+        <dd>{formatCairoDateTime(invitation.expiresAt, locale)}</dd>
       </dl>
       <AcceptInvitationActions token={invitation.token} />
-      <NotYou email={email} />
+      <NotYou email={email} text={text} />
     </>
   );
 }
 
 export default async function InvitationPage({ params }: PageProps<'/invitations/[token]'>) {
   const { token } = await params;
-  const session = await getSession();
+  const [session, dictionary, locale] = await Promise.all([
+    getSession(),
+    getDictionary(),
+    getLocale(),
+  ]);
+  const text = dictionary.workspaces.invitation;
   if (!session) {
     return (
       <AuthFrame>
-        <SignInFirst token={token} />
+        <SignInFirst token={token} text={text} />
       </AuthFrame>
     );
   }
@@ -117,7 +131,7 @@ export default async function InvitationPage({ params }: PageProps<'/invitations
   if (!invitation || !isInvitationUsable(invitation)) {
     return (
       <AuthFrame>
-        <NoLongerValid invitation={invitation} />
+        <NoLongerValid invitation={invitation} text={text} locale={locale} />
       </AuthFrame>
     );
   }
@@ -127,20 +141,25 @@ export default async function InvitationPage({ params }: PageProps<'/invitations
       <AuthFrame>
         <AuthHeading
           icon={Mail}
-          title="This invitation is for another account"
-          description="It was sent to a different email. Sign out and sign in with the invited email, or go back to your workspaces."
+          title={text.otherAccountTitle}
+          description={text.otherAccountBody}
         />
         <ButtonLink href={HOME_PATH} size="lg" block>
-          Go to my workspaces
+          {text.goToWorkspaces}
         </ButtonLink>
-        <NotYou email={session.user.email} />
+        <NotYou email={session.user.email} text={text} />
       </AuthFrame>
     );
   }
 
   return (
     <AuthFrame>
-      <InvitationDetails invitation={invitation} email={session.user.email} />
+      <InvitationDetails
+        invitation={invitation}
+        email={session.user.email}
+        dictionary={dictionary}
+        locale={locale}
+      />
     </AuthFrame>
   );
 }

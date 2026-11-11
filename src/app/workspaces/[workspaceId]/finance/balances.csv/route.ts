@@ -6,11 +6,10 @@ import { toCsv } from '@/lib/csv';
 import { cairoToday } from '@/lib/dates';
 import { toIsoDate } from '@/lib/calendar';
 import { formatAmount } from '@/lib/money';
-import { balanceWord } from '@/lib/balances';
+import { balanceStatus } from '@/lib/balances';
+import { getDictionary } from '@/server/i18n';
 
 type RouteContext = { params: Promise<{ workspaceId: string }> };
-
-const HEADER = ['Unit', 'Building', 'Representative', 'Last payment', 'Status', 'Balance (EGP)'];
 
 function plainAmount(piasters: number) {
   return formatAmount(piasters).replace(/,/g, '');
@@ -23,15 +22,21 @@ export async function GET(_request: Request, { params }: RouteContext) {
     return notFoundResponse();
   }
 
-  const units = await listUnitBalanceDetails(workspaceId);
+  const [units, dictionary] = await Promise.all([
+    listUnitBalanceDetails(workspaceId),
+    getDictionary(),
+  ]);
   const rows = units.map((unit) => [
     unit.number,
     unit.building.name,
     unit.representative?.name ?? '',
     unit.lastPaymentAt ? toIsoDate(cairoToday(unit.lastPaymentAt)) : '',
-    balanceWord(unit.balance),
+    dictionary.workspaces.balance[balanceStatus(unit.balance)],
     plainAmount(unit.balance),
   ]);
 
-  return csvResponse(`balances-${toIsoDate(cairoToday())}.csv`, toCsv(HEADER, rows));
+  return csvResponse(
+    `balances-${toIsoDate(cairoToday())}.csv`,
+    toCsv(dictionary.finance.csv.header, rows),
+  );
 }

@@ -4,6 +4,7 @@ import { prisma } from '@/server/db';
 import { runSerializable } from '@/server/transactions';
 import { DomainError } from '@/lib/errors';
 import { avatarPath } from '@/lib/paths';
+import type { Locale } from '@/lib/i18n';
 import { checkImage, imagePathname } from '@/lib/files';
 import { deleteFile, storeFile } from '@/server/storage';
 
@@ -31,6 +32,19 @@ async function deleteStoredFile(pathname: string | null) {
   } catch (error) {
     console.error(`Could not delete ${pathname}`, error);
   }
+}
+
+/** Remembers the language this person reads, for emails and notifications sent to them later. */
+export async function rememberLocale(userId: string, locale: Locale) {
+  await prisma.user.updateMany({ where: { id: userId, NOT: { locale } }, data: { locale } });
+}
+
+/** Sets the language of a just-created account; never overwrites one already known. */
+export async function rememberLocaleForNewAccount(email: string, locale: Locale) {
+  await prisma.user.updateMany({
+    where: { email: email.toLowerCase(), locale: null },
+    data: { locale },
+  });
 }
 
 export async function getProfile(userId: string) {

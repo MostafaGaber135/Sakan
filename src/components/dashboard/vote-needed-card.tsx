@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ChevronRight, Vote } from 'lucide-react';
+import { getDictionary } from '@/server/i18n';
 
 type VoteNeededCardProps = {
   question: string;
@@ -7,7 +8,8 @@ type VoteNeededCardProps = {
   href: string;
 };
 
-export function VoteNeededCard({ question, meta, href }: VoteNeededCardProps) {
+export async function VoteNeededCard({ question, meta, href }: VoteNeededCardProps) {
+  const text = (await getDictionary()).dashboard;
   return (
     <Link
       href={href}
@@ -15,7 +17,7 @@ export function VoteNeededCard({ question, meta, href }: VoteNeededCardProps) {
     >
       <Vote size={18} strokeWidth={1.75} aria-hidden className="shrink-0 text-accent" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-base font-medium">Vote needed: {question}</span>
+        <span className="block truncate text-base font-medium">{text.voteNeeded(question)}</span>
         <span className="block text-xs text-text-3">{meta}</span>
       </span>
       <ChevronRight size={16} strokeWidth={1.75} aria-hidden className="icon-flip text-text-3" />

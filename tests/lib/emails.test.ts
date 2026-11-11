@@ -6,6 +6,7 @@ import {
   passwordChangedEmail,
   passwordResetEmail,
   paymentReminderEmail,
+  emailLanguage,
 } from '@/lib/emails';
 
 describe('invitationEmail', () => {
@@ -109,5 +110,50 @@ describe('email html', () => {
 
     expect(email.subject).toBe('Your Sakan password was changed');
     expect(email.text).toContain('https://sakan.app/sign-in');
+  });
+});
+
+describe('email logo', () => {
+  it('shows the Sakan logo as an image from the app url', () => {
+    const email = passwordResetEmail({ name: 'Laila', link: 'https://sakan.app/reset' });
+
+    expect(email.html).toMatch(
+      /<img src="https?:\/\/[^"]+\/icon\/192" width="32" height="32" alt="Sakan"/,
+    );
+  });
+});
+
+describe('emails in Arabic', () => {
+  const arabic = emailLanguage('ar');
+
+  it('writes the invitation in Arabic, right to left', () => {
+    const email = invitationEmail(
+      {
+        workspaceName: 'برج النيل',
+        inviterName: 'مصطفى',
+        role: 'TREASURER',
+        link: 'https://sakan.app/invitations/abc',
+      },
+      arabic,
+    );
+
+    expect(email.subject).toBe('دعوة للانضمام إلى برج النيل على سكن');
+    expect(email.text).toContain('دعاك مصطفى للانضمام إلى برج النيل على سكن');
+    expect(email.html).toContain('<html lang="ar" dir="rtl">');
+    expect(email.html).toContain('إذا لم يعمل الزر');
+    expect(email.html).not.toContain('You received this email');
+  });
+
+  it('counts hours with the Arabic plural', () => {
+    const email = passwordResetEmail({ name: 'مصطفى', link: 'https://sakan.app/reset' }, arabic);
+
+    expect(email.text).toContain('مرحبًا مصطفى،');
+    expect(email.text).toContain('ينتهي الرابط بعد ساعة واحدة.');
+  });
+
+  it('keeps English emails left to right', () => {
+    const email = passwordResetEmail({ name: 'Mostafa', link: 'https://sakan.app/reset' });
+
+    expect(email.html).toContain('<html lang="en" dir="ltr">');
   });
 });

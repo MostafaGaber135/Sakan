@@ -1,120 +1,158 @@
 import { PASSWORD_RESET_TTL_HOURS } from '@/lib/auth-policy';
 import { INVITATION_TTL_DAYS } from '@/lib/invitations';
-import { pluralize, toSingleLine } from '@/lib/text';
-import { ROLE_WITH_ARTICLE } from '@/lib/labels';
+import { toSingleLine } from '@/lib/text';
 import { composeEmail, type EmailContent } from '@/lib/email-layout';
+import { en, type Dictionary } from '@/lib/i18n/dictionaries/en';
+import { dictionaryFor, directionOf, type Locale } from '@/lib/i18n';
 import type { MemberRole } from '@/generated/prisma/client';
 
-function greet(name: string) {
-  return `Hi ${toSingleLine(name)},`;
+/** Every email can be written in the recipient's language; English when none is given. */
+type Language = { dictionary: Dictionary; locale: Locale };
+
+const ENGLISH: Language = { dictionary: en, locale: 'en' };
+
+export function emailLanguage(locale: Locale): Language {
+  return { dictionary: dictionaryFor(locale), locale };
 }
 
-export function invitationEmail(input: {
-  workspaceName: string;
-  inviterName: string;
-  role: string;
-  link: string;
-}): EmailContent {
+function chromeOf({ dictionary, locale }: Language) {
+  return { direction: directionOf(locale), lang: locale, ...dictionary.emails.chrome };
+}
+
+function greet({ dictionary }: Language, name: string) {
+  return dictionary.emails.greet(toSingleLine(name));
+}
+
+export function invitationEmail(
+  input: { workspaceName: string; inviterName: string; role: string; link: string },
+  language: Language = ENGLISH,
+): EmailContent {
+  const { dictionary } = language;
+  const text = dictionary.emails.invitation;
   const workspace = toSingleLine(input.workspaceName);
-  const role = ROLE_WITH_ARTICLE[input.role as MemberRole] ?? 'a member';
-  return composeEmail({
-    subject: `You are invited to ${workspace} on Sakan`,
-    heading: `Join ${workspace} on Sakan`,
-    paragraphs: [
-      `${toSingleLine(input.inviterName)} invited you to join ${workspace} on Sakan as ${role}.`,
-    ],
-    action: { label: 'Accept the invitation', url: input.link },
-    footnote: `This link expires in ${pluralize(INVITATION_TTL_DAYS, 'day')}. If you did not expect this email, you can ignore it.`,
-  });
+  const role =
+    dictionary.labels.roleWithArticle[input.role as MemberRole] ?? dictionary.emails.aMember;
+  return composeEmail(
+    {
+      subject: text.subject(workspace),
+      heading: text.heading(workspace),
+      paragraphs: [text.body(toSingleLine(input.inviterName), workspace, role)],
+      action: { label: text.action, url: input.link },
+      footnote: text.footnote(INVITATION_TTL_DAYS),
+    },
+    chromeOf(language),
+  );
 }
 
-export function passwordResetEmail(input: { name: string; link: string }): EmailContent {
-  return composeEmail({
-    subject: 'Reset your Sakan password',
-    heading: 'Reset your password',
-    greeting: greet(input.name),
-    paragraphs: [
-      'Someone asked to reset the password of your Sakan account. If it was you, use the button below.',
-    ],
-    action: { label: 'Reset password', url: input.link },
-    footnote: `The link expires in ${pluralize(PASSWORD_RESET_TTL_HOURS, 'hour')}. If you did not ask for this, ignore this email and your password stays the same.`,
-  });
+export function passwordResetEmail(
+  input: { name: string; link: string },
+  language: Language = ENGLISH,
+): EmailContent {
+  const text = language.dictionary.emails.passwordReset;
+  return composeEmail(
+    {
+      subject: text.subject,
+      heading: text.heading,
+      greeting: greet(language, input.name),
+      paragraphs: [text.body],
+      action: { label: text.action, url: input.link },
+      footnote: text.footnote(PASSWORD_RESET_TTL_HOURS),
+    },
+    chromeOf(language),
+  );
 }
 
-export function emailVerificationEmail(input: { name: string; link: string }): EmailContent {
-  return composeEmail({
-    subject: 'Confirm your email for Sakan',
-    heading: 'Confirm your email',
-    greeting: greet(input.name),
-    paragraphs: ['Welcome to Sakan. Confirm your email address to finish setting up your account.'],
-    action: { label: 'Confirm email', url: input.link },
-  });
+export function emailVerificationEmail(
+  input: { name: string; link: string },
+  language: Language = ENGLISH,
+): EmailContent {
+  const text = language.dictionary.emails.verification;
+  return composeEmail(
+    {
+      subject: text.subject,
+      heading: text.heading,
+      greeting: greet(language, input.name),
+      paragraphs: [text.body],
+      action: { label: text.action, url: input.link },
+    },
+    chromeOf(language),
+  );
 }
 
-export function paymentReminderEmail(input: {
-  name: string;
-  workspaceName: string;
-  unitLabel: string;
-  amount: string;
-  link: string;
-}): EmailContent {
+export function paymentReminderEmail(
+  input: { name: string; workspaceName: string; unitLabel: string; amount: string; link: string },
+  language: Language = ENGLISH,
+): EmailContent {
+  const text = language.dictionary.emails.paymentReminder;
   const workspace = toSingleLine(input.workspaceName);
   const unitLabel = toSingleLine(input.unitLabel);
-  return composeEmail({
-    subject: `${workspace}: ${input.amount} due for ${unitLabel}`,
-    greeting: greet(input.name),
-    paragraphs: [`${unitLabel} in ${workspace} owes ${input.amount}.`],
-    action: { label: 'See the statement', url: input.link },
-  });
+  return composeEmail(
+    {
+      subject: text.subject(workspace, input.amount, unitLabel),
+      greeting: greet(language, input.name),
+      paragraphs: [text.body(unitLabel, workspace, input.amount)],
+      action: { label: text.action, url: input.link },
+    },
+    chromeOf(language),
+  );
 }
 
-export function changeEmailConfirmationEmail(input: {
-  name: string;
-  newEmail: string;
-  link: string;
-}): EmailContent {
-  return composeEmail({
-    subject: 'Confirm the new email for your Sakan account',
-    heading: 'Confirm your new email',
-    greeting: greet(input.name),
-    paragraphs: [
-      `Someone asked to change the email of your Sakan account to ${toSingleLine(input.newEmail)}.`,
-    ],
-    action: { label: 'Confirm the change', url: input.link },
-    footnote: 'If you did not ask for this, ignore this email and change your password.',
-  });
+export function changeEmailConfirmationEmail(
+  input: { name: string; newEmail: string; link: string },
+  language: Language = ENGLISH,
+): EmailContent {
+  const text = language.dictionary.emails.changeEmail;
+  return composeEmail(
+    {
+      subject: text.subject,
+      heading: text.heading,
+      greeting: greet(language, input.name),
+      paragraphs: [text.body(toSingleLine(input.newEmail))],
+      action: { label: text.action, url: input.link },
+      footnote: text.footnote,
+    },
+    chromeOf(language),
+  );
 }
 
-export function announcementEmail(input: {
-  name: string;
-  workspaceName: string;
-  authorName: string;
-  title: string;
-  body: string;
-  link: string;
-}): EmailContent {
+export function announcementEmail(
+  input: {
+    name: string;
+    workspaceName: string;
+    authorName: string;
+    title: string;
+    body: string;
+    link: string;
+  },
+  language: Language = ENGLISH,
+): EmailContent {
+  const text = language.dictionary.emails.announcement;
   const workspace = toSingleLine(input.workspaceName);
-  return composeEmail({
-    subject: `${workspace}: ${toSingleLine(input.title)}`,
-    greeting: greet(input.name),
-    paragraphs: [
-      `${toSingleLine(input.authorName)} posted an announcement in ${workspace}:`,
-      input.body,
-    ],
-    action: { label: 'See all announcements', url: input.link },
-  });
+  return composeEmail(
+    {
+      subject: text.subject(workspace, toSingleLine(input.title)),
+      greeting: greet(language, input.name),
+      paragraphs: [text.intro(toSingleLine(input.authorName), workspace), input.body],
+      action: { label: text.action, url: input.link },
+    },
+    chromeOf(language),
+  );
 }
 
-export function passwordChangedEmail(input: { name: string; link: string }): EmailContent {
-  return composeEmail({
-    subject: 'Your Sakan password was changed',
-    heading: 'Your password was changed',
-    greeting: greet(input.name),
-    paragraphs: [
-      'The password of your Sakan account was just changed, and you were signed out on your other devices.',
-    ],
-    action: { label: 'Sign in to Sakan', url: input.link },
-    footnote:
-      "If you didn't do this, reset your password right away from the sign-in page and contact your building's admin.",
-  });
+export function passwordChangedEmail(
+  input: { name: string; link: string },
+  language: Language = ENGLISH,
+): EmailContent {
+  const text = language.dictionary.emails.passwordChanged;
+  return composeEmail(
+    {
+      subject: text.subject,
+      heading: text.heading,
+      greeting: greet(language, input.name),
+      paragraphs: [text.body],
+      action: { label: text.action, url: input.link },
+      footnote: text.footnote,
+    },
+    chromeOf(language),
+  );
 }

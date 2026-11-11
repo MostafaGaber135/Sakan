@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { Pill } from '@/components/ui/pill';
 import { useToast } from '@/components/ui/toast';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 export type DeviceView = {
   id: string;
@@ -35,9 +36,10 @@ function useSignOut() {
 
 function DeviceRow({ device }: { device: DeviceView }) {
   const { pending, run } = useSignOut();
+  const text = useDictionary().profile.devices;
   const Icon = device.mobile ? Smartphone : Monitor;
   const meta = [
-    device.current ? 'Last active now' : `Last active ${device.lastActive}`,
+    device.current ? text.activeNow : text.lastActive(device.lastActive),
     device.ipAddress,
   ]
     .filter(Boolean)
@@ -49,7 +51,7 @@ function DeviceRow({ device }: { device: DeviceView }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{device.label}</span>
-          {device.current && <Pill tone="accent">This device</Pill>}
+          {device.current && <Pill tone="accent">{text.thisDevice}</Pill>}
         </span>
         <span className="text-xs text-text-3">{meta}</span>
       </div>
@@ -58,9 +60,9 @@ function DeviceRow({ device }: { device: DeviceView }) {
           variant="ghost"
           size="sm"
           loading={pending}
-          onClick={() => run(() => revokeSessionAction(device.id), 'Signed out on that device')}
+          onClick={() => run(() => revokeSessionAction(device.id), text.signedOutThere)}
         >
-          Sign out
+          {text.signOut}
         </Button>
       )}
     </li>
@@ -70,19 +72,20 @@ function DeviceRow({ device }: { device: DeviceView }) {
 export function DevicesCard({ devices }: { devices: DeviceView[] }) {
   const { pending, run } = useSignOut();
   const hasOthers = devices.some((device) => !device.current);
+  const text = useDictionary().profile.devices;
 
   return (
     <Card id="devices" aria-labelledby="devices-heading" className="scroll-mt-20">
       <CardHeader
-        title={<span id="devices-heading">Signed-in devices</span>}
+        title={<span id="devices-heading">{text.title}</span>}
         aside={
           hasOthers && (
             <Button
               size="sm"
               loading={pending}
-              onClick={() => run(revokeOtherSessionsAction, 'Signed out on every other device')}
+              onClick={() => run(revokeOtherSessionsAction, text.signedOutOthers)}
             >
-              Sign out all other devices
+              {text.signOutOthers}
             </Button>
           )
         }

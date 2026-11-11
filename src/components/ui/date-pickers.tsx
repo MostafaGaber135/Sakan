@@ -8,16 +8,15 @@ import {
   formatDayLabel,
   formatTimeLabel,
   isSameDay,
-  MONTH_SHORT_LABELS,
   monthGrid,
   parseIsoDate,
   shiftMonth,
   timeSlots,
   toIsoDate,
-  WEEKDAY_LABELS,
   type CalendarDay,
 } from '@/lib/calendar';
 import { formatPeriod } from '@/lib/format';
+import { useDictionary, useLocale } from '@/components/i18n/locale-provider';
 import { Button } from './button';
 import { useDismiss } from './use-dismiss';
 
@@ -83,6 +82,7 @@ function MonthNav({
   onPrevious: () => void;
   onNext: () => void;
 }) {
+  const text = useDictionary().ui;
   return (
     <div className="mb-2 flex items-center justify-between">
       <Button
@@ -90,7 +90,7 @@ function MonthNav({
         size="sm"
         iconOnly
         icon={ChevronLeft}
-        aria-label="Previous"
+        aria-label={text.previousMonth}
         onClick={onPrevious}
         className="icon-flip"
       />
@@ -100,7 +100,7 @@ function MonthNav({
         size="sm"
         iconOnly
         icon={ChevronRight}
-        aria-label="Next"
+        aria-label={text.nextMonth}
         onClick={onNext}
         className="icon-flip"
       />
@@ -119,16 +119,18 @@ function CalendarPanel({ selected, today, min, onSelect }: CalendarPanelProps) {
   const start = selected ?? today;
   const [view, setView] = useState({ year: start.year, month: start.month });
   const days = monthGrid(view.year, view.month);
+  const text = useDictionary().ui;
+  const locale = useLocale();
 
   return (
     <div>
       <MonthNav
-        label={formatPeriod(`${view.year}-${String(view.month).padStart(2, '0')}`)}
+        label={formatPeriod(`${view.year}-${String(view.month).padStart(2, '0')}`, locale)}
         onPrevious={() => setView(shiftMonth(view.year, view.month, -1))}
         onNext={() => setView(shiftMonth(view.year, view.month, 1))}
       />
       <div className="grid grid-cols-[repeat(7,36px)] gap-0.5" role="grid">
-        {WEEKDAY_LABELS.map((weekday) => (
+        {text.weekdays.map((weekday) => (
           <span
             key={weekday}
             className="grid h-9 place-items-center text-xs font-medium text-text-3"
@@ -161,7 +163,7 @@ function CalendarPanel({ selected, today, min, onSelect }: CalendarPanelProps) {
           );
         })}
       </div>
-      <p className="mt-2 text-xs text-text-3">Week starts Saturday, as in Egypt.</p>
+      <p className="mt-2 text-xs text-text-3">{text.weekStarts}</p>
     </div>
   );
 }
@@ -179,9 +181,10 @@ export function DatePicker({
   today,
   defaultValue = '',
   min,
-  placeholder = 'Choose a date',
+  placeholder,
   ...look
 }: DatePickerProps) {
+  const text = useDictionary().ui;
   const { open, setOpen, close, rootRef } = usePopover();
   const [value, setValue] = useState(defaultValue);
   const selected = parseIsoDate(value);
@@ -190,12 +193,12 @@ export function DatePicker({
     <div ref={rootRef} className="relative">
       <TriggerButton look={look} open={open} onClick={() => setOpen(!open)}>
         <span className={selected ? 'text-text' : 'text-text-3'}>
-          {selected ? formatDayLabel(selected) : placeholder}
+          {selected ? formatDayLabel(selected, text.monthsShort) : (placeholder ?? text.chooseDate)}
         </span>
       </TriggerButton>
       <input type="hidden" name={name} value={value} />
       {open && (
-        <div role="dialog" aria-label="Choose a date" className={POPOVER_CLASSES}>
+        <div role="dialog" aria-label={text.chooseDate} className={POPOVER_CLASSES}>
           <CalendarPanel
             selected={selected}
             today={today}
@@ -230,9 +233,10 @@ export function DateTimePicker({
   defaultValue = '',
   min,
   stepMinutes = DEFAULT_STEP_MINUTES,
-  placeholder = 'Choose a date and time',
+  placeholder,
   ...look
 }: DateTimePickerProps) {
+  const text = useDictionary().ui;
   const { open, setOpen, close, rootRef } = usePopover();
   const [date, setDate] = useState(defaultValue.slice(0, ISO_DATE_LENGTH));
   const [time, setTime] = useState(defaultValue.slice(ISO_DATE_LENGTH + 1, ISO_DATE_TIME_LENGTH));
@@ -245,14 +249,16 @@ export function DateTimePicker({
     <div ref={rootRef} className="relative">
       <TriggerButton look={look} open={open} onClick={() => setOpen(!open)}>
         <span className={value ? 'text-text' : 'text-text-3'}>
-          {selected && time ? `${formatDayLabel(selected)}, ${formatTimeLabel(time)}` : placeholder}
+          {selected && time
+            ? `${formatDayLabel(selected, text.monthsShort)}, ${formatTimeLabel(time, text)}`
+            : (placeholder ?? text.chooseDateTime)}
         </span>
       </TriggerButton>
       <input type="hidden" name={name} value={value} />
       {open && (
         <div
           role="dialog"
-          aria-label="Choose a date and time"
+          aria-label={text.chooseDateTime}
           className={cx(POPOVER_CLASSES, 'flex gap-4')}
         >
           <CalendarPanel
@@ -262,7 +268,7 @@ export function DateTimePicker({
             onSelect={(day) => setDate(toIsoDate(day))}
           />
           <div className="w-28 border-s border-border ps-3">
-            <p className="mb-2 text-xs font-medium text-text-3">Time</p>
+            <p className="mb-2 text-xs font-medium text-text-3">{text.time}</p>
             <div className="flex max-h-[252px] flex-col gap-0.5 overflow-y-auto">
               {shownSlots.map((slot) => (
                 <button
@@ -280,7 +286,7 @@ export function DateTimePicker({
                       : 'hover:bg-surface-2',
                   )}
                 >
-                  {formatTimeLabel(slot)}
+                  {formatTimeLabel(slot, text)}
                 </button>
               ))}
             </div>
@@ -302,6 +308,8 @@ export function MonthPicker({ value, current, name, onSelect, ...look }: MonthPi
   const { open, setOpen, close, rootRef } = usePopover();
   const [selected, setSelected] = useState(value);
   const [year, setYear] = useState(Number(value.slice(0, 4)));
+  const text = useDictionary().ui;
+  const locale = useLocale();
 
   function choose(month: number) {
     const period = `${year}-${String(month).padStart(2, '0')}`;
@@ -318,19 +326,19 @@ export function MonthPicker({ value, current, name, onSelect, ...look }: MonthPi
         onClick={() => setOpen(!open)}
         className="w-auto min-w-50"
       >
-        <span className="flex-1">{formatPeriod(selected)}</span>
+        <span className="flex-1">{formatPeriod(selected, locale)}</span>
         <span className="font-mono text-[12.5px] text-text-3">{selected}</span>
       </TriggerButton>
       {name && <input type="hidden" name={name} value={selected} />}
       {open && (
-        <div role="dialog" aria-label="Choose a month" className={cx(POPOVER_CLASSES, 'w-60')}>
+        <div role="dialog" aria-label={text.chooseMonth} className={cx(POPOVER_CLASSES, 'w-60')}>
           <MonthNav
             label={year}
             onPrevious={() => setYear(year - 1)}
             onNext={() => setYear(year + 1)}
           />
           <div className="grid grid-cols-3 gap-1">
-            {MONTH_SHORT_LABELS.map((label, index) => {
+            {text.monthsShort.map((label, index) => {
               const period = `${year}-${String(index + 1).padStart(2, '0')}`;
               const isSelected = period === selected;
               return (

@@ -2,6 +2,7 @@ import { DIALOG_PARAM, RECORD_EXPENSE_DIALOG } from '@/lib/dialogs';
 export const HOME_PATH = '/';
 export const SIGN_IN_PATH = '/sign-in';
 export const PROFILE_PATH = '/profile';
+export const NOTIFICATIONS_PATH = '/notifications';
 export const RESET_PASSWORD_PATH = '/reset-password';
 
 type WorkspaceSection =

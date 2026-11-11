@@ -19,6 +19,7 @@ import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
 import { NewPollDialog } from '@/components/polls/new-poll-dialog';
 import { ClosedPollRow, OpenPollRow, type PollRow } from '@/components/polls/poll-rows';
 import { DIALOG_PARAM, NEW_POLL_DIALOG } from '@/lib/dialogs';
+import { getDictionary } from '@/server/i18n';
 
 export default async function PollsPage({
   params,
@@ -30,7 +31,11 @@ export default async function PollsPage({
   const canManage = can(membership.role, 'polls:manage');
   const now = new Date();
 
-  const summaries = await listPollSummaries(workspaceId, membership.userId, now);
+  const [summaries, dictionary] = await Promise.all([
+    listPollSummaries(workspaceId, membership.userId, now),
+    getDictionary(),
+  ]);
+  const text = dictionary.community.polls;
   const rows = summaries.map((poll) => ({
     row: {
       id: poll.id,
@@ -55,7 +60,7 @@ export default async function PollsPage({
   return (
     <PageReveal>
       <MobileHeader
-        title="Community"
+        title={dictionary.community.mobileCommunity}
         action={
           canManage && (
             <ButtonLink
@@ -63,7 +68,7 @@ export default async function PollsPage({
               variant="ghost"
               iconOnly
               icon={Plus}
-              aria-label="New poll"
+              aria-label={text.newPoll}
               scroll={false}
             />
           )
@@ -72,12 +77,12 @@ export default async function PollsPage({
       <CommunityTabs workspaceId={workspaceId} active="polls" openPolls={open.length} />
       <div className="hidden md:block">
         <PageHeader
-          title="Polls"
-          description="One vote per unit, cast by its representative. Votes can change until the poll closes."
+          title={text.title}
+          description={text.description}
           actions={
             canManage && (
               <ButtonLink href={newPollHref} variant="primary" icon={Plus} scroll={false}>
-                New poll
+                {text.newPoll}
               </ButtonLink>
             )
           }
@@ -92,12 +97,12 @@ export default async function PollsPage({
       )}
 
       <Tabs
-        label="Polls"
+        label={text.title}
         items={[
-          { href: basePath, label: 'Open', count: open.length, active: !showClosedOnly },
+          { href: basePath, label: text.open, count: open.length, active: !showClosedOnly },
           {
             href: `${basePath}?view=closed`,
-            label: 'Closed',
+            label: text.closed,
             count: closed.length,
             active: showClosedOnly,
           },
@@ -117,12 +122,8 @@ export default async function PollsPage({
           <Card>
             <EmptyState
               icon={Vote}
-              title="No open polls"
-              body={
-                canManage
-                  ? 'Ask the unit representatives a question. Each unit gets one vote.'
-                  : 'When an admin asks the building a question, it appears here.'
-              }
+              title={text.noOpenTitle}
+              body={canManage ? text.noOpenManager : text.noOpenMember}
               action={
                 canManage && (
                   <ButtonLink
@@ -132,7 +133,7 @@ export default async function PollsPage({
                     icon={Plus}
                     scroll={false}
                   >
-                    New poll
+                    {text.newPoll}
                   </ButtonLink>
                 )
               }
@@ -144,7 +145,7 @@ export default async function PollsPage({
         <section aria-labelledby="closed-heading" className="flex flex-col gap-3">
           {!showClosedOnly && (
             <h2 id="closed-heading" className="text-sm font-semibold text-text-2">
-              Closed
+              {text.closed}
             </h2>
           )}
           <Card aria-labelledby={showClosedOnly ? undefined : 'closed-heading'}>
@@ -156,18 +157,15 @@ export default async function PollsPage({
             <Pagination
               page={closedPage}
               hrefFor={(number) => withParams(basePath, search, { [PAGE_PARAM]: String(number) })}
-              noun="closed polls"
+              noun={text.noun}
             />
           </Card>
-          <p className="text-sm text-text-3">
-            Majority = more than half of all {eligibleUnits} units chose it. Plurality = most votes,
-            but not more than half of the units.
-          </p>
+          <p className="text-sm text-text-3">{text.explainer(eligibleUnits)}</p>
         </section>
       )}
       {showClosedOnly && closed.length === 0 && (
         <Card>
-          <EmptyState icon={Vote} title="No closed polls yet" />
+          <EmptyState icon={Vote} title={text.noClosed} />
         </Card>
       )}
     </PageReveal>

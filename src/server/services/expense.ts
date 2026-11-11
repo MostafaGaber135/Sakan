@@ -61,41 +61,55 @@ async function chargeExpenseShares(transaction: Prisma.TransactionClient, expens
   });
 }
 
+async function createExpenseWithShares(
+  transaction: Prisma.TransactionClient,
+  workspaceId: string,
+  createdById: string,
+  input: ServiceExpenseInput,
+) {
+  const expense = await transaction.expense.create({
+    data: {
+      workspaceId,
+      category: input.category,
+      amountPiasters: input.amountPiasters,
+      description: input.description,
+      spentOn: utcMidnight(input.spentOn),
+      splitMethod: input.splitMethod,
+      createdById,
+    },
+  });
+
+  if (input.splitMethod) {
+    await chargeExpenseShares(transaction, {
+      id: expense.id,
+      workspaceId,
+      createdById,
+      amountPiasters: input.amountPiasters,
+      description: input.description,
+      splitMethod: input.splitMethod,
+    });
+  }
+
+  return expense;
+}
+
+/** Pass `transaction` to join the caller's transaction; otherwise it opens its own. */
 export async function recordExpense(
   workspaceId: string,
   createdById: string,
   input: ServiceExpenseInput,
+  transaction?: Prisma.TransactionClient,
 ) {
   if (!Number.isInteger(input.amountPiasters) || input.amountPiasters <= 0) {
     throw new ExpenseError('The amount must be a positive number of piasters.');
   }
 
-  return prisma.$transaction(async (transaction) => {
-    const expense = await transaction.expense.create({
-      data: {
-        workspaceId,
-        category: input.category,
-        amountPiasters: input.amountPiasters,
-        description: input.description,
-        spentOn: utcMidnight(input.spentOn),
-        splitMethod: input.splitMethod,
-        createdById,
-      },
-    });
-
-    if (input.splitMethod) {
-      await chargeExpenseShares(transaction, {
-        id: expense.id,
-        workspaceId,
-        createdById,
-        amountPiasters: input.amountPiasters,
-        description: input.description,
-        splitMethod: input.splitMethod,
-      });
-    }
-
-    return expense;
-  });
+  if (transaction) {
+    return createExpenseWithShares(transaction, workspaceId, createdById, input);
+  }
+  return prisma.$transaction((opened) =>
+    createExpenseWithShares(opened, workspaceId, createdById, input),
+  );
 }
 
 export async function listExpenses(workspaceId: string, period: string) {

@@ -16,8 +16,11 @@ export const RATE_LIMITS = {
   passwordResetByEmail: { limit: 3, windowSeconds: SECONDS_PER_HOUR },
   passwordCheck: { limit: 5, windowSeconds: TEN_MINUTES },
   changeEmail: { limit: 3, windowSeconds: SECONDS_PER_HOUR },
+  verificationEmail: { limit: 3, windowSeconds: SECONDS_PER_HOUR },
   invite: { limit: 20, windowSeconds: SECONDS_PER_HOUR },
   upload: { limit: 30, windowSeconds: SECONDS_PER_HOUR },
+  maintenanceRequest: { limit: 10, windowSeconds: SECONDS_PER_HOUR },
+  maintenanceComment: { limit: 30, windowSeconds: TEN_MINUTES },
 } as const satisfies Record<string, RateLimitRule>;
 
 type RateLimitName = keyof typeof RATE_LIMITS;
@@ -30,8 +33,11 @@ const KEY_SCOPES: Record<RateLimitName, string> = {
   passwordResetByEmail: 'password-reset:email',
   passwordCheck: 'password-check:user',
   changeEmail: 'change-email:user',
+  verificationEmail: 'verification-email:email',
   invite: 'invite:user',
   upload: 'upload:user',
+  maintenanceRequest: 'maintenance-request:user',
+  maintenanceComment: 'maintenance-comment:user',
 };
 
 export function rateLimitCheck(name: RateLimitName, subject: string) {

@@ -5,6 +5,7 @@ import { requirePermission } from '@/server/auth/permissions';
 import { unitSchema } from '@/lib/validators/unit';
 import { workspacePath } from '@/lib/paths';
 import { createUnit, updateUnit } from '@/server/services/unit';
+import { recordAudit } from '@/server/services/audit';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 
@@ -13,7 +14,7 @@ export async function createUnitAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requirePermission(workspaceId, 'units:manage');
+  const { membership } = await requirePermission(workspaceId, 'units:manage');
 
   const input = parseFormData(unitSchema, formData);
   if (!input.ok) {
@@ -25,6 +26,14 @@ export async function createUnitAction(
     return result.state;
   }
 
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'unit.created',
+    targetId: result.value.id,
+    details: { unitId: result.value.id },
+  });
+
   revalidatePath(workspacePath(workspaceId, 'units'));
   return { success: true };
 }
@@ -35,7 +44,7 @@ export async function updateUnitAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requirePermission(workspaceId, 'units:manage');
+  const { membership } = await requirePermission(workspaceId, 'units:manage');
 
   const input = parseFormData(unitSchema, formData);
   if (!input.ok) {
@@ -46,6 +55,14 @@ export async function updateUnitAction(
   if (!result.ok) {
     return result.state;
   }
+
+  await recordAudit({
+    workspaceId,
+    actorId: membership.userId,
+    action: 'unit.updated',
+    targetId: unitId,
+    details: { unitId },
+  });
 
   revalidatePath(workspacePath(workspaceId, 'units'));
   return { success: true };

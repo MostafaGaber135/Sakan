@@ -13,6 +13,7 @@ import { useFormValidation } from '@/components/ui/use-form-validation';
 import { changeEmailSchema } from '@/lib/validators/profile';
 import { Pill } from '@/components/ui/pill';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 const INITIAL_STATE: FormState = {};
 
@@ -22,6 +23,7 @@ export function EmailCard({ email, confirmed }: { email: string; confirmed: bool
   const [draft, setDraft] = useState('');
   const [state, formAction, pending] = useActionState(changeEmailAction, INITIAL_STATE);
   const { formProps, errorFor } = useFormValidation(changeEmailSchema);
+  const text = useDictionary().profile.email;
 
   useActionSuccess(state, () => {
     setPendingEmail(draft.trim().toLowerCase());
@@ -30,25 +32,25 @@ export function EmailCard({ email, confirmed }: { email: string; confirmed: bool
 
   return (
     <Card id="email" aria-labelledby="email-heading" className="scroll-mt-20">
-      <CardHeader title={<span id="email-heading">Email</span>} />
+      <CardHeader title={<span id="email-heading">{text.title}</span>} />
       <div className="flex flex-col gap-5 p-5">
         <p className="flex flex-wrap items-center gap-3">
           <span className="font-medium">{email}</span>
           {confirmed ? (
             <Pill tone="success" icon={Check}>
-              Confirmed
+              {text.confirmed}
             </Pill>
           ) : (
-            <Pill tone="warning">Unconfirmed</Pill>
+            <Pill tone="warning">{text.unconfirmed}</Pill>
           )}
-          <span className="text-xs text-text-3">You sign in with this email</span>
+          <span className="text-xs text-text-3">{text.signInWith}</span>
         </p>
         {pendingEmail && (
           <Alert
             tone="info"
             icon={Mail}
-            title={`Check your inbox to confirm ${pendingEmail}`}
-            body={`Until you confirm, keep signing in with ${email}.`}
+            title={text.checkInbox(pendingEmail)}
+            body={text.untilConfirmed(email)}
           />
         )}
         <form
@@ -58,8 +60,8 @@ export function EmailCard({ email, confirmed }: { email: string; confirmed: bool
           className="flex flex-wrap items-start gap-2"
         >
           <Field
-            label="New email"
-            helper="We'll email a confirmation link to the new address."
+            label={text.newEmail}
+            helper={text.newEmailHelper}
             error={errorFor('newEmail', state.fieldErrors) ?? state.error}
             className="max-w-105 flex-[1_1_280px]"
           >
@@ -74,7 +76,7 @@ export function EmailCard({ email, confirmed }: { email: string; confirmed: bool
             />
           </Field>
           <Button type="submit" loading={pending} className="sm:mt-6">
-            Change email
+            {text.submit}
           </Button>
         </form>
       </div>

@@ -6,6 +6,8 @@ import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { endDirection, slideFromEnd } from '@/lib/motion';
 import { Button } from './button';
+import { useDictionary } from '@/components/i18n/locale-provider';
+import { useTranslateMessage } from '@/components/i18n/message';
 
 const TOAST_DURATION_MS = 5000;
 
@@ -32,6 +34,8 @@ function ToastItem({ toast, dismiss }: { toast: ToastMessage; dismiss: (id: numb
     return () => window.clearTimeout(timer);
   }, [dismiss, toast.id]);
   const onDismiss = () => dismiss(toast.id);
+  const translate = useTranslateMessage();
+  const dictionary = useDictionary();
 
   const Icon = toast.tone === 'success' ? CheckCircle2 : AlertCircle;
 
@@ -47,15 +51,15 @@ function ToastItem({ toast, dismiss }: { toast: ToastMessage; dismiss: (id: numb
         className={toast.tone === 'success' ? 'mt-px text-success-text' : 'mt-px text-danger-text'}
       />
       <div className="min-w-0 flex-1">
-        <p className="text-base font-semibold">{toast.title}</p>
-        {toast.body && <p className="text-sm text-text-2">{toast.body}</p>}
+        <p className="text-base font-semibold">{translate(toast.title)}</p>
+        {toast.body && <p className="text-sm text-text-2">{translate(toast.body)}</p>}
       </div>
       <Button
         variant="ghost"
         size="xs"
         iconOnly
         icon={X}
-        aria-label="Dismiss"
+        aria-label={dictionary.common.dismiss}
         onClick={onDismiss}
       />
     </div>

@@ -1,11 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { test, type Page } from '@playwright/test';
-import {
-  findWorkspaceId,
-  firstLinkMatching,
-  signedInPage,
-  type Persona,
-} from './session';
+import { findWorkspaceId, firstLinkMatching, signedInPage, type Persona } from './session';
 
 const WIDTHS = (process.env.E2E_WIDTHS ?? '390,768,1024,1280,1440,1920').split(',').map(Number);
 const ONLY = process.env.E2E_ONLY ? new RegExp(process.env.E2E_ONLY) : null;
@@ -22,21 +17,53 @@ const SCREENS: Screen[] = [
   { name: 'invitation-signed-out', persona: null, path: () => '/invitations/seed-token-1' },
   { name: 'home', persona: 'admin', path: () => '/' },
   { name: 'dashboard-admin', persona: 'admin', path: (ids) => `/workspaces/${ids.workspace}` },
-  { name: 'dashboard-treasurer', persona: 'treasurer', path: (ids) => `/workspaces/${ids.workspace}` },
+  {
+    name: 'dashboard-treasurer',
+    persona: 'treasurer',
+    path: (ids) => `/workspaces/${ids.workspace}`,
+  },
   { name: 'dashboard-staff', persona: 'staff', path: (ids) => `/workspaces/${ids.workspace}` },
-  { name: 'dashboard-resident', persona: 'resident', path: (ids) => `/workspaces/${ids.workspace}` },
+  {
+    name: 'dashboard-resident',
+    persona: 'resident',
+    path: (ids) => `/workspaces/${ids.workspace}`,
+  },
   { name: 'members', persona: 'admin', path: (ids) => `/workspaces/${ids.workspace}/members` },
   { name: 'units', persona: 'admin', path: (ids) => `/workspaces/${ids.workspace}/units` },
   { name: 'statement', persona: 'admin', path: (ids) => ids.statement },
   { name: 'statement-resident', persona: 'resident', path: (ids) => ids.statement },
   { name: 'finance', persona: 'admin', path: (ids) => `/workspaces/${ids.workspace}/finance` },
-  { name: 'expenses', persona: 'admin', path: (ids) => `/workspaces/${ids.workspace}/expenses?period=2026-10` },
-  { name: 'maintenance', persona: 'admin', path: (ids) => `/workspaces/${ids.workspace}/maintenance` },
-  { name: 'maintenance-staff', persona: 'staff', path: (ids) => `/workspaces/${ids.workspace}/maintenance` },
-  { name: 'maintenance-resident', persona: 'resident', path: (ids) => `/workspaces/${ids.workspace}/maintenance` },
+  {
+    name: 'expenses',
+    persona: 'admin',
+    path: (ids) => `/workspaces/${ids.workspace}/expenses?period=2026-10`,
+  },
+  {
+    name: 'maintenance',
+    persona: 'admin',
+    path: (ids) => `/workspaces/${ids.workspace}/maintenance`,
+  },
+  {
+    name: 'maintenance-staff',
+    persona: 'staff',
+    path: (ids) => `/workspaces/${ids.workspace}/maintenance`,
+  },
+  {
+    name: 'maintenance-resident',
+    persona: 'resident',
+    path: (ids) => `/workspaces/${ids.workspace}/maintenance`,
+  },
   { name: 'maintenance-detail', persona: 'admin', path: (ids) => ids.request },
-  { name: 'announcements', persona: 'admin', path: (ids) => `/workspaces/${ids.workspace}/announcements` },
-  { name: 'announcements-resident', persona: 'resident', path: (ids) => `/workspaces/${ids.workspace}/announcements` },
+  {
+    name: 'announcements',
+    persona: 'admin',
+    path: (ids) => `/workspaces/${ids.workspace}/announcements`,
+  },
+  {
+    name: 'announcements-resident',
+    persona: 'resident',
+    path: (ids) => `/workspaces/${ids.workspace}/announcements`,
+  },
   { name: 'polls', persona: 'admin', path: (ids) => `/workspaces/${ids.workspace}/polls` },
   { name: 'poll-detail', persona: 'admin', path: (ids) => ids.poll },
   { name: 'poll-detail-resident', persona: 'resident', path: (ids) => ids.poll },
@@ -55,7 +82,9 @@ async function overflowOf(page: Page) {
       })
       .filter((element) => !element.closest('[data-scroll-x], table, dialog:not([open])'))
       .slice(0, 5)
-      .map((element) => `${element.tagName.toLowerCase()}.${String(element.className).slice(0, 80)}`);
+      .map(
+        (element) => `${element.tagName.toLowerCase()}.${String(element.className).slice(0, 80)}`,
+      );
     return { scrolls: document.documentElement.scrollWidth > width + 1, offenders };
   });
 }
@@ -66,10 +95,20 @@ test('screenshots of every route at every width', async ({ browser }) => {
   const ids: Ids = {
     workspace,
     statement:
-      (await firstLinkMatching(setupPage, `/workspaces/${workspace}/finance`, /\/units\/.+\/statement$/)) ?? '',
+      (await firstLinkMatching(
+        setupPage,
+        `/workspaces/${workspace}/finance`,
+        /\/units\/.+\/statement$/,
+      )) ?? '',
     request:
-      (await firstLinkMatching(setupPage, `/workspaces/${workspace}/maintenance`, /\/maintenance\/[^/?]+$/)) ?? '',
-    poll: (await firstLinkMatching(setupPage, `/workspaces/${workspace}/polls`, /\/polls\/[^/?]+$/)) ?? '',
+      (await firstLinkMatching(
+        setupPage,
+        `/workspaces/${workspace}/maintenance`,
+        /\/maintenance\/[^/?]+$/,
+      )) ?? '',
+    poll:
+      (await firstLinkMatching(setupPage, `/workspaces/${workspace}/polls`, /\/polls\/[^/?]+$/)) ??
+      '',
   };
   await setup.close();
 

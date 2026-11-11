@@ -1,83 +1,105 @@
 import { CAIRO_TIME_ZONE } from '@/lib/dates';
+import { intlLocaleOf, type Locale } from '@/lib/i18n/locales';
 
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const;
+const DEFAULT_FORMAT_LOCALE: Locale = 'en';
 
-const dateTimeParts = new Intl.DateTimeFormat('en-US', {
-  timeZone: CAIRO_TIME_ZONE,
-  weekday: 'long',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-});
+const formatters = new Map<Locale, Intl.DateTimeFormat>();
+
+// 'en-US' keeps the English output exactly as it was before translations existed.
+function partsFormatter(locale: Locale) {
+  let formatter = formatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : intlLocaleOf(locale), {
+      timeZone: CAIRO_TIME_ZONE,
+      weekday: 'long',
+      day: 'numeric',
+      month: locale === 'en' ? 'short' : 'long',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+    formatters.set(locale, formatter);
+  }
+  return formatter;
+}
 
 type CairoParts = Record<Intl.DateTimeFormatPartTypes, string>;
 
-function cairoParts(date: Date) {
-  const entries = dateTimeParts.formatToParts(date).map((part) => [part.type, part.value]);
-  return Object.fromEntries(entries) as CairoParts;
+const COMMAS: Record<Locale, string> = { en: ',', ar: '،' };
+
+function cairoParts(date: Date, locale: Locale) {
+  const parts = partsFormatter(locale).formatToParts(date);
+  return Object.fromEntries(parts.map((part) => [part.type, part.value])) as CairoParts;
 }
 
-export function formatCairoDateTime(date: Date) {
-  const parts = cairoParts(date);
-  return `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
+export function formatCairoDateTime(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) {
+  const parts = cairoParts(date, locale);
+  return `${parts.day} ${parts.month} ${parts.year}${COMMAS[locale]} ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
 }
 
-export function formatCairoDate(date: Date) {
-  const parts = cairoParts(date);
+export function formatCairoDate(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) {
+  const parts = cairoParts(date, locale);
   return `${parts.day} ${parts.month} ${parts.year}`;
 }
 
-export function formatCairoDayMonth(date: Date) {
-  const parts = cairoParts(date);
+export function formatCairoDayMonth(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) {
+  const parts = cairoParts(date, locale);
   return `${parts.day} ${parts.month}`;
 }
 
-export function formatCairoDayMonthTime(date: Date) {
-  const parts = cairoParts(date);
-  return `${parts.day} ${parts.month}, ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
+export function formatCairoDayMonthTime(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) {
+  const parts = cairoParts(date, locale);
+  return `${parts.day} ${parts.month}${COMMAS[locale]} ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
 }
 
-export function formatCairoTime(date: Date) {
-  const parts = cairoParts(date);
+export function formatCairoTime(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) {
+  const parts = cairoParts(date, locale);
   return `${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
 }
 
-export function formatCairoLongDate(date: Date) {
-  const parts = cairoParts(date);
-  return `${parts.weekday}, ${parts.day} ${parts.month} ${parts.year}`;
+export function formatCairoLongDate(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) {
+  const parts = cairoParts(date, locale);
+  return `${parts.weekday}${COMMAS[locale]} ${parts.day} ${parts.month} ${parts.year}`;
 }
 
-export function formatPeriod(period: string) {
+function monthName(month: number, locale: Locale) {
+  const date = new Date(Date.UTC(2000, month - 1, 15));
+  const name = locale === 'en' ? 'en-US' : intlLocaleOf(locale);
+  return new Intl.DateTimeFormat(name, { month: 'long', timeZone: 'UTC' }).format(date);
+}
+
+export function formatPeriod(period: string, locale: Locale = DEFAULT_FORMAT_LOCALE) {
   const [year, month] = period.split('-').map(Number);
-  return `${MONTH_NAMES[month - 1]} ${year}`;
+  return `${monthName(month, locale)} ${year}`;
 }
 
-export function formatPeriodMonth(period: string) {
-  const month = Number(period.split('-')[1]);
-  return MONTH_NAMES[month - 1];
+export function formatPeriodMonth(period: string, locale: Locale = DEFAULT_FORMAT_LOCALE) {
+  return monthName(Number(period.split('-')[1]), locale);
 }
 
-export function greetingFor(date: Date) {
-  const parts = cairoParts(date);
-  const hour = (Number(parts.hour) % 12) + (parts.dayPeriod === 'PM' ? 12 : 0);
-  if (hour < 12) {
-    return 'Good morning';
+const MORNING_ENDS_AT = 12;
+const AFTERNOON_ENDS_AT = 17;
+
+const GREETINGS: Record<Locale, { morning: string; afternoon: string; evening: string }> = {
+  en: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
+  ar: { morning: 'صباح الخير', afternoon: 'مساء الخير', evening: 'مساء الخير' },
+};
+
+function cairoHour(date: Date) {
+  const hour = new Intl.DateTimeFormat('en-GB', {
+    timeZone: CAIRO_TIME_ZONE,
+    hour: 'numeric',
+    hourCycle: 'h23',
+  }).format(date);
+  return Number(hour);
+}
+
+export function greetingFor(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) {
+  const hour = cairoHour(date);
+  const greetings = GREETINGS[locale];
+  if (hour < MORNING_ENDS_AT) {
+    return greetings.morning;
   }
-  return hour < 17 ? 'Good afternoon' : 'Good evening';
+  return hour < AFTERNOON_ENDS_AT ? greetings.afternoon : greetings.evening;
 }

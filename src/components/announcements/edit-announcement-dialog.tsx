@@ -1,5 +1,6 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import type { FormState } from '@/lib/form-state';
@@ -12,6 +13,7 @@ import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
 import { useUrlDialog } from '@/components/ui/use-url-dialog';
 import { ANNOUNCEMENT_PARAM, EDIT_ANNOUNCEMENT_DIALOG } from '@/lib/dialogs';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 const LINKED_PARAMS = [ANNOUNCEMENT_PARAM];
 const INITIAL_STATE: FormState = {};
@@ -27,26 +29,24 @@ type EditFormProps = {
 
 function EditForm({ workspaceId, announcementId, draft, onDone }: EditFormProps) {
   const showToast = useToast();
+  const dictionary = useDictionary();
+  const text = dictionary.community.announcements;
   const [state, formAction, pending] = useActionState(
     updateAnnouncementAction.bind(null, workspaceId, announcementId),
     INITIAL_STATE,
   );
 
   useActionSuccess(state, () => {
-    showToast({ tone: 'success', title: 'Announcement saved' });
+    showToast({ tone: 'success', title: text.saved });
     onDone();
   });
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <Field label="Title" error={state.fieldErrors?.title?.[0]}>
+      <Field label={text.titleLabel} error={state.fieldErrors?.title?.[0]}>
         <Input name="title" defaultValue={draft.title} maxLength={120} required />
       </Field>
-      <Field
-        label="Message"
-        helper="Plain text. Line breaks are kept."
-        error={state.fieldErrors?.body?.[0]}
-      >
+      <Field label={text.message} helper={text.messageHelper} error={state.fieldErrors?.body?.[0]}>
         <Textarea
           name="body"
           defaultValue={draft.body}
@@ -55,13 +55,17 @@ function EditForm({ workspaceId, announcementId, draft, onDone }: EditFormProps)
           required
         />
       </Field>
-      {state.error && <p className="text-sm text-danger-text">{state.error}</p>}
+      {state.error && (
+        <p className="text-sm text-danger-text">
+          <Message text={state.error} />
+        </p>
+      )}
       <div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-border bg-surface-2 px-6 py-3.5 sm:rounded-b-lg">
         <Button variant="ghost" onClick={onDone}>
-          Cancel
+          {dictionary.common.cancel}
         </Button>
         <Button type="submit" variant="primary" loading={pending}>
-          Save changes
+          {dictionary.common.saveChanges}
         </Button>
       </div>
     </form>
@@ -78,14 +82,10 @@ export function EditAnnouncementDialog({ workspaceId, drafts }: EditAnnouncement
   const announcementId = useSearchParams().get(ANNOUNCEMENT_PARAM) ?? '';
   const draft = drafts[announcementId];
   const showing = open && Boolean(draft);
+  const text = useDictionary().community.announcements;
 
   return (
-    <Modal
-      open={showing}
-      onClose={close}
-      title="Edit announcement"
-      description="Edits are not emailed again."
-    >
+    <Modal open={showing} onClose={close} title={text.editTitle} description={text.editBody}>
       {showing && (
         <EditForm
           key={announcementId}

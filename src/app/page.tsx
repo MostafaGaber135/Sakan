@@ -2,15 +2,15 @@ import Link from 'next/link';
 import { Building2, Check, ChevronRight, Plus } from 'lucide-react';
 import { requireUser } from '@/server/auth/session';
 import { loadUserShell } from '@/server/shell';
+import { getLocale } from '@/server/i18n';
 import { loadWorkspacesHome, type WorkspaceMoney } from '@/server/home';
 import { formatCairoDateTime } from '@/lib/format';
-import { balanceWord } from '@/lib/balances';
-import { ROLE_LABELS } from '@/lib/navigation';
+import { balanceStatus } from '@/lib/balances';
+import type { Dictionary } from '@/lib/i18n';
 import { HOME_PATH, PROFILE_PATH, workspacePath } from '@/lib/paths';
 import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
 import { firstParam, withParams } from '@/lib/search-params';
 import { Pagination } from '@/components/ui/pagination';
-import { pluralize } from '@/lib/text';
 import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
 import { Card, CardFooter } from '@/components/ui/card';
@@ -32,14 +32,17 @@ type WorkspaceRow = HomeData['workspaces'][number];
 
 const CREATE_HREF = `/?${DIALOG_PARAM}=${CREATE_WORKSPACE_DIALOG}`;
 
-function MoneyColumn({ money }: { money: WorkspaceMoney }) {
+function MoneyColumn({ money, dictionary }: { money: WorkspaceMoney; dictionary: Dictionary }) {
   if (money.kind === 'none') {
     return <span className="hidden w-45 md:block" />;
   }
+  const text = dictionary.workspaces;
   const owed = money.kind === 'owed';
   return (
     <div className="hidden w-45 flex-col items-end gap-0.5 md:flex">
-      <span className="text-xs text-text-3">{owed ? 'Owed by units' : 'Your balance'}</span>
+      <span className="text-xs text-text-3">
+        {owed ? text.home.owedByUnits : text.home.yourBalance}
+      </span>
       <Money
         piasters={Math.abs(money.piasters)}
         tone={money.piasters > 0 ? 'owed' : 'neutral'}
@@ -47,26 +50,23 @@ function MoneyColumn({ money }: { money: WorkspaceMoney }) {
       />
       {!owed && (
         <span className="text-xs text-text-3 first-letter:uppercase">
-          {balanceWord(money.piasters)}
+          {text.balance[balanceStatus(money.piasters)]}
         </span>
       )}
     </div>
   );
 }
 
-function describeWorkspace(row: WorkspaceRow) {
+function describeWorkspace(row: WorkspaceRow, dictionary: Dictionary) {
+  const text = dictionary.workspaces.home;
   const place = row.address ? [row.address] : [];
   if (row.role === 'RESIDENT' && row.myUnits.length > 0) {
-    return [...place, `your unit ${row.myUnits.join(', ')}`].join(' · ');
+    return [...place, text.yourUnits(row.myUnits.join(', '))].join(' · ');
   }
-  return [
-    ...place,
-    pluralize(row.buildingCount, 'building'),
-    pluralize(row.unitCount, 'unit'),
-  ].join(' · ');
+  return [...place, text.buildings(row.buildingCount), text.units(row.unitCount)].join(' · ');
 }
 
-function WorkspaceItem({ row }: { row: WorkspaceRow }) {
+function WorkspaceItem({ row, dictionary }: { row: WorkspaceRow; dictionary: Dictionary }) {
   return (
     <li className="border-b border-border last:border-b-0">
       <Link
@@ -76,11 +76,11 @@ function WorkspaceItem({ row }: { row: WorkspaceRow }) {
         <WorkspaceMark name={row.name} large />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-h3">{row.name}</span>
-          <span className="text-sm text-text-3">{describeWorkspace(row)}</span>
+          <span className="text-sm text-text-3">{describeWorkspace(row, dictionary)}</span>
         </div>
-        <MoneyColumn money={row.money} />
+        <MoneyColumn money={row.money} dictionary={dictionary} />
         <Pill tone={row.role === 'ADMIN' ? 'solid' : 'outline'} className="w-21 justify-center">
-          {ROLE_LABELS[row.role]}
+          {dictionary.roles[row.role]}
         </Pill>
         <ChevronRight
           size={16}
@@ -96,10 +96,16 @@ function WorkspaceItem({ row }: { row: WorkspaceRow }) {
 export default async function HomePage({ searchParams }: PageProps<'/'>) {
   const search = await searchParams;
   const user = await requireUser();
-  const [shell, data] = await Promise.all([loadUserShell(), loadWorkspacesHome(user)]);
+  const [shell, data, locale] = await Promise.all([
+    loadUserShell(),
+    loadWorkspacesHome(user),
+    getLocale(),
+  ]);
+  const { dictionary } = shell;
+  const text = dictionary.workspaces.home;
   const createButton = (
     <ButtonLink href={CREATE_HREF} variant="primary" icon={Plus} scroll={false}>
-      Create workspace
+      {text.create}
     </ButtonLink>
   );
   const empty = data.workspaces.length === 0 && data.invitations.length === 0;
@@ -114,13 +120,9 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
     <div className="min-h-dvh bg-bg">
       <Topbar user={shell.user} />
       <main className="mx-auto flex w-full max-w-270 flex-col gap-6 px-4 pt-4 pb-16 md:px-10 md:pt-10">
-        <MobileHeader title="Your workspaces" />
+        <MobileHeader title={text.title} />
         <div className="hidden md:block">
-          <PageHeader
-            title="Your workspaces"
-            description="Each workspace is one building or compound."
-            actions={createButton}
-          />
+          <PageHeader title={text.title} description={text.description} actions={createButton} />
         </div>
         <CreateWorkspaceDialog />
 
@@ -128,8 +130,8 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
           <Card className="md:py-6">
             <EmptyState
               icon={Building2}
-              title="You're not in any workspace yet"
-              body={`Ask your building's admin to invite ${shell.user.email}, or create a workspace if you manage the building.`}
+              title={text.emptyTitle}
+              body={text.emptyBody(shell.user.email)}
               action={createButton}
             />
           </Card>
@@ -142,18 +144,21 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
                     <InvitationBanner
                       key={invitation.id}
                       token={invitation.token}
-                      title={`${invitation.invitedBy.name} invited you to ${invitation.workspace.name}`}
-                      meta={`As ${ROLE_LABELS[invitation.role].toLowerCase()} · expires ${formatCairoDateTime(invitation.expiresAt)}`}
+                      title={text.invitedYou(invitation.invitedBy.name, invitation.workspace.name)}
+                      meta={text.invitationMeta(
+                        dictionary.roles[invitation.role],
+                        formatCairoDateTime(invitation.expiresAt, locale),
+                      )}
                     />
                   ))}
                   {workspacePage.items.map((row) => (
-                    <WorkspaceItem key={row.id} row={row} />
+                    <WorkspaceItem key={row.id} row={row} dictionary={dictionary} />
                   ))}
                 </ul>
-                <Pagination page={workspacePage} hrefFor={pageHref} noun="workspaces" />
+                <Pagination page={workspacePage} hrefFor={pageHref} noun={text.paginationNoun} />
               </Card>
               <ButtonLink href={CREATE_HREF} icon={Plus} block scroll={false} className="md:hidden">
-                Create workspace
+                {text.create}
               </ButtonLink>
             </div>
             <Card className="w-full flex-[1_1_280px] md:max-w-85">
@@ -164,16 +169,16 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
                   <span className="text-sm text-text-3">{shell.user.email}</span>
                   {shell.user.emailVerified && (
                     <Pill tone="success" icon={Check} className="mt-1.5 self-start">
-                      Email confirmed
+                      {text.emailConfirmed}
                     </Pill>
                   )}
                 </div>
                 <ButtonLink href={PROFILE_PATH} block>
-                  Profile and security
+                  {text.profile}
                 </ButtonLink>
               </div>
               <CardFooter className="text-xs text-text-3">
-                Signed in on {pluralize(data.deviceCount, 'device')}
+                {text.devices(data.deviceCount)}
               </CardFooter>
             </Card>
           </div>

@@ -3,8 +3,8 @@ import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import type { MemberRole } from '@/generated/prisma/client';
 import { formatCairoDate, formatCairoDateTime } from '@/lib/format';
 import { daysUntilExpiry } from '@/lib/invitations';
-import { ROLE_LABELS } from '@/lib/navigation';
-import { pluralize } from '@/lib/text';
+import type { Dictionary } from '@/lib/i18n';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Pill } from '@/components/ui/pill';
 import { Table, TableWrap, Td, Th } from '@/components/ui/table';
@@ -22,15 +22,17 @@ type OpenInvitation = {
 
 const SOON_DAYS = 3;
 
-function ExpiryPill({ expiresAt, now }: { expiresAt: Date; now: Date }) {
+type Text = Dictionary['members']['invitations'];
+
+function ExpiryPill({ expiresAt, now, text }: { expiresAt: Date; now: Date; text: Text }) {
   if (expiresAt <= now) {
-    return <Pill tone="danger">Expired</Pill>;
+    return <Pill tone="danger">{text.expired}</Pill>;
   }
   const days = daysUntilExpiry(expiresAt, now);
-  return <Pill tone={days <= SOON_DAYS ? 'warning' : 'neutral'}>in {pluralize(days, 'day')}</Pill>;
+  return <Pill tone={days <= SOON_DAYS ? 'warning' : 'neutral'}>{text.inDays(days)}</Pill>;
 }
 
-export function InvitationsTable({
+export async function InvitationsTable({
   invitations,
   workspaceId,
   now,
@@ -39,14 +41,12 @@ export function InvitationsTable({
   workspaceId: string;
   now: Date;
 }) {
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const text = dictionary.members.invitations;
   if (invitations.length === 0) {
     return (
       <TableWrap>
-        <EmptyState
-          icon={Mail}
-          title="No pending invitations"
-          body="People you invite show up here until they join."
-        />
+        <EmptyState icon={Mail} title={text.emptyTitle} body={text.emptyBody} />
       </TableWrap>
     );
   }
@@ -56,11 +56,11 @@ export function InvitationsTable({
       <Table>
         <thead>
           <tr>
-            <Th>Email</Th>
-            <Th>Role</Th>
-            <Th>Invited by</Th>
-            <Th>Expires</Th>
-            <Th align="end">Actions</Th>
+            <Th>{text.email}</Th>
+            <Th>{text.role}</Th>
+            <Th>{text.invitedBy}</Th>
+            <Th>{text.expires}</Th>
+            <Th align="end">{text.actions}</Th>
           </tr>
         </thead>
         <tbody>
@@ -68,13 +68,13 @@ export function InvitationsTable({
             {invitations.map((invitation) => (
               <MotionTr key={invitation.id}>
                 <Td className="font-medium">{invitation.email}</Td>
-                <Td>{ROLE_LABELS[invitation.role]}</Td>
+                <Td>{dictionary.roles[invitation.role]}</Td>
                 <Td className="whitespace-nowrap text-text-2">
-                  {invitation.invitedBy.name} · {formatCairoDate(invitation.createdAt)}
+                  {invitation.invitedBy.name} · {formatCairoDate(invitation.createdAt, locale)}
                 </Td>
                 <Td className="whitespace-nowrap">
-                  <span className="me-2">{formatCairoDateTime(invitation.expiresAt)}</span>
-                  <ExpiryPill expiresAt={invitation.expiresAt} now={now} />
+                  <span className="me-2">{formatCairoDateTime(invitation.expiresAt, locale)}</span>
+                  <ExpiryPill expiresAt={invitation.expiresAt} now={now} text={text} />
                 </Td>
                 <Td align="end">
                   <InvitationActions

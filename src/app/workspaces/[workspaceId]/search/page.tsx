@@ -7,7 +7,7 @@ import { getAvatarUrl } from '@/server/services/profile';
 import { MIN_SEARCH_LENGTH, searchWorkspace } from '@/server/search';
 import { formatCairoDate } from '@/lib/format';
 import { requestStage } from '@/lib/maintenance-list';
-import { ROLE_LABELS } from '@/lib/navigation';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { maintenanceRequestPath, pollPath, unitStatementPath, workspacePath } from '@/lib/paths';
 import { firstParam } from '@/lib/search-params';
 import { Avatar } from '@/components/ui/avatar';
@@ -71,11 +71,12 @@ export default async function SearchPage({
   const search = await searchParams;
   const { membership } = await requireMember(workspaceId);
   const query = (firstParam(search, 'q') ?? '').trim();
-  const results = await searchWorkspace(
-    workspaceId,
-    { userId: membership.userId, role: membership.role },
-    query,
-  );
+  const [results, dictionary, locale] = await Promise.all([
+    searchWorkspace(workspaceId, { userId: membership.userId, role: membership.role }, query),
+    getDictionary(),
+    getLocale(),
+  ]);
+  const text = dictionary.search;
   const total = results
     ? results.units.length +
       results.people.length +
@@ -86,93 +87,84 @@ export default async function SearchPage({
 
   return (
     <PageReveal>
-      <MobileHeader title="Search" backHref={workspacePath(workspaceId)} />
+      <MobileHeader title={text.title} backHref={workspacePath(workspaceId)} />
       <div className="hidden md:block">
-        <PageHeader title={query ? `Results for “${query}”` : 'Search'} />
+        <PageHeader title={query ? text.resultsFor(query) : text.title} />
       </div>
       <form role="search" action={workspacePath(workspaceId, 'search')} className="md:max-w-120">
         <SearchInput
           name="q"
           defaultValue={query}
-          placeholder="Search units, people, requests"
-          aria-label="Search"
+          placeholder={dictionary.common.searchPlaceholder}
+          aria-label={text.title}
           autoFocus={!query}
         />
       </form>
 
-      {!results && (
-        <p className="text-sm text-text-3">
-          Type at least {MIN_SEARCH_LENGTH} characters to search units, people, requests,
-          announcements and polls.
-        </p>
-      )}
+      {!results && <p className="text-sm text-text-3">{text.minLength(MIN_SEARCH_LENGTH)}</p>}
       {results && total === 0 && (
         <Card>
-          <EmptyState
-            icon={Search}
-            title={`Nothing matches “${query}”`}
-            body="Try a unit number, part of a name or a word from the title."
-          />
+          <EmptyState icon={Search} title={text.nothingMatches(query)} body={text.emptyBody} />
         </Card>
       )}
       {results && results.units.length > 0 && (
-        <ResultGroup title="Units">
+        <ResultGroup title={text.units}>
           {results.units.map((unit) => (
             <ResultRow
               key={unit.id}
               href={unitStatementPath(workspaceId, unit.id)}
               title={unit.number}
-              meta={`${unit.building.name} · floor ${unit.floor}`}
+              meta={text.unitMeta(unit.building.name, unit.floor)}
             />
           ))}
         </ResultGroup>
       )}
       {results && results.people.length > 0 && (
-        <ResultGroup title="People">
+        <ResultGroup title={text.people}>
           {results.people.map((member) => (
             <ResultRow
               key={member.id}
               href={`${workspacePath(workspaceId, 'members')}?q=${encodeURIComponent(member.user.name)}`}
               title={member.user.name}
-              meta={`${ROLE_LABELS[member.role]} · ${member.user.email}`}
+              meta={`${dictionary.roles[member.role]} · ${member.user.email}`}
               start={<Avatar name={member.user.name} src={getAvatarUrl(member.user)} size="sm" />}
             />
           ))}
         </ResultGroup>
       )}
       {results && results.requests.length > 0 && (
-        <ResultGroup title="Maintenance requests">
+        <ResultGroup title={text.requests}>
           {results.requests.map((request) => (
             <ResultRow
               key={request.id}
               href={maintenanceRequestPath(workspaceId, request.id)}
               title={request.title}
-              meta={request.unit?.number ?? 'Common area'}
+              meta={request.unit?.number ?? dictionary.maintenance.commonArea}
               end={<StagePill stage={requestStage(request)} />}
             />
           ))}
         </ResultGroup>
       )}
       {results && results.announcements.length > 0 && (
-        <ResultGroup title="Announcements">
+        <ResultGroup title={text.announcements}>
           {results.announcements.map((announcement) => (
             <ResultRow
               key={announcement.id}
               href={workspacePath(workspaceId, 'announcements')}
               title={announcement.title}
-              meta={formatCairoDate(announcement.createdAt)}
+              meta={formatCairoDate(announcement.createdAt, locale)}
             />
           ))}
         </ResultGroup>
       )}
       {results && results.polls.length > 0 && (
-        <ResultGroup title="Polls">
+        <ResultGroup title={text.polls}>
           {results.polls.map((poll) => (
             <ResultRow
               key={poll.id}
               href={pollPath(workspaceId, poll.id)}
               title={poll.question}
-              meta={`Closes ${formatCairoDate(poll.closedAt ?? poll.closesAt)}`}
+              meta={text.pollCloses(formatCairoDate(poll.closedAt ?? poll.closesAt, locale))}
             />
           ))}
         </ResultGroup>

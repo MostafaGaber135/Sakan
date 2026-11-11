@@ -2,22 +2,25 @@ import 'server-only';
 import { prisma } from '@/server/db';
 import { periodOf } from '@/lib/money';
 import { generateMonthlyCharges } from '@/server/services/ledger';
-import { recordAudit } from '@/server/services/audit';
+import { withAudit } from '@/server/services/audit';
 
 type WorkspaceResult =
   | { workspaceId: string; created: number; skipped: number }
   | { workspaceId: string; error: string };
 
 async function chargeWorkspace(workspaceId: string, period: string): Promise<WorkspaceResult> {
-  const result = await generateMonthlyCharges(workspaceId, period, null);
-  if (result.created > 0) {
-    await recordAudit({
-      workspaceId,
-      actorId: null,
-      action: 'fees.charges_generated',
-      details: { period, created: result.created, skipped: result.skipped },
-    });
-  }
+  const result = await withAudit(
+    (transaction) => generateMonthlyCharges(workspaceId, period, null, transaction),
+    (charged) =>
+      charged.created > 0
+        ? {
+            workspaceId,
+            actorId: null,
+            action: 'fees.charges_generated',
+            details: { period, created: charged.created, skipped: charged.skipped },
+          }
+        : null,
+  );
   return { workspaceId, ...result };
 }
 

@@ -3,6 +3,8 @@ import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Money } from '@/components/ui/money';
 import { Badge } from '@/components/ui/pill';
+import type { Dictionary } from '@/lib/i18n';
+import { getDictionary } from '@/server/i18n';
 
 type MyUnitCardProps = {
   number: string;
@@ -12,33 +14,38 @@ type MyUnitCardProps = {
   statementHref: string;
 };
 
-function balanceNote(balance: number, currentMonth: string) {
+function balanceNote(
+  balance: number,
+  currentMonth: string,
+  text: Dictionary['dashboard']['myUnit'],
+) {
   if (balance > 0) {
-    return { text: `owed · includes ${currentMonth}`, className: 'text-danger-text' };
+    return { text: text.owedIncludes(currentMonth), className: 'text-danger-text' };
   }
   if (balance < 0) {
-    return { text: 'credit', className: 'text-success-text' };
+    return { text: text.credit, className: 'text-success-text' };
   }
-  return { text: 'Paid up', className: 'text-text-3' };
+  return { text: text.paidUp, className: 'text-text-3' };
 }
 
-export function MyUnitCard({
+export async function MyUnitCard({
   number,
   balance,
   isRepresentative,
   currentMonth,
   statementHref,
 }: MyUnitCardProps) {
-  const note = balanceNote(balance, currentMonth);
+  const text = (await getDictionary()).dashboard.myUnit;
+  const note = balanceNote(balance, currentMonth, text);
 
   return (
     <Card>
       <div className="flex flex-col gap-1 border-b border-border p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-h3">{number}</h2>
-          {isRepresentative && <Badge icon={Vote}>Representative</Badge>}
+          {isRepresentative && <Badge icon={Vote}>{text.representative}</Badge>}
         </div>
-        <p className="mt-2 text-sm text-text-3">Balance</p>
+        <p className="mt-2 text-sm text-text-3">{text.balance}</p>
         <p className="text-num">
           <Money animated piasters={balance} tone="auto" />
         </p>
@@ -46,7 +53,7 @@ export function MyUnitCard({
       </div>
       <div className="p-3">
         <ButtonLink href={statementHref} variant="secondary" block>
-          View statement
+          {text.viewStatement}
         </ButtonLink>
       </div>
     </Card>

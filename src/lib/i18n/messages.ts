@@ -1,0 +1,232 @@
+import type { Locale } from './locales';
+
+/**
+ * Messages the server and the validators produce are written in English and translated where
+ * they are shown, so services stay free of presentation concerns. The English text is the key.
+ */
+const ARABIC_MESSAGES: Record<string, string> = {
+  // Accounts and sign-in
+  'Email or password is incorrect.': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+  'Enter your email.': 'أدخل بريدك الإلكتروني.',
+  'Enter a valid email.': 'أدخل بريدًا إلكترونيًا صحيحًا.',
+  'Enter a valid email': 'أدخل بريدًا إلكترونيًا صحيحًا.',
+  'Enter your password.': 'أدخل كلمة المرور.',
+  'Enter your current password.': 'أدخل كلمة المرور الحالية.',
+  'Repeat your password.': 'أعد كتابة كلمة المرور.',
+  "Passwords don't match.": 'كلمتا المرور غير متطابقتين.',
+  'The new passwords do not match.': 'كلمتا المرور الجديدتان غير متطابقتين.',
+  'Name must be at least 2 characters.': 'يجب ألا يقل الاسم عن حرفين.',
+  'Name must be at least 2 characters': 'يجب ألا يقل الاسم عن حرفين.',
+  'Name is required': 'الاسم مطلوب.',
+  'Your current password is not correct.': 'كلمة المرور الحالية غير صحيحة.',
+  'Your password is not correct.': 'كلمة المرور غير صحيحة.',
+  'If an account uses this email, a reset link is on its way. Check your inbox.':
+    'إذا كان هناك حساب بهذا البريد، فقد أرسلنا إليه رابط إعادة التعيين. راجع بريدك.',
+  'If the account still needs it, a new link is on its way.':
+    'إذا كان الحساب ما زال يحتاج إلى التفعيل، فقد أرسلنا رابطًا جديدًا.',
+  'This reset link is invalid or has expired. Ask for a new one.':
+    'رابط إعادة التعيين غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.',
+  'Check your inbox. The change happens after you confirm it by email.':
+    'راجع بريدك. سيتم التغيير بعد تأكيده من البريد.',
+  'Password changed. You were signed out on every other device.':
+    'تم تغيير كلمة المرور، وتم تسجيل خروجك من كل الأجهزة الأخرى.',
+  'Signed out on every other device.': 'تم تسجيل الخروج من كل الأجهزة الأخرى.',
+  'Use Sign out to end the session on this device.':
+    'استخدم «تسجيل الخروج» لإنهاء الجلسة على هذا الجهاز.',
+  'Session not found.': 'الجلسة غير موجودة.',
+  'Your account was changed at the same time. Please try again.':
+    'تم تعديل حسابك في الوقت نفسه. حاول مرة أخرى.',
+  'Name saved.': 'تم حفظ الاسم.',
+  'Photo updated.': 'تم تحديث الصورة.',
+  'Only JPEG, PNG and WebP images are allowed.': 'يُسمح فقط بصور JPEG وPNG وWebP.',
+  'Choose an image to upload.': 'اختر صورة لرفعها.',
+  'Invalid request.': 'طلب غير صالح.',
+
+  // Workspaces, members and invitations
+  'A workspace needs at least one admin.': 'يجب أن يكون لمساحة العمل مدير واحد على الأقل.',
+  'Members were changed at the same time. Please try again.':
+    'تم تعديل الأعضاء في الوقت نفسه. حاول مرة أخرى.',
+  'Member not found.': 'العضو غير موجود.',
+  'Choose a member.': 'اختر عضوًا.',
+  'This user is not a member of the workspace.': 'هذا المستخدم ليس عضوًا في مساحة العمل.',
+  'This person is already a member.': 'هذا الشخص عضو بالفعل.',
+  'This person already has a pending invitation.': 'هذا الشخص لديه دعوة لم تُقبل بعد.',
+  'You are already a member of this workspace.': 'أنت عضو بالفعل في مساحة العمل هذه.',
+  'This invitation is for a different account.': 'هذه الدعوة مرسلة لحساب آخر.',
+  'This invitation is invalid or has expired.': 'هذه الدعوة غير صالحة أو انتهت صلاحيتها.',
+  'This invitation is no longer open.': 'هذه الدعوة لم تعد متاحة.',
+  'This invitation was already accepted or removed.': 'تم قبول هذه الدعوة أو حذفها بالفعل.',
+  'Invitation declined.': 'تم رفض الدعوة.',
+  'Invitation revoked.': 'تم إلغاء الدعوة.',
+  'Invitation created, but the email could not be sent. Copy the link from Pending invitations and send it yourself.':
+    'تم إنشاء الدعوة لكن تعذّر إرسال البريد. انسخ الرابط من «الدعوات المعلقة» وأرسله بنفسك.',
+  'The new link is ready, but the email could not be sent. Copy the link instead.':
+    'الرابط الجديد جاهز لكن تعذّر إرسال البريد. انسخ الرابط بدلًا من ذلك.',
+
+  // Buildings, units and residents
+  'A building with this name already exists.': 'يوجد مبنى بهذا الاسم بالفعل.',
+  'Building not found.': 'المبنى غير موجود.',
+  'Choose a building.': 'اختر مبنى.',
+  'Unit not found.': 'الوحدة غير موجودة.',
+  'Choose a unit.': 'اختر وحدة.',
+  'Unit number is required.': 'رقم الوحدة مطلوب.',
+  'Area must be at least 1 m².': 'يجب ألا تقل المساحة عن 1 م².',
+  'This building already has a unit with this number.': 'يوجد في هذا المبنى وحدة بهذا الرقم.',
+  'Someone else changed this unit at the same time. Please try again.':
+    'قام شخص آخر بتعديل هذه الوحدة في الوقت نفسه. حاول مرة أخرى.',
+  'Resident not found.': 'الساكن غير موجود.',
+  'This member already lives in this unit.': 'هذا العضو مسجّل بالفعل في هذه الوحدة.',
+
+  // Money
+  'Enter an amount like 350 or 350.50.': 'أدخل مبلغًا مثل 350 أو 350.50.',
+  'The amount must be a positive number of piasters.': 'يجب أن يكون المبلغ أكبر من صفر.',
+  'The total must be a positive number of piasters.': 'يجب أن يكون الإجمالي أكبر من صفر.',
+  'The period must look like 2026-11.': 'يجب أن يكون الشهر بهذا الشكل: 2026-11.',
+  'Set a fee plan before generating charges.': 'حدّد خطة الرسوم قبل إصدار المستحقات.',
+  'Fee plan saved.': 'تم حفظ خطة الرسوم.',
+  'Payment recorded.': 'تم تسجيل الدفعة.',
+  'Payment not found.': 'الدفعة غير موجودة.',
+  'Payment recorded, but the receipt could not be saved. Attach it from the statement.':
+    'تم تسجيل الدفعة لكن تعذّر حفظ الإيصال. أرفقه من كشف الحساب.',
+  'Receipt added.': 'تمت إضافة الإيصال.',
+  'Only the treasurer or an admin can add receipts.':
+    'إضافة الإيصالات متاحة لأمين الصندوق أو المدير فقط.',
+  'Describe the expense.': 'اكتب وصفًا للمصروف.',
+  'Expense recorded.': 'تم تسجيل المصروف.',
+  'Add units before splitting a bill.': 'أضف وحدات قبل تقسيم الفاتورة.',
+  'No unit has anything to split this bill by.': 'لا توجد وحدة يمكن تقسيم الفاتورة عليها.',
+  'At least one weight must be more than zero.': 'يجب أن تكون قيمة واحدة على الأقل أكبر من صفر.',
+  'Weights must be whole numbers that are zero or more.':
+    'يجب أن تكون القيم أرقامًا صحيحة تساوي صفرًا أو أكثر.',
+
+  // Maintenance
+  'Give the problem a short title.': 'اكتب عنوانًا قصيرًا للمشكلة.',
+  'Describe the problem.': 'صف المشكلة.',
+  'Request not found.': 'الطلب غير موجود.',
+  'Request not found or already closed.': 'الطلب غير موجود أو مغلق بالفعل.',
+  'This request is closed.': 'هذا الطلب مغلق.',
+  'Only an admin can assign requests.': 'إسناد الطلبات متاح للمدير فقط.',
+  'Choose a staff member.': 'اختر أحد أفراد فريق العمل.',
+  'You cannot move this request to that status.': 'لا يمكنك نقل الطلب إلى هذه الحالة.',
+  'Someone else changed this request. Refresh and try again.':
+    'قام شخص آخر بتعديل هذا الطلب. حدّث الصفحة وحاول مرة أخرى.',
+  'You can only report problems in your own unit.': 'يمكنك الإبلاغ عن مشكلات وحدتك فقط.',
+  'Write a comment.': 'اكتب تعليقًا.',
+  'Comment not found.': 'التعليق غير موجود.',
+  'Pick one of the offered reactions.': 'اختر أحد التفاعلات المتاحة.',
+  'Status updated.': 'تم تحديث الحالة.',
+  'Assigned.': 'تم الإسناد.',
+  'Photo added.': 'تمت إضافة الصورة.',
+
+  // Announcements and polls
+  'Give the announcement a title.': 'اكتب عنوانًا للإعلان.',
+  'Write the announcement.': 'اكتب نص الإعلان.',
+  'Announcement not found.': 'الإعلان غير موجود.',
+  'Announcement posted.': 'تم نشر الإعلان.',
+  'Saved.': 'تم الحفظ.',
+  'Someone else changed the pinned announcements. Please try again.':
+    'قام شخص آخر بتعديل الإعلانات المثبتة. حاول مرة أخرى.',
+  'Write the question.': 'اكتب السؤال.',
+  'Write at least two options, one per line.': 'اكتب خيارين على الأقل، كل خيار في سطر.',
+  'A poll can have up to 10 options.': 'يمكن أن يحتوي التصويت على 10 خيارات بحد أقصى.',
+  'Each option must be 100 characters or less.': 'يجب ألا يزيد كل خيار عن 100 حرف.',
+  'Every option must be different.': 'يجب أن تكون الخيارات مختلفة.',
+  'Choose when the poll closes.': 'اختر موعد انتهاء التصويت.',
+  'The closing time must be in the future.': 'يجب أن يكون موعد الانتهاء في المستقبل.',
+  'Choose an option.': 'اختر خيارًا.',
+  'Choose one of the options.': 'اختر أحد الخيارات.',
+  'Poll not found.': 'التصويت غير موجود.',
+  'Poll not found or already closed.': 'التصويت غير موجود أو انتهى بالفعل.',
+  'This poll is closed.': 'هذا التصويت انتهى.',
+  'Only the representative of this unit can vote.': 'التصويت متاح لممثل الوحدة فقط.',
+  'This unit has just voted. Refresh to see the vote.':
+    'صوّتت هذه الوحدة للتو. حدّث الصفحة لترى التصويت.',
+  'Your vote is saved. You can change it until the poll closes.':
+    'تم حفظ صوتك، ويمكنك تغييره حتى انتهاء التصويت.',
+};
+
+type MessagePattern = { match: RegExp; ar: (...groups: string[]) => string };
+
+const ARABIC_PATTERNS: MessagePattern[] = [
+  {
+    match: /^Too many attempts\. Try again in (\d+) minutes?\.$/,
+    ar: (minutes) => `محاولات كثيرة. حاول مرة أخرى بعد ${minutes} دقيقة.`,
+  },
+  {
+    match: /^Use at least (\d+) characters\.$/,
+    ar: (count) => `استخدم ${count} أحرف على الأقل.`,
+  },
+  { match: /^Use at most (\d+) characters\.$/, ar: (count) => `استخدم ${count} حرفًا بحد أقصى.` },
+  {
+    match: /^Name must be at most (\d+) characters\.$/,
+    ar: (count) => `يجب ألا يزيد الاسم عن ${count} حرفًا.`,
+  },
+  {
+    match: /^The image must be (\d+) MB or smaller\.$/,
+    ar: (size) => `يجب ألا يزيد حجم الصورة عن ${size} ميجابايت.`,
+  },
+  {
+    match: /^We detected .+\. Upload a JPG, PNG or WebP image\.$/,
+    ar: () => 'هذا الملف ليس صورة. ارفع صورة JPG أو PNG أو WebP.',
+  },
+  {
+    match: /^You can pin up to (\d+) announcements\.$/,
+    ar: (count) => `يمكنك تثبيت ${count} إعلانات بحد أقصى.`,
+  },
+  {
+    match: /^Invitation sent to (.+)\.$/,
+    ar: (email) => `تم إرسال الدعوة إلى ${email}.`,
+  },
+  {
+    match: /^Invitation sent again to (.+)\.$/,
+    ar: (email) => `تمت إعادة إرسال الدعوة إلى ${email}.`,
+  },
+  {
+    match: /^Charged (\d+) units for (\S+)\. (\d+) were already charged\.$/,
+    ar: (created, period, skipped) =>
+      `تم إصدار مستحقات ${created} وحدة عن ${period}. ${skipped} كانت صادرة بالفعل.`,
+  },
+  {
+    match: /^You are the last admin of (.+)\. Make another member an admin first\.$/,
+    ar: (workspace) => `أنت آخر مدير في ${workspace}. اجعل عضوًا آخر مديرًا أولًا.`,
+  },
+  {
+    match: /^Password needs: (.+)\.$/,
+    ar: (rules) => `كلمة المرور تحتاج إلى: ${translatePasswordRules(rules)}.`,
+  },
+];
+
+const PASSWORD_RULE_NAMES: Record<string, string> = {
+  'uppercase and lowercase letters': 'حروف كبيرة وصغيرة',
+  'at least one number': 'رقم واحد على الأقل',
+};
+
+function translatePasswordRules(rules: string) {
+  return rules
+    .split(', ')
+    .map((rule) => PASSWORD_RULE_NAMES[rule] ?? rule)
+    .join('، ');
+}
+
+function translateToArabic(message: string) {
+  const exact = ARABIC_MESSAGES[message];
+  if (exact) {
+    return exact;
+  }
+  for (const pattern of ARABIC_PATTERNS) {
+    const found = message.match(pattern.match);
+    if (found) {
+      return pattern.ar(...found.slice(1));
+    }
+  }
+  return message;
+}
+
+/** The message in the reader's language; unknown messages are shown as they are. */
+export function translateMessage(message: string, locale: Locale) {
+  return locale === 'ar' ? translateToArabic(message) : message;
+}
+
+export function hasArabicTranslation(message: string) {
+  return translateToArabic(message) !== message;
+}

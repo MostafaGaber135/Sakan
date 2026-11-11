@@ -1,7 +1,9 @@
 import 'server-only';
 import type { MemberRole } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
+import { isUniqueConstraintError } from '@/server/db-errors';
 import { DomainError } from '@/lib/errors';
+import { isReactionEmoji } from '@/lib/reactions';
 import { can } from '@/lib/permissions';
 import { allowedNextStatuses, isFinalStatus, type MaintenanceStatus } from '@/lib/maintenance';
 import { assignmentNote, defaultStatusNote } from '@/lib/maintenance-detail';
@@ -123,7 +125,13 @@ export async function getMaintenanceRequest(
       assignedTo: personWithRole,
       comments: {
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        include: { author: personWithRole },
+        include: {
+          author: personWithRole,
+          reactions: {
+            orderBy: { createdAt: 'asc' },
+            select: { emoji: true, userId: true, user: { select: { name: true } } },
+          },
+        },
       },
       attachments: {
         orderBy: { createdAt: 'asc' },
@@ -240,6 +248,40 @@ export async function createMaintenanceComment(
   return prisma.maintenanceComment.create({
     data: { requestId, authorId: actor.userId, body },
   });
+}
+
+/** Adds the person's reaction, or takes it back if they had already picked that emoji. */
+export async function toggleCommentReaction(
+  workspaceId: string,
+  actor: MaintenanceActor,
+  commentId: string,
+  emoji: string,
+) {
+  if (!isReactionEmoji(emoji)) {
+    throw new MaintenanceError('Pick one of the offered reactions.');
+  }
+  const comment = await prisma.maintenanceComment.findFirst({
+    where: { id: commentId, request: { workspaceId, ...visibleToActor(actor) } },
+    select: { id: true },
+  });
+  if (!comment) {
+    throw new MaintenanceError('Comment not found.');
+  }
+
+  const reaction = { commentId, userId: actor.userId, emoji };
+  const removed = await prisma.commentReaction.deleteMany({ where: reaction });
+  if (removed.count > 0) {
+    return { reacted: false };
+  }
+  try {
+    await prisma.commentReaction.create({ data: reaction });
+  } catch (error) {
+    // A double click can race; the reaction exists either way.
+    if (!isUniqueConstraintError(error)) {
+      throw error;
+    }
+  }
+  return { reacted: true };
 }
 
 const ACTIVE_STATUSES: MaintenanceStatus[] = ['OPEN', 'IN_PROGRESS'];

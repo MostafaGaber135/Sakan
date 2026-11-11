@@ -19,6 +19,7 @@ import {
 import { createInvitationSchema } from '@/lib/validators/invitation';
 import { invitationEmail } from '@/lib/emails';
 import { sendEmail } from '@/server/email';
+import { currentEmailLanguage } from '@/server/email-language';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 
@@ -130,12 +131,15 @@ async function sendInvitationEmail(
   try {
     await sendEmail({
       to: invitation.email,
-      ...invitationEmail({
-        workspaceName,
-        inviterName,
-        role: invitation.role,
-        link: absoluteUrl(invitationPath(invitation.token)),
-      }),
+      ...invitationEmail(
+        {
+          workspaceName,
+          inviterName,
+          role: invitation.role,
+          link: absoluteUrl(invitationPath(invitation.token)),
+        },
+        await currentEmailLanguage(),
+      ),
     });
     return true;
   } catch (error) {

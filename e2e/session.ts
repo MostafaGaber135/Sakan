@@ -1,4 +1,5 @@
-import type { Browser, Page } from '@playwright/test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
+import { ENGLISH } from './playwright.config';
 
 export const DEMO_PASSWORD = 'password123';
 
@@ -19,16 +20,43 @@ export async function signIn(page: Page, persona: Persona) {
   await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
 }
 
-export async function signedInPage(browser: Browser, persona: Persona, width = 1440) {
-  const context = await browser.newContext({ viewport: { width, height: 900 } });
+type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
+
+// Sign-in is rate limited per IP, so each persona signs in once per run and later tests reuse it.
+const savedSessions = new Map<Persona, StorageState>();
+
+type SignedInOptions = { width?: number; fresh?: boolean };
+
+export async function signedInPage(
+  browser: Browser,
+  persona: Persona,
+  widthOrOptions: number | SignedInOptions = {},
+) {
+  const { width = 1440, fresh = false } =
+    typeof widthOrOptions === 'number' ? { width: widthOrOptions } : widthOrOptions;
+  const saved = fresh ? undefined : savedSessions.get(persona);
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+    storageState: saved ?? ENGLISH,
+  });
   const page = await context.newPage();
+  if (saved) {
+    await page.goto('/');
+    return { context, page };
+  }
   await signIn(page, persona);
+  if (!fresh) {
+    savedSessions.set(persona, await context.storageState());
+  }
   return { context, page };
 }
 
 export async function findWorkspaceId(page: Page, name: string) {
   await page.goto('/');
-  const href = await page.getByRole('link', { name: new RegExp(name) }).first().getAttribute('href');
+  const href = await page
+    .getByRole('link', { name: new RegExp(name) })
+    .first()
+    .getAttribute('href');
   return href?.split('/')[2] ?? '';
 }
 

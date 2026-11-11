@@ -1,8 +1,8 @@
 'use client';
 
+import { Message } from '@/components/i18n/message';
 import { useActionState, useRef, useState } from 'react';
 import type { FormState } from '@/lib/form-state';
-import { pluralize } from '@/lib/text';
 import { createAnnouncementAction } from '@/server/actions/announcement';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 const INITIAL_STATE: FormState = {};
 
@@ -32,6 +33,7 @@ export function NewAnnouncementCard({
 }: NewAnnouncementCardProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const showToast = useToast();
+  const text = useDictionary().community.announcements;
   const [pin, setPin] = useState(false);
   const [state, formAction, pending] = useActionState(
     createAnnouncementAction.bind(null, workspaceId),
@@ -40,40 +42,40 @@ export function NewAnnouncementCard({
   const pinsFull = pin && pinnedCount >= maxPinned;
 
   useActionSuccess(state, () => {
-    showToast({ tone: 'success', title: 'Announcement posted' });
+    showToast({ tone: 'success', title: text.posted });
     formRef.current?.reset();
     setPin(false);
   });
 
   return (
     <Card aria-labelledby="new-announcement-heading">
-      <CardHeader title={<span id="new-announcement-heading">New announcement</span>} />
+      <CardHeader title={<span id="new-announcement-heading">{text.newTitle}</span>} />
       <form ref={formRef} action={formAction} className="flex flex-col gap-4 p-5">
-        <Field label="Title" error={state.fieldErrors?.title?.[0]}>
-          <Input name="title" placeholder="Water cut on Tuesday" maxLength={120} required />
+        <Field label={text.titleLabel} error={state.fieldErrors?.title?.[0]}>
+          <Input name="title" placeholder={text.titlePlaceholder} maxLength={120} required />
         </Field>
         <Field
-          label="Message"
-          helper="Plain text. Line breaks are kept."
+          label={text.message}
+          helper={text.messageHelper}
           error={state.fieldErrors?.body?.[0]}
         >
           <Textarea name="body" maxLength={5000} className="min-h-36" required />
         </Field>
         <Checkbox
           name="pinned"
-          label="Pin to the dashboard"
-          description={`Up to ${pluralize(maxPinned, 'pinned announcement')}.`}
+          label={text.pinToDashboard}
+          description={text.upTo(maxPinned)}
           checked={pin}
           onChange={(event) => setPin(event.target.checked)}
         />
         {pinsFull && (
-          <Alert
-            tone="warning"
-            title={`You can pin up to ${pluralize(maxPinned, 'announcement')}.`}
-            body="Unpin one first, or post this without pinning."
-          />
+          <Alert tone="warning" title={text.pinsFullTitle(maxPinned)} body={text.pinsFullBody} />
         )}
-        {state.error && !pinsFull && <p className="text-sm text-danger-text">{state.error}</p>}
+        {state.error && !pinsFull && (
+          <p className="text-sm text-danger-text">
+            <Message text={state.error} />
+          </p>
+        )}
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <Button
             variant="secondary"
@@ -82,7 +84,7 @@ export function NewAnnouncementCard({
               setPin(false);
             }}
           >
-            Discard
+            {text.discard}
           </Button>
           <Button
             type="submit"
@@ -91,14 +93,10 @@ export function NewAnnouncementCard({
             disabled={pinsFull}
             className="min-w-0"
           >
-            <span className="truncate">Post to {placeName}</span>
+            <span className="truncate">{text.postTo(placeName)}</span>
           </Button>
         </div>
-        <p className="text-xs text-text-3">
-          {recipientCount === 1
-            ? '1 member will be emailed.'
-            : `${recipientCount} members will be emailed.`}
-        </p>
+        <p className="text-xs text-text-3">{text.emailed(recipientCount)}</p>
       </form>
     </Card>
   );
