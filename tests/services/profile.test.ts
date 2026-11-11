@@ -3,6 +3,7 @@ import { prisma } from '@/server/db';
 import { deleteFile, storeFile } from '@/server/storage';
 import {
   getAvatarUrl,
+  isAwaitingVerification,
   deleteAccount,
   DELETED_USER_NAME,
   getPasswordChangedAt,
@@ -271,5 +272,17 @@ describe('account facts for the profile page', () => {
     });
 
     expect(await getPasswordChangedAt(user.id)).toEqual(changedAt);
+  });
+});
+
+describe('isAwaitingVerification', () => {
+  it('is true only for an existing account whose email is not confirmed yet', async () => {
+    const user = await createUser('new@test.com');
+
+    expect(await isAwaitingVerification('New@Test.com')).toBe(true);
+
+    await prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } });
+    expect(await isAwaitingVerification('new@test.com')).toBe(false);
+    expect(await isAwaitingVerification('nobody@test.com')).toBe(false);
   });
 });

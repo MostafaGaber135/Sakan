@@ -13,7 +13,11 @@ import { getClientIp } from '@/server/request';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData } from '@/lib/action-result';
 import { getLocale } from '@/server/i18n';
-import { rememberLocale, rememberLocaleForNewAccount } from '@/server/services/profile';
+import {
+  isAwaitingVerification,
+  rememberLocale,
+  rememberLocaleForNewAccount,
+} from '@/server/services/profile';
 
 export type AuthFormState = FormState<{ name?: string; email?: string }> & {
   verifyEmail?: string;
@@ -28,6 +32,30 @@ function nextPathOf(formData: FormData) {
 
 function isUnverified(error: APIError) {
   return error.body?.code === EMAIL_NOT_VERIFIED_CODE;
+}
+
+async function sendVerificationLink(email: string, callbackURL: string) {
+  try {
+    await auth.api.sendVerificationEmail({
+      body: { email, callbackURL },
+      headers: await headers(),
+    });
+  } catch (error) {
+    if (!(error instanceof APIError)) {
+      throw error;
+    }
+  }
+}
+
+/**
+ * Signing up again with an email that was never confirmed sends a fresh link. The answer looks
+ * the same as a new sign-up, so it does not reveal which emails have accounts.
+ */
+async function resendToUnconfirmedAccount(email: string, callbackURL: string) {
+  const limited = await checkRateLimits([rateLimitCheck('verificationEmail', email.toLowerCase())]);
+  if (!limited) {
+    await sendVerificationLink(email, callbackURL);
+  }
 }
 
 export async function signUpAction(
@@ -47,6 +75,11 @@ export async function signUpAction(
   const limited = await checkRateLimits([rateLimitCheck('signUp', await getClientIp())]);
   if (limited) {
     return { error: limited, values };
+  }
+
+  if (await isAwaitingVerification(input.value.email)) {
+    await resendToUnconfirmedAccount(input.value.email, nextPathOf(formData));
+    return { verifyEmail: input.value.email, values };
   }
 
   try {
@@ -126,17 +159,7 @@ export async function resendVerificationAction(
     return { error: limited };
   }
 
-  try {
-    await auth.api.sendVerificationEmail({
-      body: { email: input.value.email, callbackURL: nextPathOf(formData) },
-      headers: await headers(),
-    });
-  } catch (error) {
-    if (!(error instanceof APIError)) {
-      throw error;
-    }
-  }
-
+  await sendVerificationLink(input.value.email, nextPathOf(formData));
   return { success: true, message: 'If the account still needs it, a new link is on its way.' };
 }
 

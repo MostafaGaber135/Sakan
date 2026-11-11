@@ -47,6 +47,15 @@ export async function rememberLocaleForNewAccount(email: string, locale: Locale)
   });
 }
 
+/** An account exists for this email and its owner has not confirmed it yet. */
+export async function isAwaitingVerification(email: string) {
+  const user = await prisma.user.findUnique({
+    where: { email: email.toLowerCase() },
+    select: { emailVerified: true },
+  });
+  return user !== null && !user.emailVerified;
+}
+
 export async function getProfile(userId: string) {
   return prisma.user.findUniqueOrThrow({
     where: { id: userId },
