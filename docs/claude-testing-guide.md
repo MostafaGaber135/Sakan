@@ -29,7 +29,7 @@ Report only what you actually ran and saw.
 | Motion     | `motion@14.9` via `LazyMotion` + `m` (see `docs/motion-notes.md`)                                  |
 | Validation | zod 4 schemas in `src/lib/validators/*`, shared by server actions and `useFormValidation`          |
 | Tests      | Vitest 5 (unit + service tests on the test DB), Playwright (`e2e/`)                                |
-| Hosting    | Vercel — production URL `https://sakan-woad.vercel.app`; crons in `vercel.json`                    |
+| Hosting    | Vercel — production URL `https://sakan-chi.vercel.app`; crons in `vercel.json`                     |
 
 Layering: pages (Server Components) → server actions in `src/server/actions` → services in
 `src/server/services` → Prisma. Pure logic lives in `src/lib` and is unit-tested in `tests/lib`.
@@ -78,7 +78,7 @@ Gotchas that cost time:
 | ----------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`          | Postgres connection                                 | production Neon URL                                                                                                    |
 | `BETTER_AUTH_SECRET`    | signs sessions and tokens                           | 32 random bytes, base64                                                                                                |
-| `BETTER_AUTH_URL`       | base of every link in emails, auth `baseURL`        | `https://sakan-woad.vercel.app` (falls back to it when unset, see `src/lib/app-url.ts`)                                |
+| `BETTER_AUTH_URL`       | base of every link in emails, auth `baseURL`        | `https://sakan-chi.vercel.app` (falls back to it when unset, see `src/lib/app-url.ts`)                                 |
 | `RESEND_API_KEY`        | sends email; empty → log only (warns in production) | Resend key                                                                                                             |
 | `EMAIL_FROM`            | sender                                              | an address on a **verified Resend domain**. `onboarding@resend.dev` only delivers to the Resend account owner's inbox. |
 | `BLOB_READ_WRITE_TOKEN` | avatars, receipts, maintenance photos               | added by Vercel when the Blob store is linked                                                                          |
@@ -253,7 +253,7 @@ Tick each box only after you've seen it in a browser (or the test named next to 
 
 ### Platform
 
-- [ ] Email links use `https://sakan-woad.vercel.app` in production
+- [ ] Email links use `https://sakan-chi.vercel.app` in production
 - [ ] HTML email template with logo image, for activation, forgot password, password changed, change email, invitation, reminders, announcements
 - [ ] PWA installable; offline page; error boundaries; 404 page **[auto: routes + 404]**
 - [ ] Faster navigation (client cache, skeletons)

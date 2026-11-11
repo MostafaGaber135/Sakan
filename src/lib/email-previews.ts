@@ -9,7 +9,7 @@ import {
 } from '@/lib/emails';
 import type { EmailContent } from '@/lib/email-layout';
 
-const SAMPLE_LINK = 'https://sakan-woad.vercel.app/';
+const SAMPLE_LINK = 'https://sakan-chi.vercel.app/';
 const SAMPLE_NAME = 'Mostafa Gaber';
 
 export const EMAIL_PREVIEWS: Record<string, { label: string; render: () => EmailContent }> = {
