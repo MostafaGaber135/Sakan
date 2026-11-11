@@ -3,6 +3,7 @@ import { announcementEmail } from '@/lib/emails';
 import { workspacePath } from '@/lib/paths';
 import { absoluteUrl } from '@/lib/app-url';
 import { sendEmails } from '@/server/email';
+import { storedEmailLanguage } from '@/server/email-language';
 import { listAnnouncementRecipients } from '@/server/services/announcement';
 
 type Announcement = { title: string; body: string };
@@ -20,14 +21,17 @@ export async function emailAnnouncement(
   return sendEmails(
     recipients.map((recipient) => ({
       to: recipient.email,
-      ...announcementEmail({
-        name: recipient.name,
-        workspaceName: workspace.name,
-        authorName: author.name,
-        title: announcement.title,
-        body: announcement.body,
-        link,
-      }),
+      ...announcementEmail(
+        {
+          name: recipient.name,
+          workspaceName: workspace.name,
+          authorName: author.name,
+          title: announcement.title,
+          body: announcement.body,
+          link,
+        },
+        storedEmailLanguage(recipient.locale),
+      ),
     })),
   );
 }

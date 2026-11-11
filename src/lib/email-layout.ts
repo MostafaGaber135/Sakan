@@ -13,6 +13,14 @@ export type EmailParts = {
   footnote?: string;
 };
 
+/** Language-dependent text and direction around the message itself. */
+export type EmailChrome = {
+  direction: 'ltr' | 'rtl';
+  lang: string;
+  footer: string;
+  copyLink: string;
+};
+
 export type EmailContent = {
   subject: string;
   text: string;
@@ -41,15 +49,11 @@ function paragraphHtml(value: string, color = TEXT_COLOR, size = 15) {
   return `<p style="margin:0 0 16px;font-size:${size}px;line-height:1.6;color:${color};">${body}</p>`;
 }
 
-function actionHtml(action: NonNullable<EmailParts['action']>) {
+function actionHtml(action: NonNullable<EmailParts['action']>, chrome: EmailChrome) {
   const url = escapeHtml(action.url);
   return [
     `<p style="margin:8px 0 24px;"><a href="${url}" style="display:inline-block;padding:12px 22px;border-radius:8px;background:${BRAND_COLOR};color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;">${escapeHtml(action.label)}</a></p>`,
-    paragraphHtml(
-      `If the button does not work, copy this link into your browser:\n${action.url}`,
-      MUTED_COLOR,
-      13,
-    ),
+    paragraphHtml(`${chrome.copyLink}\n${action.url}`, MUTED_COLOR, 13),
   ].join('');
 }
 
@@ -63,22 +67,23 @@ function toText(parts: EmailParts) {
   return blocks.filter(Boolean).join('\n\n');
 }
 
-function toHtml(parts: EmailParts) {
+function toHtml(parts: EmailParts, chrome: EmailChrome) {
+  const start = chrome.direction === 'rtl' ? 'right' : 'left';
   const content = [
     parts.greeting && paragraphHtml(parts.greeting),
     ...parts.paragraphs.map((paragraph) => paragraphHtml(paragraph)),
-    parts.action && actionHtml(parts.action),
+    parts.action && actionHtml(parts.action, chrome),
     parts.footnote && paragraphHtml(parts.footnote, MUTED_COLOR, 13),
   ].join('');
 
   const heading = escapeHtml(parts.heading ?? parts.subject);
   const logo = `<table role="presentation" cellpadding="0" cellspacing="0"><tr>
 <td style="vertical-align:middle;"><img src="${escapeHtml(absoluteUrl(LOGO_PATH))}" width="${LOGO_SIZE}" height="${LOGO_SIZE}" alt="Sakan" style="display:block;width:${LOGO_SIZE}px;height:${LOGO_SIZE}px;border:0;border-radius:8px;"></td>
-<td style="padding-left:10px;font-size:17px;font-weight:600;color:${TEXT_COLOR};vertical-align:middle;">Sakan</td>
+<td style="padding-${start}:10px;font-size:17px;font-weight:600;color:${TEXT_COLOR};vertical-align:middle;">Sakan</td>
 </tr></table>`;
 
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${heading}</title></head>
-<body style="margin:0;padding:0;background:${PAGE_COLOR};font-family:'IBM Plex Sans',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  return `<!doctype html><html lang="${escapeHtml(chrome.lang)}" dir="${chrome.direction}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${heading}</title></head>
+<body style="margin:0;padding:0;background:${PAGE_COLOR};direction:${chrome.direction};text-align:${start};font-family:'IBM Plex Sans','IBM Plex Sans Arabic',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
 <div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(parts.paragraphs[0] ?? '')}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE_COLOR};padding:40px 16px;"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
@@ -90,11 +95,11 @@ function toHtml(parts: EmailParts) {
 ${content}
 </div>
 </td></tr>
-<tr><td style="padding:20px 4px 0;font-size:12px;line-height:1.6;color:${MUTED_COLOR};">You received this email because of your account on Sakan, the app your building uses for fees, expenses and announcements.</td></tr>
+<tr><td style="padding:20px 4px 0;font-size:12px;line-height:1.6;color:${MUTED_COLOR};">${escapeHtml(chrome.footer)}</td></tr>
 </table>
 </td></tr></table></body></html>`;
 }
 
-export function composeEmail(parts: EmailParts): EmailContent {
-  return { subject: parts.subject, text: toText(parts), html: toHtml(parts) };
+export function composeEmail(parts: EmailParts, chrome: EmailChrome): EmailContent {
+  return { subject: parts.subject, text: toText(parts), html: toHtml(parts, chrome) };
 }

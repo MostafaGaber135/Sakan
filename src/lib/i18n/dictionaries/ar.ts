@@ -14,6 +14,7 @@ import { maintenance } from './ar/maintenance';
 import { community } from './ar/community';
 import { activity } from './ar/activity';
 import { search } from './ar/search';
+import { emails } from './ar/emails';
 
 export const ar: Dictionary = {
   ...core,
@@ -31,4 +32,5 @@ export const ar: Dictionary = {
   community,
   activity,
   search,
+  emails,
 };

@@ -4,6 +4,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { prisma } from '@/server/db';
 import { sendEmailAfterResponse } from '@/server/email';
+import { requesterEmailLanguage } from '@/server/email-language';
 import {
   changeEmailConfirmationEmail,
   passwordChangedEmail,
@@ -39,13 +40,19 @@ export const auth = betterAuth({
     onPasswordReset: async ({ user }) => {
       sendEmailAfterResponse({
         to: user.email,
-        ...passwordChangedEmail({ name: user.name, link: absoluteUrl(SIGN_IN_PATH) }),
+        ...passwordChangedEmail(
+          { name: user.name, link: absoluteUrl(SIGN_IN_PATH) },
+          await requesterEmailLanguage(user.id),
+        ),
       });
     },
     sendResetPassword: async ({ user, url }) => {
       sendEmailAfterResponse({
         to: user.email,
-        ...passwordResetEmail({ name: user.name, link: url }),
+        ...passwordResetEmail(
+          { name: user.name, link: url },
+          await requesterEmailLanguage(user.id),
+        ),
       });
     },
   },
@@ -58,7 +65,10 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, url }) => {
       sendEmailAfterResponse({
         to: user.email,
-        ...emailVerificationEmail({ name: user.name, link: url }),
+        ...emailVerificationEmail(
+          { name: user.name, link: url },
+          await requesterEmailLanguage(user.id),
+        ),
       });
     },
   },
@@ -69,7 +79,10 @@ export const auth = betterAuth({
       sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
         sendEmailAfterResponse({
           to: user.email,
-          ...changeEmailConfirmationEmail({ name: user.name, newEmail, link: url }),
+          ...changeEmailConfirmationEmail(
+            { name: user.name, newEmail, link: url },
+            await requesterEmailLanguage(user.id),
+          ),
         });
       },
     },

@@ -13,6 +13,7 @@ import { maintenance } from './en/maintenance';
 import { community } from './en/community';
 import { activity } from './en/activity';
 import { search } from './en/search';
+import { emails } from './en/emails';
 
 export const en = {
   ...core,
@@ -30,6 +31,7 @@ export const en = {
   community,
   activity,
   search,
+  emails,
 };
 
 export type Dictionary = typeof en;

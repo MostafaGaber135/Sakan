@@ -58,7 +58,7 @@ export async function countPinned(workspaceId: string) {
 export async function listAnnouncementRecipients(workspaceId: string, exceptUserId: string) {
   const members = await prisma.member.findMany({
     where: { workspaceId, userId: { not: exceptUserId } },
-    select: { user: { select: { name: true, email: true } } },
+    select: { user: { select: { name: true, email: true, locale: true } } },
   });
   return members.map((member) => member.user);
 }

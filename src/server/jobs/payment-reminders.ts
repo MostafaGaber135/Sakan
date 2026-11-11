@@ -7,6 +7,7 @@ import { appUrl } from '@/lib/app-url';
 import { paymentReminderEmail } from '@/lib/emails';
 import { listUnitBalances } from '@/server/services/ledger';
 import { sendEmails, type EmailMessage } from '@/server/email';
+import { storedEmailLanguage } from '@/server/email-language';
 
 type Workspace = { id: string; name: string };
 type OwingUnit = Awaited<ReturnType<typeof listUnitBalances>>[number];
@@ -27,7 +28,7 @@ async function claimReminder(unitId: string, period: string) {
 async function listActiveResidents(unitId: string) {
   const residencies = await prisma.unitResident.findMany({
     where: { unitId, endDate: null },
-    select: { user: { select: { name: true, email: true } } },
+    select: { user: { select: { name: true, email: true, locale: true } } },
   });
   return residencies.map((residency) => residency.user);
 }
@@ -38,16 +39,23 @@ async function remindersForUnit(
   appUrl: string,
 ): Promise<EmailMessage[]> {
   const residents = await listActiveResidents(unit.id);
-  return residents.map((user) => ({
-    to: user.email,
-    ...paymentReminderEmail({
-      name: user.name,
-      workspaceName: workspace.name,
-      unitLabel: `${unit.building.name} · Unit ${unit.number}`,
-      amount: formatPiasters(unit.balance),
-      link: `${appUrl}${unitStatementPath(workspace.id, unit.id)}`,
-    }),
-  }));
+  return residents.map((user) => {
+    const language = storedEmailLanguage(user.locale);
+    const text = language.dictionary.emails.paymentReminder;
+    return {
+      to: user.email,
+      ...paymentReminderEmail(
+        {
+          name: user.name,
+          workspaceName: workspace.name,
+          unitLabel: text.unitLabel(unit.building.name, unit.number),
+          amount: formatPiasters(unit.balance),
+          link: `${appUrl}${unitStatementPath(workspace.id, unit.id)}`,
+        },
+        language,
+      ),
+    };
+  });
 }
 
 async function collectWorkspaceReminders(
