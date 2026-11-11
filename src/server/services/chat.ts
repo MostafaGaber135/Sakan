@@ -3,20 +3,14 @@ import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
 import { isUniqueConstraintError } from '@/server/db-errors';
 import { DomainError } from '@/lib/errors';
-import { BUILDING_CHAT_KEY, directChatKey, GROUP_MAX_MEMBERS } from '@/lib/chat';
+import { BUILDING_CHAT_KEY, directChatKey } from '@/lib/chat';
 
 export class ChatError extends DomainError {}
 
-const NOT_A_MEMBER = 'That person is not a member of this building.';
+export const NOT_A_MEMBER = 'That person is not a member of this building.';
 const CHAT_WITH_YOURSELF = 'Pick someone other than yourself.';
-const EMPTY_GROUP = 'Add at least one other member to the group.';
-const GROUP_TOO_BIG = `A group can have up to ${GROUP_MAX_MEMBERS} members.`;
-const ONLY_GROUPS_CAN_BE_LEFT = 'Only group chats can be left.';
-const CHAT_NOT_FOUND = 'Chat not found.';
 
-const MESSAGE_PAGE_SIZE = 100;
-
-const PERSON_SELECT = {
+export const PERSON_SELECT = {
   id: true,
   name: true,
   avatarPathname: true,
@@ -24,10 +18,13 @@ const PERSON_SELECT = {
 } satisfies Prisma.UserSelect;
 
 const CHAT_INCLUDE = {
-  participants: { include: { user: { select: PERSON_SELECT } } },
+  participants: {
+    include: { user: { select: PERSON_SELECT } },
+    orderBy: { joinedAt: 'asc' },
+  },
 } satisfies Prisma.ConversationInclude;
 
-async function countMembersAmong(workspaceId: string, userIds: string[]) {
+export async function countMembersAmong(workspaceId: string, userIds: string[]) {
   return prisma.member.count({ where: { workspaceId, userId: { in: userIds } } });
 }
 
@@ -95,36 +92,7 @@ export async function startDirectChat(workspaceId: string, userId: string, other
   );
 }
 
-type GroupInput = { title: string; memberIds: string[] };
-
-async function assertGroupMembers(workspaceId: string, otherIds: string[]) {
-  if (otherIds.length === 0) {
-    throw new ChatError(EMPTY_GROUP);
-  }
-  if (otherIds.length + 1 > GROUP_MAX_MEMBERS) {
-    throw new ChatError(GROUP_TOO_BIG);
-  }
-  if ((await countMembersAmong(workspaceId, otherIds)) !== otherIds.length) {
-    throw new ChatError(NOT_A_MEMBER);
-  }
-}
-
-export async function createGroup(workspaceId: string, creatorId: string, input: GroupInput) {
-  const otherIds = [...new Set(input.memberIds)].filter((id) => id !== creatorId);
-  await assertGroupMembers(workspaceId, otherIds);
-
-  return prisma.conversation.create({
-    data: {
-      workspaceId,
-      kind: 'GROUP',
-      title: input.title,
-      createdById: creatorId,
-      participants: { create: [creatorId, ...otherIds].map((userId) => ({ userId })) },
-    },
-  });
-}
-
-function visibleTo(workspaceId: string, userId: string): Prisma.ConversationWhereInput {
+export function visibleTo(workspaceId: string, userId: string): Prisma.ConversationWhereInput {
   return {
     workspaceId,
     workspace: { members: { some: { userId } } },
@@ -132,13 +100,18 @@ function visibleTo(workspaceId: string, userId: string): Prisma.ConversationWher
   };
 }
 
-/** When the newest message among the chats this member can see was sent; cheap to poll. */
+/** Moves the marker open chat pages poll, so they pick up edits, reactions and new members. */
+export function touchChat(client: Prisma.TransactionClient, chatId: string, at = new Date()) {
+  return client.conversation.update({ where: { id: chatId }, data: { changedAt: at } });
+}
+
+/** When anything last changed among the chats this member can see; cheap to poll. */
 export async function latestChatActivity(workspaceId: string, userId: string) {
   const result = await prisma.conversation.aggregate({
     where: visibleTo(workspaceId, userId),
-    _max: { lastMessageAt: true },
+    _max: { changedAt: true },
   });
-  return result._max.lastMessageAt;
+  return result._max.changedAt;
 }
 
 /** The chat when this member may read it, otherwise null. */
@@ -149,25 +122,14 @@ export async function findChatForMember(workspaceId: string, chatId: string, use
   });
 }
 
-export async function listMessages(chatId: string, options: { after?: Date } = {}) {
-  const include = { author: { select: PERSON_SELECT } } satisfies Prisma.ChatMessageInclude;
-  if (options.after) {
-    return prisma.chatMessage.findMany({
-      where: { conversationId: chatId, createdAt: { gt: options.after } },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      include,
-    });
-  }
-  const newestFirst = await prisma.chatMessage.findMany({
-    where: { conversationId: chatId },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: MESSAGE_PAGE_SIZE,
-    include,
-  });
-  return newestFirst.reverse();
-}
+export type ChatForMember = NonNullable<Awaited<ReturnType<typeof findChatForMember>>>;
 
-function markReadQuery(client: Prisma.TransactionClient, chatId: string, userId: string, at: Date) {
+export function markReadQuery(
+  client: Prisma.TransactionClient,
+  chatId: string,
+  userId: string,
+  at: Date,
+) {
   return client.conversationParticipant.upsert({
     where: { conversationId_userId: { conversationId: chatId, userId } },
     create: { conversationId: chatId, userId, lastReadAt: at },
@@ -179,21 +141,7 @@ export async function markChatRead(chatId: string, userId: string) {
   await markReadQuery(prisma, chatId, userId, new Date());
 }
 
-export async function sendMessage(chatId: string, authorId: string, body: string) {
-  return prisma.$transaction(async (transaction) => {
-    const message = await transaction.chatMessage.create({
-      data: { conversationId: chatId, authorId, body },
-    });
-    await transaction.conversation.update({
-      where: { id: chatId },
-      data: { lastMessageAt: message.createdAt },
-    });
-    await markReadQuery(transaction, chatId, authorId, message.createdAt);
-    return message;
-  });
-}
-
-/** Unread messages per chat: written by others after you last read (or joined) it. */
+/** Unread messages per chat: what others wrote after you last read (or joined) it. */
 async function unreadByChat(workspaceId: string, userId: string) {
   const rows = await prisma.$queryRaw<{ conversationId: string; unread: number }[]>`
     SELECT m."conversationId", COUNT(*)::int AS unread
@@ -204,8 +152,12 @@ async function unreadByChat(workspaceId: string, userId: string) {
       ON p."conversationId" = c."id" AND p."userId" = ${userId}
     WHERE c."workspaceId" = ${workspaceId}
       AND m."authorId" <> ${userId}
+      AND m."kind" <> 'SYSTEM'
       AND (c."kind" = 'BUILDING' OR p."id" IS NOT NULL)
       AND m."createdAt" > COALESCE(p."lastReadAt", p."joinedAt", mem."createdAt")
+      AND NOT EXISTS (
+        SELECT 1 FROM "ChatMessageHidden" h WHERE h."messageId" = m."id" AND h."userId" = ${userId}
+      )
     GROUP BY m."conversationId"`;
   return new Map(rows.map((row) => [row.conversationId, row.unread]));
 }
@@ -215,11 +167,10 @@ export async function countUnreadMessages(workspaceId: string, userId: string) {
   return [...unread.values()].reduce((total, count) => total + count, 0);
 }
 
+type Ordered = { lastMessage: { createdAt: Date } | null; createdAt: Date };
+
 /** Chats with messages first, by latest message; empty ones after, newest first. */
-function byActivity(
-  first: { lastMessage: { createdAt: Date } | null; createdAt: Date },
-  second: { lastMessage: { createdAt: Date } | null; createdAt: Date },
-) {
+function byActivity(first: Ordered, second: Ordered) {
   if (Boolean(first.lastMessage) !== Boolean(second.lastMessage)) {
     return first.lastMessage ? -1 : 1;
   }
@@ -236,6 +187,7 @@ export async function listChats(workspaceId: string, userId: string) {
       include: {
         ...CHAT_INCLUDE,
         messages: {
+          where: { hiddenFor: { none: { userId } } },
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           take: 1,
           include: { author: { select: { id: true, name: true } } },
@@ -253,15 +205,4 @@ export async function listChats(workspaceId: string, userId: string) {
       unread: unread.get(chat.id) ?? 0,
     }))
     .sort(byActivity);
-}
-
-export async function leaveGroup(workspaceId: string, chatId: string, userId: string) {
-  const chat = await findChatForMember(workspaceId, chatId, userId);
-  if (!chat) {
-    throw new ChatError(CHAT_NOT_FOUND);
-  }
-  if (chat.kind !== 'GROUP') {
-    throw new ChatError(ONLY_GROUPS_CAN_BE_LEFT);
-  }
-  await prisma.conversationParticipant.deleteMany({ where: { conversationId: chatId, userId } });
 }

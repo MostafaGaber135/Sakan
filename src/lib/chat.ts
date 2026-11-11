@@ -4,6 +4,7 @@ export const BUILDING_CHAT_KEY = 'building';
 export const MESSAGE_MAX_LENGTH = 2000;
 export const GROUP_TITLE_MAX_LENGTH = 60;
 export const GROUP_MAX_MEMBERS = 50;
+export const GROUP_PHOTO_FIELD = 'photo';
 
 /** One direct chat per pair, whoever starts it. */
 export function directChatKey(firstUserId: string, secondUserId: string) {

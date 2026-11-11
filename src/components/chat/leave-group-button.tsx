@@ -3,7 +3,7 @@
 import { useActionState, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import type { FormState } from '@/lib/form-state';
-import { leaveGroupAction } from '@/server/actions/chat';
+import { leaveGroupAction } from '@/server/actions/chat-groups';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { useTranslateMessage } from '@/components/i18n/message';
 import { Button } from '@/components/ui/button';
@@ -22,15 +22,9 @@ export function LeaveGroupButton({ workspaceId, chatId }: { workspaceId: string;
 
   return (
     <>
-      <Button
-        size="sm"
-        variant="ghost"
-        icon={LogOut}
-        iconOnly
-        aria-label={text.action}
-        title={text.action}
-        onClick={() => setOpen(true)}
-      />
+      <Button variant="destructive-soft" icon={LogOut} block onClick={() => setOpen(true)}>
+        {text.action}
+      </Button>
       <ConfirmDialog
         open={open}
         onClose={() => setOpen(false)}

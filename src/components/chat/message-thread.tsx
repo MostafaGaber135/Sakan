@@ -1,34 +1,40 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { cx } from '@/lib/class-names';
-import { Avatar } from '@/components/ui/avatar';
-
-export type ThreadMessage = {
-  id: string;
-  mine: boolean;
-  authorName: string;
-  avatarUrl: string | null;
-  body: string;
-  time: string;
-  startsBlock: boolean;
-  /** Shown before the server has confirmed it. */
-  sending?: boolean;
-};
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { ThreadMessage } from '@/lib/chat-thread';
+import { useDictionary } from '@/components/i18n/locale-provider';
+import { Button } from '@/components/ui/button';
+import { MessageBubble, revealMessage, SystemRow } from './message-bubble';
+import type { MessageHandlers } from './message-menu';
 
 /** How close to the bottom still counts as reading the latest messages. */
 const FOLLOW_THRESHOLD_PX = 120;
+/** The last few messages open their menu upwards so it stays inside the thread. */
+const MENU_FLIP_COUNT = 4;
+const MESSAGE_HASH_PREFIX = '#message-';
 
-function useFollowLatest(lastId: string | undefined) {
+/**
+ * Keeps the newest message in view while the reader is at the bottom, and keeps the reader's
+ * place when older messages are added above.
+ */
+function useScrollAnchor(firstId: string | undefined, lastId: string | undefined) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  const previous = useRef({ firstId, lastId, height: 0 });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scroller = scrollerRef.current;
-    if (scroller && following.current) {
+    if (!scroller) {
+      return;
+    }
+    const before = previous.current;
+    if (before.height > 0 && before.firstId && firstId !== before.firstId) {
+      scroller.scrollTop += scroller.scrollHeight - before.height;
+    } else if (following.current) {
       scroller.scrollTop = scroller.scrollHeight;
     }
-  }, [lastId]);
+    previous.current = { firstId, lastId, height: scroller.scrollHeight };
+  }, [firstId, lastId]);
 
   function onScroll() {
     const scroller = scrollerRef.current;
@@ -38,55 +44,37 @@ function useFollowLatest(lastId: string | undefined) {
     }
   }
 
+  // Opening a link to a message (from "Starred messages") scrolls to it instead of the bottom.
+  useEffect(() => {
+    const { hash } = window.location;
+    if (hash.startsWith(MESSAGE_HASH_PREFIX)) {
+      following.current = !revealMessage(hash.slice(MESSAGE_HASH_PREFIX.length));
+    }
+  }, []);
+
   return { scrollerRef, onScroll };
 }
 
-function Bubble({ message, showAuthor }: { message: ThreadMessage; showAuthor: boolean }) {
-  return (
-    <li
-      className={cx(
-        'flex gap-2',
-        message.mine ? 'flex-row-reverse' : 'flex-row',
-        message.startsBlock ? 'mt-3' : 'mt-0.5',
-      )}
-    >
-      {!message.mine && (
-        <span className="w-6 shrink-0">
-          {message.startsBlock && (
-            <Avatar name={message.authorName} src={message.avatarUrl} size="sm" />
-          )}
-        </span>
-      )}
-      <div className={cx('flex max-w-[80%] flex-col', message.mine ? 'items-end' : 'items-start')}>
-        {message.startsBlock && (
-          <span className="mb-0.5 px-1 text-xs text-text-3">
-            {showAuthor && !message.mine && (
-              <span className="font-medium text-text-2">{message.authorName} · </span>
-            )}
-            {!message.sending && <span className="tabular-nums">{message.time}</span>}
-          </span>
-        )}
-        <p
-          dir="auto"
-          aria-busy={message.sending || undefined}
-          className={cx(
-            'rounded-2xl px-3 py-2 text-[15px] leading-snug break-words whitespace-pre-wrap',
-            message.mine ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text',
-            message.sending && 'opacity-70',
-          )}
-        >
-          {message.body}
-        </p>
-        {message.sending && <span className="mt-0.5 px-1 text-xs text-text-3">{message.time}</span>}
-      </div>
-    </li>
-  );
-}
+type MessageThreadProps = {
+  messages: ThreadMessage[];
+  showAuthors: boolean;
+  handlers: MessageHandlers;
+  hasOlder: boolean;
+  loadingOlder: boolean;
+  onLoadOlder: () => void;
+};
 
-type MessageThreadProps = { messages: ThreadMessage[]; showAuthors: boolean; emptyText: string };
-
-export function MessageThread({ messages, showAuthors, emptyText }: MessageThreadProps) {
-  const { scrollerRef, onScroll } = useFollowLatest(messages.at(-1)?.id);
+export function MessageThread({
+  messages,
+  showAuthors,
+  handlers,
+  hasOlder,
+  loadingOlder,
+  onLoadOlder,
+}: MessageThreadProps) {
+  const text = useDictionary().chat;
+  const { scrollerRef, onScroll } = useScrollAnchor(messages[0]?.id, messages.at(-1)?.id);
+  const flipFrom = messages.length - MENU_FLIP_COUNT;
 
   return (
     <div
@@ -96,13 +84,30 @@ export function MessageThread({ messages, showAuthors, emptyText }: MessageThrea
       role="log"
       aria-live="polite"
     >
+      {hasOlder && (
+        <div className="mb-2 flex justify-center">
+          <Button size="sm" variant="ghost" loading={loadingOlder} onClick={onLoadOlder}>
+            {text.olderMessages}
+          </Button>
+        </div>
+      )}
       {messages.length === 0 ? (
-        <p className="grid h-full place-items-center text-sm text-text-3">{emptyText}</p>
+        <p className="grid h-full place-items-center text-sm text-text-3">{text.emptyThread}</p>
       ) : (
         <ol className="flex flex-col">
-          {messages.map((message) => (
-            <Bubble key={message.id} message={message} showAuthor={showAuthors} />
-          ))}
+          {messages.map((message, index) =>
+            message.kind === 'SYSTEM' ? (
+              <SystemRow key={message.id} message={message} />
+            ) : (
+              <MessageBubble
+                key={message.id}
+                message={message}
+                showAuthor={showAuthors}
+                handlers={handlers}
+                openMenuUp={index >= flipFrom && index > 2}
+              />
+            ),
+          )}
         </ol>
       )}
     </div>

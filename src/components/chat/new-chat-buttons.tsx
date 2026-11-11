@@ -3,7 +3,8 @@
 import { useActionState, useState, useTransition } from 'react';
 import { MessageSquarePlus, Users } from 'lucide-react';
 import type { FormState } from '@/lib/form-state';
-import { createGroupAction, startDirectChatAction } from '@/server/actions/chat';
+import { startDirectChatAction } from '@/server/actions/chat';
+import { createGroupAction } from '@/server/actions/chat-groups';
 import { GROUP_TITLE_MAX_LENGTH } from '@/lib/chat';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { Message } from '@/components/i18n/message';

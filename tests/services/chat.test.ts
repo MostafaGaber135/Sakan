@@ -3,17 +3,15 @@ import { prisma } from '@/server/db';
 import {
   ChatError,
   countUnreadMessages,
-  createGroup,
   findChatForMember,
   getBuildingChat,
   latestChatActivity,
-  leaveGroup,
   listChats,
-  listMessages,
   markChatRead,
-  sendMessage,
   startDirectChat,
 } from '@/server/services/chat';
+import { listMessages, sendMessage } from '@/server/services/chat-messages';
+import { createGroup, leaveGroup } from '@/server/services/chat-groups';
 import { addMember, createUser, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
 beforeEach(async () => {
@@ -126,18 +124,19 @@ describe('messages and unread counts', () => {
     expect(await countUnreadMessages(workspace.id, sara.id)).toBe(1);
   });
 
-  it('lists messages oldest first and newer ones after a cursor', async () => {
+  it('lists messages oldest first, and the page before a cursor', async () => {
     const { workspace, sara, omar } = await buildingWithResidents();
     const chat = await startDirectChat(workspace.id, sara.id, omar.id);
-    const first = await sendMessage(chat.id, sara.id, 'One');
-    await sendMessage(chat.id, omar.id, 'Two');
+    await sendMessage(chat.id, sara.id, 'One');
+    const second = await sendMessage(chat.id, omar.id, 'Two');
 
-    const all = await listMessages(chat.id);
-    expect(all.map((message) => message.body)).toEqual(['One', 'Two']);
-    expect(all[0].author.name).toBe('sara');
+    const page = await listMessages(chat.id, sara.id);
+    expect(page.messages.map((message) => message.body)).toEqual(['One', 'Two']);
+    expect(page.messages[0].author.name).toBe('sara');
+    expect(page.hasOlder).toBe(false);
 
-    const newer = await listMessages(chat.id, { after: first.createdAt });
-    expect(newer.map((message) => message.body)).toEqual(['Two']);
+    const older = await listMessages(chat.id, sara.id, { before: second });
+    expect(older.messages.map((message) => message.body)).toEqual(['One']);
   });
 });
 

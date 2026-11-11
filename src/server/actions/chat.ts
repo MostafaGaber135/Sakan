@@ -1,22 +1,46 @@
 'use server';
 
-import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { notFound, redirect } from 'next/navigation';
 import { requireMember } from '@/server/auth/permissions';
 import { checkRateLimits } from '@/server/rate-limit';
+import { getDictionary, getLocale } from '@/server/i18n';
+import { toThread } from '@/server/chat-view';
 import { rateLimitCheck } from '@/lib/rate-limits';
-import { chatGroupSchema, chatMessageSchema } from '@/lib/validators/chat';
+import { chatMessageSchema, editMessageSchema } from '@/lib/validators/chat';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
-import { chatPath, workspacePath } from '@/lib/paths';
+import { chatPath, chatStarredPath, workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
+import type { ThreadPage } from '@/lib/chat-thread';
+import { findChatForMember, startDirectChat } from '@/server/services/chat';
 import {
-  createGroup,
-  findChatForMember,
-  leaveGroup,
+  deleteMessageForEveryone,
+  deleteMessageForMe,
+  editMessage,
+  forwardMessage,
+  listMessages,
+  reactToMessage,
   sendMessage,
-  startDirectChat,
-} from '@/server/services/chat';
+  toggleStar,
+} from '@/server/services/chat-messages';
+
+/** The signed-in member, and the chat when they may read it; a 404 otherwise. */
+async function requireChat(workspaceId: string, chatId: string) {
+  const { user } = await requireMember(workspaceId);
+  const chat = await findChatForMember(workspaceId, chatId, user.id);
+  if (!chat) {
+    notFound();
+  }
+  return { user, chat };
+}
+
+async function messageRateLimit(userId: string) {
+  return checkRateLimits([rateLimitCheck('chatMessage', userId)]);
+}
+
+function refreshChat(workspaceId: string, chatId: string) {
+  revalidatePath(chatPath(workspaceId, chatId));
+}
 
 export async function sendMessageAction(
   workspaceId: string,
@@ -24,23 +48,139 @@ export async function sendMessageAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const { user } = await requireMember(workspaceId);
-  if (!(await findChatForMember(workspaceId, chatId, user.id))) {
-    notFound();
-  }
-
+  const { user } = await requireChat(workspaceId, chatId);
   const input = parseFormData(chatMessageSchema, formData);
   if (!input.ok) {
     return input.state;
   }
-  const limited = await checkRateLimits([rateLimitCheck('chatMessage', user.id)]);
+  const limited = await messageRateLimit(user.id);
   if (limited) {
     return { error: limited };
   }
 
-  await sendMessage(chatId, user.id, input.value.body);
-  revalidatePath(chatPath(workspaceId, chatId));
+  const { body, replyToId } = input.value;
+  const result = await tryDomainOperation(() => sendMessage(chatId, user.id, body, replyToId));
+  if (!result.ok) {
+    return result.state;
+  }
+  refreshChat(workspaceId, chatId);
   return { success: true };
+}
+
+export async function editMessageAction(
+  workspaceId: string,
+  chatId: string,
+  messageId: string,
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { user } = await requireChat(workspaceId, chatId);
+  const input = parseFormData(editMessageSchema, formData);
+  if (!input.ok) {
+    return input.state;
+  }
+  const result = await tryDomainOperation(() =>
+    editMessage(chatId, messageId, user.id, input.value.body),
+  );
+  if (!result.ok) {
+    return result.state;
+  }
+  refreshChat(workspaceId, chatId);
+  return { success: true };
+}
+
+export type DeleteScope = 'me' | 'everyone';
+
+export async function deleteMessageAction(
+  workspaceId: string,
+  chatId: string,
+  messageId: string,
+  scope: DeleteScope,
+): Promise<FormState> {
+  const { user } = await requireChat(workspaceId, chatId);
+  const remove = scope === 'everyone' ? deleteMessageForEveryone : deleteMessageForMe;
+  const result = await tryDomainOperation(() => remove(chatId, messageId, user.id));
+  if (!result.ok) {
+    return result.state;
+  }
+  refreshChat(workspaceId, chatId);
+  return { success: true };
+}
+
+export async function reactToMessageAction(
+  workspaceId: string,
+  chatId: string,
+  messageId: string,
+  emoji: string | null,
+): Promise<FormState> {
+  const { user } = await requireChat(workspaceId, chatId);
+  const limited = await messageRateLimit(user.id);
+  if (limited) {
+    return { error: limited };
+  }
+  const result = await tryDomainOperation(() => reactToMessage(chatId, messageId, user.id, emoji));
+  if (!result.ok) {
+    return result.state;
+  }
+  refreshChat(workspaceId, chatId);
+  return { success: true };
+}
+
+export async function toggleStarAction(
+  workspaceId: string,
+  chatId: string,
+  messageId: string,
+): Promise<FormState> {
+  const { user } = await requireChat(workspaceId, chatId);
+  const result = await tryDomainOperation(() => toggleStar(chatId, messageId, user.id));
+  if (!result.ok) {
+    return result.state;
+  }
+  refreshChat(workspaceId, chatId);
+  revalidatePath(chatStarredPath(workspaceId));
+  return { success: true };
+}
+
+export async function forwardMessageAction(
+  workspaceId: string,
+  chatId: string,
+  messageId: string,
+  targetChatIds: string[],
+): Promise<FormState> {
+  const { user } = await requireChat(workspaceId, chatId);
+  const limited = await messageRateLimit(user.id);
+  if (limited) {
+    return { error: limited };
+  }
+  const result = await tryDomainOperation(() =>
+    forwardMessage(workspaceId, chatId, messageId, user.id, targetChatIds),
+  );
+  if (!result.ok) {
+    return result.state;
+  }
+  revalidatePath(workspacePath(workspaceId, 'chat'), 'layout');
+  return { success: true };
+}
+
+/** The page of messages just before the given one, for "Load older messages". */
+export async function loadOlderMessagesAction(
+  workspaceId: string,
+  chatId: string,
+  before: { id: string; createdAt: string },
+): Promise<ThreadPage> {
+  const { user } = await requireChat(workspaceId, chatId);
+  const cursor = { id: before.id, createdAt: new Date(before.createdAt) };
+  const [page, dictionary, locale] = await Promise.all([
+    listMessages(chatId, user.id, { before: cursor }),
+    getDictionary(),
+    getLocale(),
+  ]);
+  const messages = await toThread(page.messages, {
+    viewerId: user.id,
+    locale,
+    text: dictionary.chat,
+  });
+  return { messages, hasOlder: page.hasOlder };
 }
 
 export async function startDirectChatAction(
@@ -54,45 +194,4 @@ export async function startDirectChatAction(
     return result.state;
   }
   redirect(chatPath(workspaceId, result.value.id));
-}
-
-function groupInputOf(formData: FormData) {
-  return chatGroupSchema.safeParse({
-    title: formData.get('title') ?? '',
-    memberIds: formData.getAll('memberIds').map(String),
-  });
-}
-
-export async function createGroupAction(
-  workspaceId: string,
-  _prevState: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  const { user } = await requireMember(workspaceId);
-
-  const input = groupInputOf(formData);
-  if (!input.success) {
-    return { fieldErrors: z.flattenError(input.error).fieldErrors };
-  }
-  const limited = await checkRateLimits([rateLimitCheck('chatGroup', user.id)]);
-  if (limited) {
-    return { error: limited };
-  }
-
-  const result = await tryDomainOperation(() => createGroup(workspaceId, user.id, input.data));
-  if (!result.ok) {
-    return result.state;
-  }
-  redirect(chatPath(workspaceId, result.value.id));
-}
-
-export async function leaveGroupAction(workspaceId: string, chatId: string): Promise<FormState> {
-  const { user } = await requireMember(workspaceId);
-
-  const result = await tryDomainOperation(() => leaveGroup(workspaceId, chatId, user.id));
-  if (!result.ok) {
-    return result.state;
-  }
-  revalidatePath(workspacePath(workspaceId, 'chat'));
-  redirect(workspacePath(workspaceId, 'chat'));
 }

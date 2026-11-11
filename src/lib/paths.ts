@@ -34,6 +34,15 @@ export function chatPath(workspaceId: string, chatId: string) {
   return `${workspacePath(workspaceId, 'chat')}/${chatId}`;
 }
 
+export function chatStarredPath(workspaceId: string) {
+  return `${workspacePath(workspaceId, 'chat')}/starred`;
+}
+
+/** The version keeps browsers from showing an old photo after it changes. */
+export function chatPhotoPath(workspaceId: string, chatId: string, version: string) {
+  return `/api/workspaces/${workspaceId}/chat/${chatId}/photo?v=${encodeURIComponent(version)}`;
+}
+
 export function chatActivityPath(workspaceId: string) {
   return `/api/workspaces/${workspaceId}/chat/activity`;
 }

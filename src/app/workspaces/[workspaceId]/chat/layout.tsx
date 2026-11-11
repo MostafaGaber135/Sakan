@@ -3,9 +3,13 @@ import { latestChatActivity, listChats } from '@/server/services/chat';
 import { listMembers } from '@/server/services/member';
 import { getAvatarUrl } from '@/server/services/profile';
 import { getDictionary, getLocale } from '@/server/i18n';
+import Link from 'next/link';
+import { Star } from 'lucide-react';
+import { chatAvatar } from '@/server/chat-view';
 import { chatTitle } from '@/lib/chat';
+import { describeChatEvent, parseChatEvent } from '@/lib/chat-messages';
 import { formatCairoDate, formatCairoDayMonth, formatCairoTime } from '@/lib/format';
-import { chatActivityPath, chatPath } from '@/lib/paths';
+import { chatActivityPath, chatPath, chatStarredPath } from '@/lib/paths';
 import type { Dictionary, Locale } from '@/lib/i18n';
 import { MobileHeader } from '@/components/shell/mobile-header';
 import { PageHeader } from '@/components/ui/page-header';
@@ -13,7 +17,7 @@ import { ChatList, type ChatListItem } from '@/components/chat/chat-list';
 import { ChatShell } from '@/components/chat/chat-shell';
 import { NewChatButtons } from '@/components/chat/new-chat-buttons';
 import { ChatPoller } from '@/components/chat/chat-poller';
-import type { ChatAvatarLook } from '@/components/chat/chat-avatar';
+import { ChatDirectory } from '@/components/chat/chat-directory';
 
 /** How often an open chat page checks for new messages. */
 const CHAT_POLL_MS = 3000;
@@ -25,12 +29,28 @@ function shortTime(date: Date, locale: Locale, now: Date) {
   return sameDay ? formatCairoTime(date, locale) : formatCairoDayMonth(date, locale);
 }
 
-function avatarOf(chat: Chat, viewerId: string, title: string): ChatAvatarLook {
-  if (chat.kind !== 'DIRECT') {
-    return { kind: chat.kind === 'GROUP' ? 'group' : 'building', name: title, src: null };
+type LastMessage = NonNullable<Chat['lastMessage']>;
+
+function systemPreview(chat: Chat, last: LastMessage, viewerId: string, text: Dictionary['chat']) {
+  const event = parseChatEvent(last.event);
+  if (!event) {
+    return '';
   }
-  const other = chat.participants.find((person) => person.id !== viewerId);
-  return { kind: 'person', name: title, src: other ? getAvatarUrl(other) : null };
+  const names = new Map(chat.participants.map((person) => [person.id, person.name]));
+  names.set(last.author.id, last.author.name);
+  return describeChatEvent(event, {
+    actorId: last.author.id,
+    viewerId,
+    nameOf: (userId) => names.get(userId),
+    text: text.events,
+  });
+}
+
+function messagePreview(last: LastMessage, viewerId: string, text: Dictionary['chat']) {
+  if (last.deletedAt) {
+    return last.author.id === viewerId ? text.message.youDeleted : text.message.deleted;
+  }
+  return last.body;
 }
 
 function previewOf(chat: Chat, viewerId: string, text: Dictionary['chat']) {
@@ -38,10 +58,14 @@ function previewOf(chat: Chat, viewerId: string, text: Dictionary['chat']) {
   if (!last) {
     return chat.kind === 'BUILDING' ? text.buildingHint : text.noMessagesYet;
   }
-  if (last.author.id === viewerId) {
-    return text.lastFromYou(last.body);
+  if (last.kind === 'SYSTEM') {
+    return systemPreview(chat, last, viewerId, text);
   }
-  return chat.kind === 'DIRECT' ? last.body : `${last.author.name}: ${last.body}`;
+  const body = messagePreview(last, viewerId, text);
+  if (last.author.id === viewerId) {
+    return last.deletedAt ? body : text.lastFromYou(body);
+  }
+  return chat.kind === 'DIRECT' ? body : `${last.author.name}: ${body}`;
 }
 
 function toListItem(
@@ -51,6 +75,7 @@ function toListItem(
   const { workspaceId, viewerId, text, locale } = context;
   const people = chat.participants.map((person) => ({ userId: person.id, name: person.name }));
   const title = chatTitle({ ...chat, participants: people }, viewerId, text);
+  const other = chat.participants.find((person) => person.id !== viewerId);
   return {
     id: chat.id,
     href: chatPath(workspaceId, chat.id),
@@ -58,7 +83,7 @@ function toListItem(
     preview: previewOf(chat, viewerId, text),
     time: chat.lastMessage ? shortTime(chat.lastMessage.createdAt, locale, new Date()) : null,
     unread: chat.unread,
-    avatar: avatarOf(chat, viewerId, title),
+    avatar: chatAvatar(workspaceId, chat, title, other),
   };
 }
 
@@ -77,6 +102,8 @@ export default async function ChatLayout({
   ]);
   const text = dictionary.chat;
   const context = { workspaceId, viewerId: user.id, text, locale };
+  const items = chats.map((chat) => toListItem(chat, context));
+  const directory = items.map(({ id, title, avatar }) => ({ id, title, avatar }));
   const others = members
     .filter((member) => member.user.id !== user.id)
     .map((member) => ({
@@ -99,16 +126,24 @@ export default async function ChatLayout({
       <ChatShell
         list={
           <>
-            <div className="border-b border-border p-3">
+            <div className="flex items-center gap-2 border-b border-border p-3">
               <NewChatButtons workspaceId={workspaceId} members={others} />
+              <Link
+                href={chatStarredPath(workspaceId)}
+                aria-label={text.starredPage.open}
+                title={text.starredPage.open}
+                className="ms-auto grid size-8 place-items-center rounded-md text-text-2 hover:bg-surface-2 hover:text-text"
+              >
+                <Star size={17} strokeWidth={1.75} aria-hidden />
+              </Link>
             </div>
             <div className="flex-1 overflow-y-auto">
-              <ChatList items={chats.map((chat) => toListItem(chat, context))} />
+              <ChatList items={items} />
             </div>
           </>
         }
       >
-        {children}
+        <ChatDirectory chats={directory}>{children}</ChatDirectory>
       </ChatShell>
     </>
   );
