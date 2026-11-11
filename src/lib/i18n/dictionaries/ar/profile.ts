@@ -22,7 +22,8 @@ export const profile: typeof englishProfile = {
     nameSaved: 'تم حفظ الاسم',
     changePhoto: 'تغيير الصورة',
     removePhoto: 'إزالة',
-    photoHint: (megabytes) => `JPG أو PNG أو WebP، ويُفضَّل أن تكون مربعة، بحد أقصى ${megabytes} ميجابايت.`,
+    photoHint: (megabytes) =>
+      `JPG أو PNG أو WebP، ويُفضَّل أن تكون مربعة، بحد أقصى ${megabytes} ميجابايت.`,
     withoutPhoto: 'بدون صورة، يرى الآخرون',
     photoUpdated: 'تم تحديث الصورة',
     photoRemoved: 'تمت إزالة الصورة',

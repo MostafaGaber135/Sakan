@@ -15,11 +15,7 @@ export function PasswordInput({ className, ...props }: PasswordInputProps) {
 
   return (
     <span className="relative block">
-      <Input
-        {...props}
-        type={visible ? 'text' : 'password'}
-        className={cx('pe-11', className)}
-      />
+      <Input {...props} type={visible ? 'text' : 'password'} className={cx('pe-11', className)} />
       <button
         type="button"
         onClick={() => setVisible((value) => !value)}

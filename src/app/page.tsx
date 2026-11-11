@@ -177,7 +177,9 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
                   {text.profile}
                 </ButtonLink>
               </div>
-              <CardFooter className="text-xs text-text-3">{text.devices(data.deviceCount)}</CardFooter>
+              <CardFooter className="text-xs text-text-3">
+                {text.devices(data.deviceCount)}
+              </CardFooter>
             </Card>
           </div>
         )}

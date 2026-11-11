@@ -52,7 +52,8 @@ export const auth: typeof englishAuth = {
     submit: 'إرسال رابط إعادة التعيين',
     sentTitle: 'راجع بريدك',
     sentBefore: 'إذا كان هناك حساب بالبريد',
-    sentAfter: (validFor) => `، فقد أرسلنا إليه رابط إعادة التعيين. الرابط صالح لمدة ${hours(validFor)}.`,
+    sentAfter: (validFor) =>
+      `، فقد أرسلنا إليه رابط إعادة التعيين. الرابط صالح لمدة ${hours(validFor)}.`,
     resendIn: (countdown) => `إعادة الإرسال بعد ${countdown}`,
   },
   reset: {

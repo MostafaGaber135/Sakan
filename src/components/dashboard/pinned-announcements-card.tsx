@@ -50,7 +50,8 @@ export async function PinnedAnnouncementsCard({
                   {announcement.body}
                 </p>
                 <p className="mt-1 text-sm text-text-3">
-                  {announcement.createdBy.name} · {formatCairoDateTime(announcement.createdAt, locale)}
+                  {announcement.createdBy.name} ·{' '}
+                  {formatCairoDateTime(announcement.createdAt, locale)}
                 </p>
               </div>
             </li>

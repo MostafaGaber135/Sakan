@@ -27,11 +27,31 @@ const PEOPLE = [
 ] as const;
 
 const UNITS = [
-  ['A-101', 'A', 1, 140, 4, [['Karim Mansour', 'OWNER', true], ['Nour El-Sayed', 'TENANT', false]]],
+  [
+    'A-101',
+    'A',
+    1,
+    140,
+    4,
+    [
+      ['Karim Mansour', 'OWNER', true],
+      ['Nour El-Sayed', 'TENANT', false],
+    ],
+  ],
   ['A-102', 'A', 1, 120, 3, [['Yasmin Farouk', 'OWNER', true]]],
   ['A-201', 'A', 2, 140, 5, [['Omar Khaled', 'OWNER', true]]],
   ['A-202', 'A', 2, 120, 2, [['Salma Ibrahim', 'TENANT', true]]],
-  ['A-301', 'A', 3, 165, 4, [['Mostafa Gaber', 'OWNER', true], ['Laila Gaber', 'OWNER', false]]],
+  [
+    'A-301',
+    'A',
+    3,
+    165,
+    4,
+    [
+      ['Mostafa Gaber', 'OWNER', true],
+      ['Laila Gaber', 'OWNER', false],
+    ],
+  ],
   ['A-302', 'A', 3, 120, 3, [['Mahmoud Abdel Rahman', 'OWNER', true]]],
   ['B-101', 'B', 1, 110, 3, [['Heba Mostafa', 'OWNER', true]]],
   ['B-102', 'B', 1, 95, 2, [['Tarek Nabil', 'OWNER', true]]],
@@ -97,7 +117,13 @@ test('seed Nile Tower', async () => {
     units.set(number, unit.id);
     for (const [name, type, isRepresentative] of residents) {
       await prisma.unitResident.create({
-        data: { unitId: unit.id, userId: id(name), type, isRepresentative, startDate: at('2026-03-03T10:00:00Z') },
+        data: {
+          unitId: unit.id,
+          userId: id(name),
+          type,
+          isRepresentative,
+          startDate: at('2026-03-03T10:00:00Z'),
+        },
       });
     }
   }
@@ -130,7 +156,10 @@ test('seed Nile Tower', async () => {
       amountPiasters,
       description,
     });
-    await prisma.ledgerEntry.update({ where: { id: entry.id }, data: { createdAt: at(createdAt) } });
+    await prisma.ledgerEntry.update({
+      where: { id: entry.id },
+      data: { createdAt: at(createdAt) },
+    });
   }
 
   const expenses = [
@@ -155,11 +184,41 @@ test('seed Nile Tower', async () => {
   }
 
   const announcements = [
-    ['Water cut on Tuesday 3 Nov, 10:00 AM – 2:00 PM', 'The water company is replacing the main valve on Abu El Feda St. Fill your tanks the night before. The building pump will be off during the cut.', admin, true, '2026-10-31T12:05:00Z'],
-    ['November fees are due by 10 Nov', 'Charges for 2026-11 are on every statement. Pay Mariam Adel by cash or InstaPay and keep your receipt. Reminders go out on the 10th.', treasurer, true, '2026-10-31T18:15:00Z'],
-    ['New garbage collection times', 'From 1 Nov, Hassan collects from each floor at 9:00 PM. Bags left outside doors after 10:00 PM wait until the next day.', admin, true, '2026-10-27T16:40:00Z'],
-    ['Elevator service completed', 'The quarterly service is done and the certificate is posted in the lobby. Thanks for using the stairs this morning.', treasurer, false, '2026-10-28T11:30:00Z'],
-    ["Please don't park in front of the garage door", 'Cars blocking the ramp stop residents leaving for work. Hassan will call the owner first, then the traffic police.', admin, false, '2026-10-19T07:05:00Z'],
+    [
+      'Water cut on Tuesday 3 Nov, 10:00 AM – 2:00 PM',
+      'The water company is replacing the main valve on Abu El Feda St. Fill your tanks the night before. The building pump will be off during the cut.',
+      admin,
+      true,
+      '2026-10-31T12:05:00Z',
+    ],
+    [
+      'November fees are due by 10 Nov',
+      'Charges for 2026-11 are on every statement. Pay Mariam Adel by cash or InstaPay and keep your receipt. Reminders go out on the 10th.',
+      treasurer,
+      true,
+      '2026-10-31T18:15:00Z',
+    ],
+    [
+      'New garbage collection times',
+      'From 1 Nov, Hassan collects from each floor at 9:00 PM. Bags left outside doors after 10:00 PM wait until the next day.',
+      admin,
+      true,
+      '2026-10-27T16:40:00Z',
+    ],
+    [
+      'Elevator service completed',
+      'The quarterly service is done and the certificate is posted in the lobby. Thanks for using the stairs this morning.',
+      treasurer,
+      false,
+      '2026-10-28T11:30:00Z',
+    ],
+    [
+      "Please don't park in front of the garage door",
+      'Cars blocking the ramp stop residents leaving for work. Hassan will call the owner first, then the traffic police.',
+      admin,
+      false,
+      '2026-10-19T07:05:00Z',
+    ],
   ] as const;
   for (const [title, body, createdById, pinned, createdAt] of announcements) {
     await prisma.announcement.create({
@@ -168,15 +227,87 @@ test('seed Nile Tower', async () => {
   }
 
   const requests = [
-    ['Garbage chute door doesn’t close', 'The chute door on floor 2 of Building B stays open.', null, 'OPEN', 'NORMAL', id('Hassan Fathy'), id('Hassan Fathy'), '2026-10-31T06:20:00Z'],
-    ['Elevator stops between floors 2 and 3', 'It stopped twice this week.', null, 'OPEN', 'URGENT', admin, null, '2026-10-30T16:45:00Z'],
-    ['Water leaking from bathroom ceiling', 'Water is dripping from the bathroom ceiling, near the light fitting. It started last night and gets worse when the unit above uses the shower. We put a bucket under it.', 'A-301', 'IN_PROGRESS', 'URGENT', admin, id('Ahmed Samir'), '2026-10-29T19:14:00Z'],
-    ['Lobby intercom not working', 'No sound from the lobby panel.', null, 'OPEN', 'NORMAL', id('Karim Mansour'), null, '2026-10-27T19:12:00Z'],
-    ['Stairwell light out on floor 3', 'Building B, floor 3.', null, 'RESOLVED', 'LOW', id('Sherif Lotfy'), id('Hassan Fathy'), '2026-10-26T17:30:00Z'],
-    ['Kitchen sink drain blocked', 'Water drains very slowly.', 'B-202', 'CLOSED', 'NORMAL', id('Dina Hamdy'), id('Ahmed Samir'), '2026-10-20T11:15:00Z'],
-    ['Parking gate remote lost', 'Need a replacement remote.', 'A-102', 'CANCELLED', 'LOW', id('Yasmin Farouk'), null, '2026-10-18T08:02:00Z'],
+    [
+      'Garbage chute door doesn’t close',
+      'The chute door on floor 2 of Building B stays open.',
+      null,
+      'OPEN',
+      'NORMAL',
+      id('Hassan Fathy'),
+      id('Hassan Fathy'),
+      '2026-10-31T06:20:00Z',
+    ],
+    [
+      'Elevator stops between floors 2 and 3',
+      'It stopped twice this week.',
+      null,
+      'OPEN',
+      'URGENT',
+      admin,
+      null,
+      '2026-10-30T16:45:00Z',
+    ],
+    [
+      'Water leaking from bathroom ceiling',
+      'Water is dripping from the bathroom ceiling, near the light fitting. It started last night and gets worse when the unit above uses the shower. We put a bucket under it.',
+      'A-301',
+      'IN_PROGRESS',
+      'URGENT',
+      admin,
+      id('Ahmed Samir'),
+      '2026-10-29T19:14:00Z',
+    ],
+    [
+      'Lobby intercom not working',
+      'No sound from the lobby panel.',
+      null,
+      'OPEN',
+      'NORMAL',
+      id('Karim Mansour'),
+      null,
+      '2026-10-27T19:12:00Z',
+    ],
+    [
+      'Stairwell light out on floor 3',
+      'Building B, floor 3.',
+      null,
+      'RESOLVED',
+      'LOW',
+      id('Sherif Lotfy'),
+      id('Hassan Fathy'),
+      '2026-10-26T17:30:00Z',
+    ],
+    [
+      'Kitchen sink drain blocked',
+      'Water drains very slowly.',
+      'B-202',
+      'CLOSED',
+      'NORMAL',
+      id('Dina Hamdy'),
+      id('Ahmed Samir'),
+      '2026-10-20T11:15:00Z',
+    ],
+    [
+      'Parking gate remote lost',
+      'Need a replacement remote.',
+      'A-102',
+      'CANCELLED',
+      'LOW',
+      id('Yasmin Farouk'),
+      null,
+      '2026-10-18T08:02:00Z',
+    ],
   ] as const;
-  for (const [title, description, unitNumber, status, priority, createdById, assignedToId, createdAt] of requests) {
+  for (const [
+    title,
+    description,
+    unitNumber,
+    status,
+    priority,
+    createdById,
+    assignedToId,
+    createdAt,
+  ] of requests) {
     const request = await prisma.maintenanceRequest.create({
       data: {
         workspaceId,
@@ -194,16 +325,44 @@ test('seed Nile Tower', async () => {
     if (title.startsWith('Water leaking')) {
       await prisma.maintenanceComment.createMany({
         data: [
-          { requestId: request.id, authorId: admin, body: 'Assigned to Ahmed Samir', createdAt: at('2026-10-29T19:40:00Z') },
-          { requestId: request.id, authorId: id('Ahmed Samir'), body: "Started work. The leak comes from the A-401 shower drain seal. I've asked the owner for access tomorrow at 11:00 AM.", statusTo: 'IN_PROGRESS', createdAt: at('2026-10-30T08:05:00Z') },
-          { requestId: request.id, authorId: id('Laila Gaber'), body: 'Thanks. The paint is bubbling near the light. Is it safe to use the bathroom light?', createdAt: at('2026-10-30T11:22:00Z') },
-          { requestId: request.id, authorId: id('Ahmed Samir'), body: "Keep that light off until I check the wiring. I'll bring a new fitting.", createdAt: at('2026-10-30T12:05:00Z') },
+          {
+            requestId: request.id,
+            authorId: admin,
+            body: 'Assigned to Ahmed Samir',
+            createdAt: at('2026-10-29T19:40:00Z'),
+          },
+          {
+            requestId: request.id,
+            authorId: id('Ahmed Samir'),
+            body: "Started work. The leak comes from the A-401 shower drain seal. I've asked the owner for access tomorrow at 11:00 AM.",
+            statusTo: 'IN_PROGRESS',
+            createdAt: at('2026-10-30T08:05:00Z'),
+          },
+          {
+            requestId: request.id,
+            authorId: id('Laila Gaber'),
+            body: 'Thanks. The paint is bubbling near the light. Is it safe to use the bathroom light?',
+            createdAt: at('2026-10-30T11:22:00Z'),
+          },
+          {
+            requestId: request.id,
+            authorId: id('Ahmed Samir'),
+            body: "Keep that light off until I check the wiring. I'll bring a new fitting.",
+            createdAt: at('2026-10-30T12:05:00Z'),
+          },
         ],
       });
     }
   }
 
-  const poll = async (question: string, description: string, options: string[], closesAt: string, closedAt: string | null, votes: [string, number][]) => {
+  const poll = async (
+    question: string,
+    description: string,
+    options: string[],
+    closesAt: string,
+    closedAt: string | null,
+    votes: [string, number][],
+  ) => {
     const created = await prisma.poll.create({
       data: {
         workspaceId,
@@ -218,32 +377,136 @@ test('seed Nile Tower', async () => {
     });
     for (const [number, optionIndex] of votes) {
       const unitId = unit(number);
-      const rep = await prisma.unitResident.findFirstOrThrow({ where: { unitId, isRepresentative: true } });
+      const rep = await prisma.unitResident.findFirstOrThrow({
+        where: { unitId, isRepresentative: true },
+      });
       await prisma.vote.create({
-        data: { pollId: created.id, unitId, optionId: created.options[optionIndex].id, voterId: rep.userId },
+        data: {
+          pollId: created.id,
+          unitId,
+          optionId: created.options[optionIndex].id,
+          voterId: rep.userId,
+        },
       });
     }
   };
-  await poll('Repaint the building façade this winter?', 'Two contractors quoted for cleaning and repainting the street façade: EGP 186,000.00 and EGP 214,500.00. Painting in December avoids the summer heat but means scaffolding over the entrance for about 3 weeks.', ['Yes, this winter', 'Postpone to spring', 'No'], '2026-11-15T21:59:00Z', null, [['A-101', 0], ['A-102', 0], ['A-201', 1], ['A-202', 0], ['B-101', 1], ['B-102', 0], ['B-201', 1], ['B-301', 2]]);
-  await poll('Install solar panels for common-area lighting?', '', ['Yes', 'No'], '2026-11-20T19:00:00Z', null, [['A-301', 0], ['A-102', 0], ['B-201', 0], ['A-201', 1], ['B-102', 1]]);
-  await poll('Allow pets in the garden?', '', ['Yes', 'No'], '2026-11-01T21:59:00Z', '2026-10-28T11:00:00Z', [['A-101', 1], ['A-102', 1], ['A-201', 1], ['A-202', 1], ['A-301', 1], ['A-302', 1], ['B-101', 1], ['B-102', 0], ['B-201', 0], ['B-202', 0], ['B-301', 0]]);
+  await poll(
+    'Repaint the building façade this winter?',
+    'Two contractors quoted for cleaning and repainting the street façade: EGP 186,000.00 and EGP 214,500.00. Painting in December avoids the summer heat but means scaffolding over the entrance for about 3 weeks.',
+    ['Yes, this winter', 'Postpone to spring', 'No'],
+    '2026-11-15T21:59:00Z',
+    null,
+    [
+      ['A-101', 0],
+      ['A-102', 0],
+      ['A-201', 1],
+      ['A-202', 0],
+      ['B-101', 1],
+      ['B-102', 0],
+      ['B-201', 1],
+      ['B-301', 2],
+    ],
+  );
+  await poll(
+    'Install solar panels for common-area lighting?',
+    '',
+    ['Yes', 'No'],
+    '2026-11-20T19:00:00Z',
+    null,
+    [
+      ['A-301', 0],
+      ['A-102', 0],
+      ['B-201', 0],
+      ['A-201', 1],
+      ['B-102', 1],
+    ],
+  );
+  await poll(
+    'Allow pets in the garden?',
+    '',
+    ['Yes', 'No'],
+    '2026-11-01T21:59:00Z',
+    '2026-10-28T11:00:00Z',
+    [
+      ['A-101', 1],
+      ['A-102', 1],
+      ['A-201', 1],
+      ['A-202', 1],
+      ['A-301', 1],
+      ['A-302', 1],
+      ['B-101', 1],
+      ['B-102', 0],
+      ['B-201', 0],
+      ['B-202', 0],
+      ['B-301', 0],
+    ],
+  );
 
   await prisma.invitation.createMany({
     data: [
-      { workspaceId, email: 'youssef.hany@gmail.com', role: 'RESIDENT', token: 'seed-token-1', invitedById: admin, expiresAt: at('2026-11-07T17:12:00Z'), createdAt: at('2026-10-27T17:12:00Z') },
-      { workspaceId, email: 'engy.ramadan@yahoo.com', role: 'RESIDENT', token: 'seed-token-2', invitedById: admin, expiresAt: at('2026-10-29T14:30:00Z'), createdAt: at('2026-10-22T14:30:00Z') },
+      {
+        workspaceId,
+        email: 'youssef.hany@gmail.com',
+        role: 'RESIDENT',
+        token: 'seed-token-1',
+        invitedById: admin,
+        expiresAt: at('2026-11-07T17:12:00Z'),
+        createdAt: at('2026-10-27T17:12:00Z'),
+      },
+      {
+        workspaceId,
+        email: 'engy.ramadan@yahoo.com',
+        role: 'RESIDENT',
+        token: 'seed-token-2',
+        invitedById: admin,
+        expiresAt: at('2026-10-29T14:30:00Z'),
+        createdAt: at('2026-10-22T14:30:00Z'),
+      },
     ],
   });
 
-  await recordAudit({ workspaceId, actorId: admin, action: 'fees.charges_generated', details: { period: '2026-11', created: 12, skipped: 0 } });
-  await recordAudit({ workspaceId, actorId: treasurer, action: 'payment.recorded', targetId: unit('A-301'), details: { unitId: unit('A-301'), amountPiasters: 206_250 } });
-  await recordAudit({ workspaceId, actorId: admin, action: 'member.role_changed', targetId: id('Ahmed Samir'), details: { role: 'STAFF' } });
+  await recordAudit({
+    workspaceId,
+    actorId: admin,
+    action: 'fees.charges_generated',
+    details: { period: '2026-11', created: 12, skipped: 0 },
+  });
+  await recordAudit({
+    workspaceId,
+    actorId: treasurer,
+    action: 'payment.recorded',
+    targetId: unit('A-301'),
+    details: { unitId: unit('A-301'), amountPiasters: 206_250 },
+  });
+  await recordAudit({
+    workspaceId,
+    actorId: admin,
+    action: 'member.role_changed',
+    targetId: id('Ahmed Samir'),
+    details: { role: 'STAFF' },
+  });
 
-  const madinaty = await prisma.workspace.create({ data: { name: 'Block 14, Madinaty', address: 'Group 14, Madinaty, New Cairo' } });
-  const madinatyBuilding = await prisma.building.create({ data: { workspaceId: madinaty.id, name: 'Block 14' } });
-  const madinatyUnit = await prisma.unit.create({ data: { workspaceId: madinaty.id, buildingId: madinatyBuilding.id, number: '14-3-B', floor: 3, areaSqm: 120 } });
-  await prisma.member.create({ data: { workspaceId: madinaty.id, userId: admin, role: 'RESIDENT' } });
-  await prisma.unitResident.create({ data: { unitId: madinatyUnit.id, userId: admin, type: 'OWNER', isRepresentative: true } });
+  const madinaty = await prisma.workspace.create({
+    data: { name: 'Block 14, Madinaty', address: 'Group 14, Madinaty, New Cairo' },
+  });
+  const madinatyBuilding = await prisma.building.create({
+    data: { workspaceId: madinaty.id, name: 'Block 14' },
+  });
+  const madinatyUnit = await prisma.unit.create({
+    data: {
+      workspaceId: madinaty.id,
+      buildingId: madinatyBuilding.id,
+      number: '14-3-B',
+      floor: 3,
+      areaSqm: 120,
+    },
+  });
+  await prisma.member.create({
+    data: { workspaceId: madinaty.id, userId: admin, role: 'RESIDENT' },
+  });
+  await prisma.unitResident.create({
+    data: { unitId: madinatyUnit.id, userId: admin, type: 'OWNER', isRepresentative: true },
+  });
 
   console.log(`Seeded workspace ${workspaceId}. Sign in as mostafa.gaber@gmail.com / ${PASSWORD}`);
 }, 120_000);

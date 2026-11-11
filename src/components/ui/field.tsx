@@ -46,7 +46,9 @@ export function Field({ label, helper, error, optional, aside, className, childr
         })}
       </ShakeOnError>
       {error ? (
-        <FieldError id={descriptionId}><Message text={error} /></FieldError>
+        <FieldError id={descriptionId}>
+          <Message text={error} />
+        </FieldError>
       ) : (
         helper && (
           <p id={descriptionId} className="text-xs text-text-3">

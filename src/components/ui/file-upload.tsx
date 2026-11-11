@@ -31,13 +31,7 @@ async function readHeader(file: File) {
   return new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer());
 }
 
-export function FileUpload({
-  name,
-  id,
-  label,
-  compact = false,
-  disabled,
-}: FileUploadProps) {
+export function FileUpload({ name, id, label, compact = false, disabled }: FileUploadProps) {
   const inputId = id ?? `${name}-file`;
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -157,9 +151,7 @@ export function FileUpload({
             {!dragging && <span className="font-medium text-accent-text">{text.browse}</span>}
           </span>
           {!compact && (
-            <span className="text-xs text-text-3">
-              {text.imageTypes(MAX_IMAGE_MEGABYTES)}
-            </span>
+            <span className="text-xs text-text-3">{text.imageTypes(MAX_IMAGE_MEGABYTES)}</span>
           )}
         </label>
       )}

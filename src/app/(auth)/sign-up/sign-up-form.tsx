@@ -34,10 +34,7 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
 
   return (
     <>
-      <AuthHeading
-        title={text.signUp.title}
-        description={text.signUp.description}
-      />
+      <AuthHeading title={text.signUp.title} description={text.signUp.description} />
       <form action={formAction} {...formProps} className="flex flex-col gap-6">
         <input type="hidden" name={NEXT_PARAM} value={next} />
         <div className="flex flex-col gap-4">
@@ -82,7 +79,10 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
             {passwordError && <FieldError>{passwordError}</FieldError>}
             <StrengthMeter password={password} id="sign-up-password-strength" />
           </div>
-          <Field label={text.signUp.confirmPassword} error={errorFor('confirmPassword', state.fieldErrors)}>
+          <Field
+            label={text.signUp.confirmPassword}
+            error={errorFor('confirmPassword', state.fieldErrors)}
+          >
             <PasswordInput
               name="confirmPassword"
               autoComplete="new-password"

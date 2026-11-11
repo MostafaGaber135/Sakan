@@ -10,7 +10,13 @@ import { getDictionary, getLocale } from '@/server/i18n';
 
 type StaffHomeData = Awaited<ReturnType<typeof loadStaffHome>>;
 
-export async function StaffHome({ workspaceId, data }: { workspaceId: string; data: StaffHomeData }) {
+export async function StaffHome({
+  workspaceId,
+  data,
+}: {
+  workspaceId: string;
+  data: StaffHomeData;
+}) {
   const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
   const text = dictionary.dashboard.staff;
   return (
@@ -18,7 +24,9 @@ export async function StaffHome({ workspaceId, data }: { workspaceId: string; da
       <ActiveRequestsCard
         title={text.assignedToYou}
         allHref={workspacePath(workspaceId, 'maintenance')}
-        allLabel={data.assigned > data.requests.length ? text.allCount(data.assigned) : text.allAssigned}
+        allLabel={
+          data.assigned > data.requests.length ? text.allCount(data.assigned) : text.allAssigned
+        }
         showPriority
         items={data.requests.map((request) => ({
           id: request.id,
@@ -31,13 +39,7 @@ export async function StaffHome({ workspaceId, data }: { workspaceId: string; da
             formatCairoDateTime(request.createdAt, locale),
           ),
         }))}
-        empty={
-          <EmptyState
-            icon={Wrench}
-            title={text.nothingTitle}
-            body={text.nothingBody}
-          />
-        }
+        empty={<EmptyState icon={Wrench} title={text.nothingTitle} body={text.nothingBody} />}
       />
       <PinnedAnnouncementsCard
         announcements={data.pinned}

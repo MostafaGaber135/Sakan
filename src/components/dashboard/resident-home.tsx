@@ -33,11 +33,7 @@ export async function ResidentHome({
     <div className="flex max-w-3xl flex-col gap-4">
       {data.units.length === 0 ? (
         <Card>
-          <EmptyState
-            icon={DoorClosed}
-            title={text.noUnitTitle}
-            body={text.noUnitBody}
-          />
+          <EmptyState icon={DoorClosed} title={text.noUnitTitle} body={text.noUnitBody} />
         </Card>
       ) : (
         data.units.map((unit) => (
@@ -79,11 +75,7 @@ export async function ResidentHome({
               formatCairoDayMonthTime(request.updatedAt, locale),
             ),
           }))}
-          empty={
-            <p className="px-5 py-4 text-sm text-text-3">
-              {text.noOpenRequests}
-            </p>
-          }
+          empty={<p className="px-5 py-4 text-sm text-text-3">{text.noOpenRequests}</p>}
         />
       )}
       {data.pinned.length > 0 && (

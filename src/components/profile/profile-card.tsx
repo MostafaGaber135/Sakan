@@ -97,9 +97,7 @@ function PhotoControls({ name, photoUrl }: { name: string; photoUrl: string | nu
             </Button>
           )}
         </form>
-        <p className="text-xs text-text-3">
-          {text.photoHint(MAX_IMAGE_MEGABYTES)}
-        </p>
+        <p className="text-xs text-text-3">{text.photoHint(MAX_IMAGE_MEGABYTES)}</p>
         <p className="flex items-center gap-2 text-xs text-text-3">
           {text.withoutPhoto} <Avatar name={name} size="sm" />
         </p>

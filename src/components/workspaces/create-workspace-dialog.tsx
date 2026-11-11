@@ -22,12 +22,7 @@ export function CreateWorkspaceDialog() {
   const text = dictionary.workspaces.createDialog;
 
   return (
-    <Modal
-      open={open}
-      onClose={close}
-      title={text.title}
-      description={text.description}
-    >
+    <Modal open={open} onClose={close} title={text.title} description={text.description}>
       <form action={formAction} {...formProps} className="flex flex-col gap-4">
         <Field
           label={text.name}

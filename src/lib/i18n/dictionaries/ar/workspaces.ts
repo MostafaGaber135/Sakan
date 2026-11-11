@@ -58,7 +58,8 @@ export const workspaces: typeof englishWorkspaces = {
     invitedBody: 'سجّل الدخول أو أنشئ حسابًا بالبريد الذي وصلته الدعوة لرؤيتها.',
     signIn: 'تسجيل الدخول',
     createAccount: 'إنشاء حساب',
-    joinTitle: (inviter, workspace, role) => `دعاك ${inviter} للانضمام إلى ${workspace} بصفتك ${role}`,
+    joinTitle: (inviter, workspace, role) =>
+      `دعاك ${inviter} للانضمام إلى ${workspace} بصفتك ${role}`,
     joinBody: (place, role, duties) => `${place}. بصفتك ${role} يمكنك ${duties}.`,
     invitedEmail: 'البريد المدعو',
     expires: 'تنتهي في',

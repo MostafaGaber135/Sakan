@@ -14,7 +14,11 @@ type MyUnitCardProps = {
   statementHref: string;
 };
 
-function balanceNote(balance: number, currentMonth: string, text: Dictionary['dashboard']['myUnit']) {
+function balanceNote(
+  balance: number,
+  currentMonth: string,
+  text: Dictionary['dashboard']['myUnit'],
+) {
   if (balance > 0) {
     return { text: text.owedIncludes(currentMonth), className: 'text-danger-text' };
   }

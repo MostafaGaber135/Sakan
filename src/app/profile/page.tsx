@@ -84,10 +84,7 @@ export default async function ProfilePage({ searchParams }: PageProps<'/profile'
       <main className="mx-auto flex w-full max-w-260 flex-col gap-6 px-4 pt-4 pb-16 md:px-10 md:pt-10">
         <MobileHeader title={text.title} backHref={back.href} />
         <div className="hidden md:block">
-          <PageHeader
-            title={text.title}
-            description={text.description}
-          />
+          <PageHeader title={text.title} description={text.description} />
         </div>
         <div className="flex flex-wrap items-start gap-10">
           <nav
