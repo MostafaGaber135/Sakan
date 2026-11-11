@@ -14,7 +14,7 @@ import { Money } from '@/components/ui/money';
 import { SegmentedChoices } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
-import { useDictionary, useLocale } from '@/components/i18n/locale-provider';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 type FeePlanCardProps = {
   workspaceId: string;

@@ -13,7 +13,7 @@ import { MonthPicker } from '@/components/ui/date-pickers';
 import { usePageFeedback } from '@/components/ui/page-feedback';
 import { useActionSuccess } from '@/components/ui/use-action-success';
 import { useHrefWith } from '@/components/ui/use-href-with';
-import { useDictionary, useLocale } from '@/components/i18n/locale-provider';
+import { useDictionary } from '@/components/i18n/locale-provider';
 
 type GenerateChargesCardProps = {
   workspaceId: string;

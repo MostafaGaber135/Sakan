@@ -69,6 +69,18 @@ export const core: typeof englishCore = {
     dropReceipt: 'اسحب الإيصال إلى هنا أو',
     reference: (digest) => `رقم المرجع: ${digest}`,
   },
+  status: {
+    errorTitle: 'حدث خطأ ما',
+    errorBody: 'تعذّر تحميل هذه الصفحة، ولم يُفقد أي شيء حفظته. حاول مرة أخرى أو عد إلى مساحات العمل.',
+    yourWorkspaces: 'مساحات العمل',
+    notFoundTitle: 'الصفحة غير موجودة',
+    notFoundBody: 'هذه الصفحة غير موجودة، أو ليست لديك صلاحية للوصول إليها.',
+    offlineTitle: 'أنت غير متصل بالإنترنت',
+    offlineBody: 'يحتاج سكن إلى اتصال لعرض أحدث أرقام عقارك. تحقق من الإنترنت وحاول مرة أخرى.',
+    sectionErrorTitle: 'تعذّر تحميل هذه الصفحة',
+    sectionErrorBody: 'تأكد من الاتصال وحاول مرة أخرى، ولم يُفقد أي شيء حفظته.',
+    breadcrumb: 'مسار التنقل',
+  },
   pagination: {
     label: 'التنقل بين الصفحات',
     previous: 'الصفحة السابقة',

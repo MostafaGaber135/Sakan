@@ -12,7 +12,7 @@ import {
 import { can } from '@/lib/permissions';
 import { formatCairoDateTime, formatCairoDayMonth } from '@/lib/format';
 import type { Dictionary } from '@/lib/i18n';
-import { getDictionary, getLocale } from '@/server/i18n';
+import { getLocale } from '@/server/i18n';
 import {
   allowedNextStatuses,
   isFinalStatus,

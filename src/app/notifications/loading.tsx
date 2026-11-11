@@ -1,12 +1,14 @@
 import { Skeleton } from '@/components/ui/skeleton';
+import { getDictionary } from '@/server/i18n';
 
 const ROW_WIDTHS = ['w-72', 'w-56', 'w-64', 'w-48'];
 
-export default function NotificationsLoading() {
+export default async function NotificationsLoading() {
+  const text = (await getDictionary()).notifications;
   return (
     <main
       aria-busy="true"
-      aria-label="Loading notifications"
+      aria-label={text.loading}
       className="mx-auto flex w-full max-w-180 animate-fade-in-late flex-col gap-6 px-4 pt-4 pb-16 md:px-10 md:pt-24"
     >
       <Skeleton className="h-7 w-44" />

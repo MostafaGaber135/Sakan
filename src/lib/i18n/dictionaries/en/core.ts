@@ -76,6 +76,20 @@ export const core = {
     dropReceipt: 'Drop a receipt here or',
     reference: (digest: string) => `Reference: ${digest}`,
   },
+  status: {
+    errorTitle: 'Something went wrong',
+    errorBody:
+      "This page couldn't load. Nothing you saved was lost — try again, or go back to your workspaces.",
+    yourWorkspaces: 'Your workspaces',
+    notFoundTitle: 'Page not found',
+    notFoundBody: "This page doesn't exist, or you don't have access to it.",
+    offlineTitle: "You're offline",
+    offlineBody:
+      "Sakan needs a connection to show your building's latest numbers. Check your internet and try again.",
+    sectionErrorTitle: "This page couldn't load",
+    sectionErrorBody: 'Check your connection and try again. Nothing you saved was lost.',
+    breadcrumb: 'Breadcrumb',
+  },
   pagination: {
     label: 'Pagination',
     previous: 'Previous page',

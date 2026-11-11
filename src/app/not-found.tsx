@@ -2,16 +2,18 @@ import { SearchX } from 'lucide-react';
 import { HOME_PATH } from '@/lib/paths';
 import { ButtonLink } from '@/components/ui/button';
 import { StatusScreen } from '@/components/ui/status-screen';
+import { getDictionary } from '@/server/i18n';
 
-export default function NotFound() {
+export default async function NotFound() {
+  const text = (await getDictionary()).status;
   return (
     <StatusScreen
       icon={SearchX}
-      title="Page not found"
-      body="This page doesn't exist, or you don't have access to it."
+      title={text.notFoundTitle}
+      body={text.notFoundBody}
       action={
         <ButtonLink href={HOME_PATH} variant="primary">
-          Your workspaces
+          {text.yourWorkspaces}
         </ButtonLink>
       }
     />

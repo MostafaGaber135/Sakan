@@ -6,19 +6,34 @@ import { errorReference } from '@/components/ui/error-details';
 import { StatusScreen } from '@/components/ui/status-screen';
 import './globals.css';
 
+// This screen replaces the root layout, so the reader's language isn't known: show both.
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   return (
-    <html lang="en" dir="ltr" data-theme="light">
+    <html lang="ar" dir="rtl" data-theme="light">
       <body>
-        <title>Something went wrong · Sakan</title>
+        <title>حدث خطأ · Something went wrong · Sakan</title>
         <StatusScreen
           icon={AlertTriangle}
-          title="Sakan ran into a problem"
-          body="Something failed while loading the app. Try again in a moment."
+          title={
+            <>
+              واجه سكن مشكلة
+              <span lang="en" dir="ltr" className="block text-base text-text-2">
+                Sakan ran into a problem
+              </span>
+            </>
+          }
+          body={
+            <>
+              حدث خطأ أثناء تحميل التطبيق. حاول مرة أخرى بعد قليل.
+              <span lang="en" dir="ltr" className="block">
+                Something failed while loading the app. Try again in a moment.
+              </span>
+            </>
+          }
           detail={errorReference(error)}
           action={
             <Button variant="primary" icon={RefreshCw} onClick={() => retry()}>
-              Try again
+              حاول مرة أخرى · Try again
             </Button>
           }
         />
