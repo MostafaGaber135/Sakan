@@ -21,6 +21,8 @@ export const RATE_LIMITS = {
   upload: { limit: 30, windowSeconds: SECONDS_PER_HOUR },
   maintenanceRequest: { limit: 10, windowSeconds: SECONDS_PER_HOUR },
   maintenanceComment: { limit: 30, windowSeconds: TEN_MINUTES },
+  chatMessage: { limit: 60, windowSeconds: SECONDS_PER_MINUTE },
+  chatGroup: { limit: 10, windowSeconds: SECONDS_PER_HOUR },
 } as const satisfies Record<string, RateLimitRule>;
 
 type RateLimitName = keyof typeof RATE_LIMITS;
@@ -38,6 +40,8 @@ const KEY_SCOPES: Record<RateLimitName, string> = {
   upload: 'upload:user',
   maintenanceRequest: 'maintenance-request:user',
   maintenanceComment: 'maintenance-comment:user',
+  chatMessage: 'chat-message:user',
+  chatGroup: 'chat-group:user',
 };
 
 export function rateLimitCheck(name: RateLimitName, subject: string) {

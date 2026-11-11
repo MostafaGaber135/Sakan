@@ -13,6 +13,7 @@ import { countUnits } from '@/server/services/unit';
 import { countActiveRequests } from '@/server/services/maintenance';
 import { countOpenPolls } from '@/server/services/poll';
 import { countUnreadNotifications } from '@/server/services/notification';
+import { countUnreadMessages } from '@/server/services/chat';
 import type { NavCounts } from '@/lib/navigation';
 import type { Dictionary } from '@/lib/i18n';
 import { shortPlaceName } from '@/lib/text';
@@ -71,15 +72,17 @@ export const loadUserShell = cache(async () => {
 
 async function loadNavCounts(workspaceId: string, userId: string, role: MemberRole) {
   const actor = { userId, role };
-  const [members, units, activeRequests, assignedRequests, openPolls] = await Promise.all([
-    countMembers(workspaceId),
-    countUnits(workspaceId),
-    countActiveRequests(workspaceId, actor),
-    role === 'STAFF'
-      ? countActiveRequests(workspaceId, actor, { assignedToActor: true })
-      : Promise.resolve(0),
-    countOpenPolls(workspaceId),
-  ]);
+  const [members, units, activeRequests, assignedRequests, openPolls, unreadChat] =
+    await Promise.all([
+      countMembers(workspaceId),
+      countUnits(workspaceId),
+      countActiveRequests(workspaceId, actor),
+      role === 'STAFF'
+        ? countActiveRequests(workspaceId, actor, { assignedToActor: true })
+        : Promise.resolve(0),
+      countOpenPolls(workspaceId),
+      countUnreadMessages(workspaceId, userId),
+    ]);
 
   const counts: NavCounts = {
     members,
@@ -87,6 +90,7 @@ async function loadNavCounts(workspaceId: string, userId: string, role: MemberRo
     maintenance: activeRequests,
     assigned: assignedRequests,
     polls: openPolls,
+    chat: unreadChat,
   };
   return { counts, unitCount: units };
 }

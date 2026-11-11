@@ -175,6 +175,7 @@ async function detachUser(
     data: { endDate: new Date(), isRepresentative: false },
   });
   await transaction.member.deleteMany({ where: { userId: user.id } });
+  await transaction.conversationParticipant.deleteMany({ where: { userId: user.id } });
   await transaction.invitation.deleteMany({ where: { email: user.email, acceptedAt: null } });
   await transaction.session.deleteMany({ where: { userId: user.id } });
   await transaction.account.deleteMany({ where: { userId: user.id } });

@@ -34,6 +34,7 @@ model Workspace {
   polls               Poll[]
   auditLogs           AuditLog[]
   notifications       Notification[]
+  conversations       Conversation[]
 }
 
 model Member {
@@ -70,17 +71,20 @@ model User {
   residencies         UnitResident[]
   ledgerEntries       LedgerEntry[]
   expenses            Expense[]
-  maintenanceRequests MaintenanceRequest[] @relation("MaintenanceCreatedBy")
-  assignedMaintenance MaintenanceRequest[] @relation("MaintenanceAssignedTo")
+  maintenanceRequests MaintenanceRequest[]      @relation("MaintenanceCreatedBy")
+  assignedMaintenance MaintenanceRequest[]      @relation("MaintenanceAssignedTo")
   maintenanceComments MaintenanceComment[]
   attachments         Attachment[]
   announcements       Announcement[]
   polls               Poll[]
   votes               Vote[]
   auditLogs           AuditLog[]
-  notifications       Notification[]       @relation("NotificationRecipient")
-  actedNotifications  Notification[]       @relation("NotificationActor")
+  notifications       Notification[]            @relation("NotificationRecipient")
+  actedNotifications  Notification[]            @relation("NotificationActor")
   commentReactions    CommentReaction[]
+  chatParticipations  ConversationParticipant[]
+  chatMessages        ChatMessage[]
+  startedChats        Conversation[]
 }
 
 model Session {
@@ -499,4 +503,59 @@ model RateLimitBucket {
   windowStart DateTime
 
   @@index([windowStart])
+}
+
+enum ConversationKind {
+  /// Everyone in the workspace, created on first use.
+  BUILDING
+  DIRECT
+  GROUP
+}
+
+model Conversation {
+  id            String           @id @default(cuid())
+  workspaceId   String
+  kind          ConversationKind
+  /// Groups only.
+  title         String?
+  /// "building" for the workspace chat, the two sorted user ids for a direct chat; null for groups.
+  uniqueKey     String?
+  createdById   String?
+  createdAt     DateTime         @default(now())
+  lastMessageAt DateTime         @default(now())
+
+  workspace    Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy    User?                     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  participants ConversationParticipant[]
+  messages     ChatMessage[]
+
+  @@unique([workspaceId, uniqueKey])
+  @@index([workspaceId, lastMessageAt])
+}
+
+model ConversationParticipant {
+  id             String    @id @default(cuid())
+  conversationId String
+  userId         String
+  lastReadAt     DateTime?
+  joinedAt       DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  authorId       String
+  body           String
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       User         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, createdAt])
 }

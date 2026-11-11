@@ -237,6 +237,38 @@ test.describe('admin workspace', () => {
     await context.close();
   });
 
+  test('members chat privately and new messages arrive without a reload', async ({ browser }) => {
+    const greeting = `Hello Laila ${Date.now()}`;
+    const reply = `Hi Mostafa ${Date.now()}`;
+    const admin = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(admin.page, 'Nile Tower');
+    await admin.page.goto(`/workspaces/${workspace}/chat`);
+    await admin.page.getByRole('button', { name: 'New message' }).click();
+    await admin.page.getByRole('dialog').getByRole('button', { name: 'Laila Gaber' }).click();
+    await admin.page.waitForURL(/\/chat\/[^/]+$/);
+    await admin.page.getByLabel('Message', { exact: true }).fill(greeting);
+    await admin.page.getByLabel('Message', { exact: true }).press('Enter');
+    await expect(admin.page.getByRole('log').getByText(greeting)).toBeVisible();
+    await expect(admin.page.getByRole('log').locator('[aria-busy="true"]')).toHaveCount(0, {
+      timeout: 15_000,
+    });
+
+    const resident = await signedInPage(browser, 'resident');
+    await resident.page.goto(`/workspaces/${workspace}/chat`);
+    const chatLink = resident.page
+      .getByRole('list', { name: 'Chats' })
+      .getByRole('link', { name: /Mostafa Gaber/ });
+    await expect(chatLink.getByLabel('1 unread message')).toBeVisible();
+    await chatLink.click();
+    await expect(resident.page.getByRole('log').getByText(greeting)).toBeVisible();
+    await resident.page.getByLabel('Message', { exact: true }).fill(reply);
+    await resident.page.getByRole('button', { name: 'Send' }).click();
+
+    await expect(admin.page.getByRole('log').getByText(reply)).toBeVisible({ timeout: 10_000 });
+    await admin.context.close();
+    await resident.context.close();
+  });
+
   test('no page scrolls sideways on a phone', async ({ browser }) => {
     const { context, page } = await signedInPage(browser, 'admin', MOBILE_WIDTH);
     const workspace = await findWorkspaceId(page, 'Nile Tower');
@@ -249,6 +281,7 @@ test.describe('admin workspace', () => {
       '/maintenance',
       '/announcements',
       '/polls',
+      '/chat',
       '/audit',
     ]) {
       await page.goto(`/workspaces/${workspace}${section}`);

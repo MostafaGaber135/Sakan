@@ -13,6 +13,7 @@ export type NavKey =
   | 'assigned'
   | 'announcements'
   | 'polls'
+  | 'chat'
   | 'activity'
   | 'account';
 
@@ -37,24 +38,24 @@ const SIDEBAR_PLAN: Record<MemberRole, GroupPlan[]> = {
     { keys: ['dashboard'] },
     { group: 'building', keys: ['members', 'units'] },
     { group: 'money', keys: ['finance', 'expenses'] },
-    { group: 'community', keys: ['maintenance', 'announcements', 'polls'] },
+    { group: 'community', keys: ['maintenance', 'announcements', 'polls', 'chat'] },
     { group: 'admin', keys: ['activity'] },
   ],
   TREASURER: [
     { keys: ['dashboard'] },
     { group: 'building', keys: ['units'] },
     { group: 'money', keys: ['finance', 'expenses'] },
-    { group: 'community', keys: ['maintenance', 'announcements', 'polls'] },
+    { group: 'community', keys: ['maintenance', 'announcements', 'polls', 'chat'] },
   ],
   STAFF: [
     { keys: ['dashboard'] },
     { group: 'work', keys: ['assigned'] },
-    { group: 'community', keys: ['announcements'] },
+    { group: 'community', keys: ['announcements', 'chat'] },
   ],
   RESIDENT: [
     { keys: ['dashboard', 'myUnit'] },
     { group: 'money', keys: ['expenses'] },
-    { group: 'community', keys: ['maintenance', 'announcements', 'polls'] },
+    { group: 'community', keys: ['maintenance', 'announcements', 'polls', 'chat'] },
   ],
 };
 
@@ -121,6 +122,7 @@ function describe(key: NavKey, context: NavContext): Omit<NavItem, 'count'> | nu
       href: workspacePath(workspaceId, 'announcements'),
     },
     polls: { label: nav.polls, shortLabel: nav.polls, href: workspacePath(workspaceId, 'polls') },
+    chat: { label: nav.chat, shortLabel: nav.chat, href: workspacePath(workspaceId, 'chat') },
     activity: {
       label: nav.activity,
       shortLabel: nav.activityShort,
