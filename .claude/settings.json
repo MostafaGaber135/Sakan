@@ -17,7 +17,21 @@
       "PowerShell(Get-Content \"$env:TEMP\\\\pw.txt\" | Select-String -Pattern 'strict mode violation' -Context 0,6 | % { $_.Line; $_.Context.PostContext }; Get-Content \"$env:TEMP\\\\pw.txt\" | Select-String -Pattern 'seeded accounts' -Context 0,25 | Select -Last 1 | % { $_.Context.PostContext } | Select-String 'Expected|Received|rate|Too many')",
       "PowerShell(git branch feat/hardening-and-notifications HEAD)",
       "PowerShell(git reset -q --keep origin/feat/ui-redesign)",
-      "PowerShell(git switch -q feat/hardening-and-notifications)"
+      "PowerShell(git switch -q feat/hardening-and-notifications)",
+      "PowerShell($mine = @\\(git diff --name-only\\) + @\\(git ls-files --others --exclude-standard | ? { $_ -notmatch '^\\\\.claude/' }\\) | ? { $_ -match '\\\\.\\(ts|tsx\\)$' }; & node_modules/.bin/prettier.cmd --write @mine | Out-Null; & node_modules/.bin/eslint.cmd @mine; \"eslint=$LASTEXITCODE\"; git diff --stat | Select -Last 1; git add @mine; git status --short)",
+      "PowerShell(git commit -q -m \"feat\\(i18n\\): Arabic and English with a language switch, Arabic by default and right to left, starting with the app shell and notifications\")",
+      "PowerShell(Select-String -Path 'src/app/workspaces/`[workspaceId`]/maintenance/`[requestId`]/page.tsx' -Pattern 'comments|CommentView|RequestComments|CommentForm|getMaintenanceRequest|viewer' | % { \"$\\($_.LineNumber\\): $\\($_.Line.Trim\\(\\)\\)\" }; Select-String -Path src/server/services/maintenance.ts -Pattern 'export async function|comments:' | % { \"$\\($_.LineNumber\\): $\\($_.Line.Trim\\(\\)\\)\" })",
+      "PowerShell(Get-Content src/components/ui/use-dismiss.ts; Select-String -Path src/components/ui/menu.tsx -Pattern 'export function Menu\\\\\\(' -Context 0,40 | % { $_.Context.PostContext })",
+      "PowerShell($f = Get-ChildItem test-results -Recurse -Filter error-context.md | ? { $_.FullName -match 'emojis' } | Select -First 1; Get-Content $f.FullName | Select-String 'emoji|reaction|textbox|Comments|🎉|👍' | Select -First 20 | % Line)",
+      "PowerShell(git add src/lib/reactions.ts tests/lib/reactions.test.ts tests/services/maintenance.test.ts)",
+      "PowerShell(git commit -q -m \"feat\\(comments\\): emoji picker in the comment box and emoji reactions on comments\")",
+      "PowerShell(Get-ChildItem 'src/app/\\(auth\\)' -Recurse -File | % { $_.FullName.Replace\\(\\(Get-Location\\).Path+'\\\\',''\\) }; Get-ChildItem src/components/auth | % Name; Get-Content src/lib/validators/auth.ts; Get-Content src/lib/auth-policy.ts)",
+      "PowerShell(Get-ChildItem 'src/app/workspaces/[workspaceId]' -File | % Name; Get-ChildItem src/components/dashboard | % Name; [IO.File]::ReadAllText\\(\\(Resolve-Path -LiteralPath 'src/app/workspaces/[workspaceId]/page.tsx'\\)\\))",
+      "Read(//c/Users/mosta/AppData/Local/Temp/**)",
+      "PowerShell($files = Get-Content \"$env:TEMP\\\\files.txt\"; git add -- $files; git commit -q -m \"feat\\(i18n\\): translate members, invitations and units\"; git log --oneline -1; git status --short)",
+      "Bash(node_modules/.bin/prettier.cmd --write src/lib/emails.ts src/lib/email-layout.ts src/server/email-language.ts src/server/auth/auth.ts src/server/actions/profile.ts src/server/actions/invitation.ts src/server/announcement-emails.ts src/server/jobs/payment-reminders.ts src/server/services/announcement.ts src/lib/i18n/dictionaries/en.ts src/lib/i18n/dictionaries/ar.ts src/lib/i18n/dictionaries/en/emails.ts src/lib/i18n/dictionaries/ar/emails.ts tests/lib/emails.test.ts)",
+      "Bash(pnpm -s exec tsc --noEmit -p .)",
+      "Bash(pnpm -s exec vitest run tests/lib/emails.test.ts tests/lib/i18n.test.ts)"
     ]
   }
 }
