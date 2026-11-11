@@ -65,14 +65,24 @@ export function localeFromAcceptLanguage(header: string): Locale | null {
   return match ? (match.language as Locale) : null;
 }
 
-export function localeFromCountry(country: string): Locale {
-  return ARABIC_SPEAKING_COUNTRIES.has(country.toUpperCase()) ? 'ar' : 'en';
+function isArabicSpeaking(country: string) {
+  return ARABIC_SPEAKING_COUNTRIES.has(country.toUpperCase());
 }
 
-/** A past choice wins, then the browser's language, then the country, then Arabic. */
+export function localeFromCountry(country: string): Locale {
+  return isArabicSpeaking(country) ? 'ar' : 'en';
+}
+
+/**
+ * A past choice wins. In an Arabic-speaking country Arabic comes next, since phones there are
+ * often set to English; elsewhere the browser's language, then the country, then Arabic.
+ */
 export function negotiateLocale({ chosen, acceptLanguage, country }: Signals): Locale {
   if (chosen && isLocale(chosen)) {
     return chosen;
+  }
+  if (country && isArabicSpeaking(country)) {
+    return 'ar';
   }
   const fromBrowser = acceptLanguage ? localeFromAcceptLanguage(acceptLanguage) : null;
   if (fromBrowser) {

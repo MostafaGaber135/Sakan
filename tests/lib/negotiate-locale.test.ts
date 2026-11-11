@@ -32,12 +32,16 @@ describe('negotiateLocale', () => {
     expect(negotiateLocale({ chosen: 'xx', acceptLanguage: 'en-US' })).toBe('en');
   });
 
-  it('prefers the browser language over the country', () => {
-    expect(negotiateLocale({ acceptLanguage: 'en-GB', country: 'EG' })).toBe('en');
+  it('uses Arabic in an Arabic-speaking country even when the browser is in English', () => {
+    expect(negotiateLocale({ acceptLanguage: 'en-GB', country: 'EG' })).toBe('ar');
+  });
+
+  it('uses the browser language outside Arabic-speaking countries', () => {
+    expect(negotiateLocale({ acceptLanguage: 'ar-EG', country: 'US' })).toBe('ar');
+    expect(negotiateLocale({ acceptLanguage: 'en-US', country: 'DE' })).toBe('en');
   });
 
   it('falls back to the country when the browser language is not offered', () => {
-    expect(negotiateLocale({ acceptLanguage: 'fr-FR', country: 'EG' })).toBe('ar');
     expect(negotiateLocale({ acceptLanguage: 'fr-FR', country: 'FR' })).toBe('en');
   });
 
