@@ -100,15 +100,15 @@ export async function AuthShowcase() {
         {text.features.map(({ title, body }, index) => {
           const Icon = FEATURE_ICONS[index];
           return (
-          <li key={title} className="flex gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-sm bg-on-accent/12">
-              <Icon size={18} strokeWidth={1.75} aria-hidden />
-            </span>
-            <span className="flex flex-col">
-              <span className="font-medium">{title}</span>
-              <span className="text-sm opacity-80">{body}</span>
-            </span>
-          </li>
+            <li key={title} className="flex gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-sm bg-on-accent/12">
+                <Icon size={18} strokeWidth={1.75} aria-hidden />
+              </span>
+              <span className="flex flex-col">
+                <span className="font-medium">{title}</span>
+                <span className="text-sm opacity-80">{body}</span>
+              </span>
+            </li>
           );
         })}
       </ul>

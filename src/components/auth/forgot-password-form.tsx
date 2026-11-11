@@ -90,10 +90,7 @@ export function ForgotPasswordForm() {
             <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="icon-flip" />
             {text.backToSignIn}
           </Link>
-          <AuthHeading
-            title={text.forgot.title}
-            description={text.forgot.description}
-          />
+          <AuthHeading title={text.forgot.title} description={text.forgot.description} />
           <Field label={text.email} error={errorFor('email', state.fieldErrors) ?? state.error}>
             <Input
               name="email"
