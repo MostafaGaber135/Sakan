@@ -1,4 +1,4 @@
-export const PRODUCTION_URL = 'https://sakan-woad.vercel.app';
+export const PRODUCTION_URL = 'https://sakan-chi.vercel.app';
 
 export function appUrl() {
   const configured = process.env.BETTER_AUTH_URL?.trim();
