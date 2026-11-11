@@ -47,14 +47,14 @@ Test data and a test server (always `.env.test`):
 
 ```sh
 # 1. Seed (TRUNCATEs every table of the TEST database, then inserts the fixtures, resets rate limits)
-npx vitest run --config e2e/vitest.seed.config.mts
+pnpm exec vitest run --config e2e/vitest.seed.config.mts
 
 # 2. Production server on the test DB (build first with `pnpm build`)
 pnpm exec dotenv run -f .env.test --override -- env BETTER_AUTH_URL=http://localhost:3217 RESEND_API_KEY= EMAIL_LOG_BODIES=true CRON_SECRET=e2e-only pnpm exec next start -p 3217
 
 # 3. Browser checks
-E2E_BASE_URL=http://localhost:3217 npx playwright test --config e2e/playwright.config.ts regression
-E2E_BASE_URL=http://localhost:3217 E2E_WIDTHS=390,1280 npx playwright test --config e2e/playwright.config.ts screens
+E2E_BASE_URL=http://localhost:3217 pnpm exec playwright test --config e2e/playwright.config.ts regression
+E2E_BASE_URL=http://localhost:3217 E2E_WIDTHS=390,1280 pnpm exec playwright test --config e2e/playwright.config.ts screens
 ```
 
 Gotchas that cost time:
@@ -277,7 +277,9 @@ Tick each box only after you've seen it in a browser (or the test named next to 
 
 ## 11. Ready-made checks
 
-- `e2e/regression.spec.ts` — 16 browser tests for the checklist above (last run: 16/16 passing,`n  2026-11-10). Each persona signs in once per run (`e2e/session.ts`) to stay under the sign-in`n rate limit; pass `{ fresh: true }` for a test that signs out.
+- `e2e/regression.spec.ts` — 16 browser tests for the checklist above (last run: 18/18 passing,
+  2026-11-11). Each persona signs in once per run (`e2e/session.ts`) to stay under the sign-in
+  rate limit; pass `{ fresh: true }` for a test that signs out.
 - `e2e/screens.spec.ts` — screenshots of every route at several widths plus an overflow report.
 - `tests/lib/*` — validators (password rules, sign-up), pagination, emails (HTML escaping, logo),
   theme default, crop maths, balances, polls, permissions, and more.
