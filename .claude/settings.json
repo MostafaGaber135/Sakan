@@ -31,7 +31,8 @@
       "PowerShell($files = Get-Content \"$env:TEMP\\\\files.txt\"; git add -- $files; git commit -q -m \"feat\\(i18n\\): translate members, invitations and units\"; git log --oneline -1; git status --short)",
       "Bash(node_modules/.bin/prettier.cmd --write src/lib/emails.ts src/lib/email-layout.ts src/server/email-language.ts src/server/auth/auth.ts src/server/actions/profile.ts src/server/actions/invitation.ts src/server/announcement-emails.ts src/server/jobs/payment-reminders.ts src/server/services/announcement.ts src/lib/i18n/dictionaries/en.ts src/lib/i18n/dictionaries/ar.ts src/lib/i18n/dictionaries/en/emails.ts src/lib/i18n/dictionaries/ar/emails.ts tests/lib/emails.test.ts)",
       "Bash(pnpm -s exec tsc --noEmit -p .)",
-      "Bash(pnpm -s exec vitest run tests/lib/emails.test.ts tests/lib/i18n.test.ts)"
+      "Bash(pnpm -s exec vitest run tests/lib/emails.test.ts tests/lib/i18n.test.ts)",
+      "Bash(pnpm -s exec vitest run tests/lib/negotiate-locale.test.ts)"
     ]
   }
 }
