@@ -12,7 +12,7 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { useFormValidation } from '@/components/ui/use-form-validation';
 import { StrengthMeter } from '@/components/auth/strength-meter';
 import { ShakeOnError } from '@/components/motion/shake-on-error';
-import { AuthHeading } from '@/components/auth/auth-frame';
+import { AuthHeading } from '@/components/auth/auth-heading';
 import { VerifyEmailNotice } from '@/components/auth/verify-email-notice';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { Message } from '@/components/i18n/message';

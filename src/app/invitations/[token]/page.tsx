@@ -11,7 +11,8 @@ import type { Dictionary, Locale } from '@/lib/i18n';
 import { HOME_PATH, invitationPath } from '@/lib/paths';
 import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
-import { AuthFrame, AuthHeading } from '@/components/auth/auth-frame';
+import { AuthFrame } from '@/components/auth/auth-frame';
+import { AuthHeading } from '@/components/auth/auth-heading';
 import { WorkspaceMark } from '@/components/shell/brand';
 import { AcceptInvitationActions } from '@/components/invitations/accept-invitation-card';
 

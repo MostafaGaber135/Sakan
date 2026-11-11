@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { useFormValidation } from '@/components/ui/use-form-validation';
 import { requestPasswordResetSchema } from '@/lib/validators/auth';
 import { useDictionary } from '@/components/i18n/locale-provider';
-import { AuthHeading } from './auth-frame';
+import { AuthHeading } from './auth-heading';
 
 const INITIAL_STATE: FormState = {};
 const RESEND_SECONDS = 60;

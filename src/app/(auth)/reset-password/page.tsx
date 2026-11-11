@@ -3,7 +3,7 @@ import { PASSWORD_RESET_TTL_HOURS } from '@/lib/auth-policy';
 import { firstParam } from '@/lib/search-params';
 import { getDictionary } from '@/server/i18n';
 import { ButtonLink } from '@/components/ui/button';
-import { AuthHeading } from '@/components/auth/auth-frame';
+import { AuthHeading } from '@/components/auth/auth-heading';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
 
 export default async function ResetPasswordPage({ searchParams }: PageProps<'/reset-password'>) {

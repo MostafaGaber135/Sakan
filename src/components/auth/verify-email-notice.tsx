@@ -11,7 +11,7 @@ import { resendVerificationAction } from '@/server/actions/auth';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { Message } from '@/components/i18n/message';
 import { Button } from '@/components/ui/button';
-import { AuthHeading } from './auth-frame';
+import { AuthHeading } from './auth-heading';
 
 const INITIAL_STATE: FormState = {};
 

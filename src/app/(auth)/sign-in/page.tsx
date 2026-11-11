@@ -6,7 +6,7 @@ import { getDictionary } from '@/server/i18n';
 import { NEXT_PARAM, safeNextPath } from '@/lib/auth-ui';
 import { firstParam, withParams } from '@/lib/search-params';
 import { Alert } from '@/components/ui/alert';
-import { AuthHeading } from '@/components/auth/auth-frame';
+import { AuthHeading } from '@/components/auth/auth-heading';
 import { SignInForm } from './sign-in-form';
 
 export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
