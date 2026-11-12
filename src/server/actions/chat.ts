@@ -10,6 +10,8 @@ import { rateLimitCheck } from '@/lib/rate-limits';
 import {
   chatMessageSchema,
   editMessageSchema,
+  locationMessageSchema,
+  type LocationMessageInput,
   mediaMessageSchema,
   type MediaMessageInput,
 } from '@/lib/validators/chat';
@@ -26,6 +28,7 @@ import {
   forwardMessage,
   listMessages,
   reactToMessage,
+  sendLocationMessage,
   sendMessage,
   toggleStar,
 } from '@/server/services/chat-messages';
@@ -89,6 +92,31 @@ export async function sendMediaMessageAction(
     return { error: limited };
   }
   const result = await tryDomainOperation(() => sendMediaMessage(chatId, user.id, parsed.data));
+  if (!result.ok) {
+    return result.state;
+  }
+  refreshChat(workspaceId, chatId);
+  return { success: true };
+}
+
+export async function sendLocationAction(
+  workspaceId: string,
+  chatId: string,
+  input: LocationMessageInput,
+): Promise<FormState> {
+  const { user } = await requireChat(workspaceId, chatId);
+  const parsed = locationMessageSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: 'That location could not be read. Try again.' };
+  }
+  const limited = await messageRateLimit(user.id);
+  if (limited) {
+    return { error: limited };
+  }
+  const { replyToId, ...location } = parsed.data;
+  const result = await tryDomainOperation(() =>
+    sendLocationMessage(chatId, user.id, location, replyToId),
+  );
   if (!result.ok) {
     return result.state;
   }

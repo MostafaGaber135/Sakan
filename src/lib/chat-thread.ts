@@ -6,6 +6,13 @@ export type ThreadReaction = { emoji: string; count: number; mine: boolean; name
 
 export type ThreadQuote = { id: string; authorName: string; text: string; deleted: boolean };
 
+export type ThreadLocation = {
+  latitude: number;
+  longitude: number;
+  accuracyMeters: number | null;
+  mapUrl: string;
+};
+
 export type ThreadMedia = {
   kind: MediaKind;
   url: string;
@@ -20,7 +27,7 @@ export type ThreadMedia = {
 
 export type ThreadMessage = {
   id: string;
-  kind: 'TEXT' | 'SYSTEM' | MediaKind;
+  kind: 'TEXT' | 'SYSTEM' | 'LOCATION' | MediaKind;
   mine: boolean;
   authorId: string;
   authorName: string;
@@ -36,6 +43,7 @@ export type ThreadMessage = {
   starred: boolean;
   replyTo: ThreadQuote | null;
   media: ThreadMedia | null;
+  location: ThreadLocation | null;
   reactions: ThreadReaction[];
   /** The sentence a SYSTEM message reads as. */
   systemText: string | null;

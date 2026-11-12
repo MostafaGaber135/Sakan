@@ -6,11 +6,13 @@ import { startsNewBlock } from '@/lib/chat';
 import { describeChatEvent, parseChatEvent, type ChatEvent } from '@/lib/chat-messages';
 import {
   summarizeChatReactions,
+  type ThreadLocation,
   type ThreadMedia,
   type ThreadMessage,
   type ThreadQuote,
 } from '@/lib/chat-thread';
 import { isMediaKind, mediaSummary } from '@/lib/chat-media';
+import { googleMapsUrl } from '@/lib/chat-location';
 import { formatCairoDayMonthTime } from '@/lib/format';
 import type { Dictionary, Locale } from '@/lib/i18n';
 import { chatMediaPath, chatPhotoPath } from '@/lib/paths';
@@ -52,6 +54,9 @@ type Quoted = NonNullable<ChatMessageRow['replyTo']>;
 
 /** A quoted media message shows its caption, or what it is ("Photo", the file name). */
 function quoteText(quoted: Quoted, text: Dictionary['chat']) {
+  if (quoted.kind === 'LOCATION') {
+    return text.location.label;
+  }
   if (quoted.body || !isMediaKind(quoted.kind)) {
     return quoted.body;
   }
@@ -74,6 +79,19 @@ function mediaOf(row: ChatMessageRow, context: ViewContext): ThreadMedia | null 
     width: media.width,
     height: media.height,
     durationMs: media.durationMs,
+  };
+}
+
+function locationOf(row: ChatMessageRow): ThreadLocation | null {
+  const { location } = row;
+  if (!location || row.deletedAt) {
+    return null;
+  }
+  return {
+    latitude: location.latitude,
+    longitude: location.longitude,
+    accuracyMeters: location.accuracyMeters,
+    mapUrl: googleMapsUrl(location),
   };
 }
 
@@ -128,6 +146,7 @@ function toThreadMessage(
     starred: row.stars.length > 0,
     replyTo: quoteOf(row, context.text),
     media: mediaOf(row, context),
+    location: locationOf(row),
     reactions: summarizeChatReactions(
       row.reactions.map((reaction) => ({
         emoji: reaction.emoji,

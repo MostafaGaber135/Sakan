@@ -18,6 +18,9 @@ describe('buildContentSecurityPolicy', () => {
       "connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com",
     );
     expect(directive(policy, 'media-src')).toBe("media-src 'self' blob:");
+    expect(directive(policy, 'img-src')).toBe(
+      "img-src 'self' data: blob: https://tile.openstreetmap.org",
+    );
   });
 
   it('adds eval and the dev socket only in development', () => {

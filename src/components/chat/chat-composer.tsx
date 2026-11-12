@@ -13,7 +13,7 @@ import type { FormState } from '@/lib/form-state';
 import type { ThreadMessage } from '@/lib/chat-thread';
 import { MESSAGE_MAX_LENGTH } from '@/lib/chat';
 import { COMPOSER_EMOJIS, insertAtCursor } from '@/lib/reactions';
-import { editMessageAction, sendMessageAction } from '@/server/actions/chat';
+import { editMessageAction, sendLocationAction, sendMessageAction } from '@/server/actions/chat';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { Message } from '@/components/i18n/message';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,7 @@ import { useActionSuccess } from '@/components/ui/use-action-success';
 import { useToast } from '@/components/ui/toast';
 import { kindForFile } from '@/lib/media-prep';
 import { AttachButton } from './attach-button';
+import { LocationDraftBar, useCurrentLocation } from './location-draft';
 import { MediaDraftBar, type MediaDraft } from './media-draft';
 import { useMediaSender } from './use-media-sender';
 import { VoiceRecorder, type VoiceNote } from './voice-recorder';
@@ -84,6 +85,8 @@ export function ChatComposer({
   const [draft, setDraft] = useState<MediaDraft | null>(null);
   const [hasText, setHasText] = useState(false);
   const [recording, setRecording] = useState(false);
+  const currentLocation = useCurrentLocation();
+  const [sendingLocation, setSendingLocation] = useState(false);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -148,7 +151,37 @@ export function ChatComposer({
     clearComposer();
   }
 
+  async function sendLocation() {
+    if (currentLocation.state.status !== 'ready') {
+      return;
+    }
+    setSendingLocation(true);
+    const result = await sendLocationAction(workspaceId, chatId, {
+      ...currentLocation.state.location,
+      replyToId: replyToId(),
+    });
+    setSendingLocation(false);
+    if (result.error) {
+      showToast({ tone: 'danger', title: result.error });
+      return;
+    }
+    currentLocation.clear();
+    clearComposer();
+  }
+
+  function shareLocation() {
+    setDraft(null);
+    currentLocation.find();
+  }
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
+    if (currentLocation.state.status === 'ready') {
+      event.preventDefault();
+      if (!sendingLocation) {
+        void sendLocation();
+      }
+      return;
+    }
     if (!draft) {
       return;
     }
@@ -159,6 +192,7 @@ export function ChatComposer({
   }
 
   function onPick(file: File, asDocument: boolean) {
+    currentLocation.clear();
     setDraft({ file, kind: kindForFile(file, asDocument) });
     bodyRef.current?.focus();
   }
@@ -195,8 +229,9 @@ export function ChatComposer({
   }
 
   const editing = mode?.type === 'edit';
-  const busy = media.progress !== null;
-  const canSend = editing || hasText || draft !== null;
+  const busy = media.progress !== null || sendingLocation;
+  const locationReady = currentLocation.state.status === 'ready';
+  const canSend = editing || hasText || draft !== null || locationReady;
 
   return (
     <form
@@ -206,6 +241,7 @@ export function ChatComposer({
       className="flex flex-col gap-1.5 border-t border-border px-3 py-2"
     >
       {mode && <ModeBanner mode={mode} onCancel={cancelMode} />}
+      <LocationDraftBar state={currentLocation.state} onRemove={currentLocation.clear} />
       {draft && (
         <MediaDraftBar draft={draft} progress={media.progress} onRemove={() => setDraft(null)} />
       )}
@@ -223,7 +259,9 @@ export function ChatComposer({
             label={dictionary.comments.addEmoji}
             onPick={addEmoji}
           />
-          {!editing && <AttachButton disabled={busy} onPick={onPick} />}
+          {!editing && (
+            <AttachButton disabled={busy} onPick={onPick} onShareLocation={shareLocation} />
+          )}
         </div>
         <label htmlFor="chat-message" className="sr-only">
           {text.label}
@@ -234,7 +272,7 @@ export function ChatComposer({
           name="body"
           dir="auto"
           rows={1}
-          required={!draft}
+          required={!draft && !locationReady}
           autoComplete="off"
           maxLength={MESSAGE_MAX_LENGTH}
           placeholder={draft ? dictionary.chat.media.captionPlaceholder : text.placeholder}

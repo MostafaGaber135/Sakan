@@ -10,6 +10,7 @@ import {
 } from '@/lib/chat-thread';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { Avatar } from '@/components/ui/avatar';
+import { LocationMap } from './location-map';
 import { MessageMedia } from './message-media';
 import { MessageMenu, type MessageHandlers } from './message-menu';
 
@@ -105,12 +106,33 @@ function Body({ message }: { message: ThreadMessage }) {
       )}
       {message.replyTo && <Quote quote={message.replyTo} mine={message.mine} />}
       {message.media && <MessageMedia media={message.media} mine={message.mine} />}
+      {message.location && <SharedLocation location={message.location} />}
       {message.body && (
         <span dir="auto" className={cx('block whitespace-pre-wrap', message.media && 'mt-1.5')}>
           {message.body}
         </span>
       )}
     </>
+  );
+}
+
+/** The size of the map shown in a location message. */
+const LOCATION_MAP = { width: 240, height: 140 };
+
+function SharedLocation({ location }: { location: NonNullable<ThreadMessage['location']> }) {
+  const text = useDictionary().chat.location;
+  return (
+    <a
+      href={location.mapUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={text.openInMaps}
+      title={text.openInMaps}
+      className="block text-inherit no-underline"
+    >
+      <LocationMap point={location} {...LOCATION_MAP} />
+      <span className="mt-1 block text-sm font-medium">{text.label}</span>
+    </a>
   );
 }
 

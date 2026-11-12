@@ -1,17 +1,20 @@
 'use client';
 
 import { useRef } from 'react';
-import { FileText, Image as ImageIcon, Paperclip } from 'lucide-react';
+import { FileText, Image as ImageIcon, MapPin, Paperclip } from 'lucide-react';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { Menu, MenuButton } from '@/components/ui/menu';
 
 type AttachButtonProps = {
   disabled: boolean;
   onPick: (file: File, asDocument: boolean) => void;
+  onShareLocation: () => void;
 };
 
-export function AttachButton({ disabled, onPick }: AttachButtonProps) {
-  const text = useDictionary().chat.media;
+export function AttachButton({ disabled, onPick, onShareLocation }: AttachButtonProps) {
+  const dictionary = useDictionary();
+  const text = dictionary.chat.media;
+  const locationText = dictionary.chat.location;
   const mediaInput = useRef<HTMLInputElement>(null);
   const documentInput = useRef<HTMLInputElement>(null);
 
@@ -60,6 +63,9 @@ export function AttachButton({ disabled, onPick }: AttachButtonProps) {
         </MenuButton>
         <MenuButton icon={FileText} onClick={() => documentInput.current?.click()}>
           {text.document}
+        </MenuButton>
+        <MenuButton icon={MapPin} onClick={onShareLocation}>
+          {locationText.share}
         </MenuButton>
       </Menu>
     </>

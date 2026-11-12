@@ -1,3 +1,5 @@
+import { MAP_TILE_ORIGIN } from './chat-location';
+
 export const NONCE_HEADER = 'x-nonce';
 export const CSP_HEADER = 'Content-Security-Policy';
 
@@ -16,7 +18,7 @@ export function buildContentSecurityPolicy({ nonce, isDev }: PolicyOptions) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob: ${MAP_TILE_ORIGIN}`,
     "media-src 'self' blob:",
     "font-src 'self'",
     `connect-src 'self' ${BLOB_UPLOAD_ORIGINS}${isDev ? ' ws:' : ''}`,

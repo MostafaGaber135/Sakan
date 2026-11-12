@@ -522,6 +522,7 @@ enum ChatMessageKind {
   /// Voice messages and audio files.
   AUDIO
   FILE
+  LOCATION
 }
 
 enum ConversationKind {
@@ -594,6 +595,7 @@ model ChatMessage {
   stars        ChatMessageStar[]
   hiddenFor    ChatMessageHidden[]
   media        ChatMedia?
+  location     ChatLocation?
 
   @@index([conversationId, createdAt])
 }
@@ -652,4 +654,15 @@ model ChatMedia {
   message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@index([pathname])
+}
+
+/// Where a LOCATION message was sent from.
+model ChatLocation {
+  id             String @id @default(cuid())
+  messageId      String @unique
+  latitude       Float
+  longitude      Float
+  accuracyMeters Int?
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
 }

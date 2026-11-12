@@ -40,6 +40,7 @@ describe('threadPermissions', () => {
     starred: false,
     replyTo: null,
     media: null,
+    location: null,
     reactions: [],
     systemText: null,
   };

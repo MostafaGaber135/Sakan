@@ -52,3 +52,12 @@ export const mediaMessageSchema = z.object({
 });
 
 export type MediaMessageInput = z.input<typeof mediaMessageSchema>;
+
+export const locationMessageSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracyMeters: z.number().int().nonnegative().max(100_000).optional(),
+  replyToId: z.string().min(1).optional(),
+});
+
+export type LocationMessageInput = z.input<typeof locationMessageSchema>;

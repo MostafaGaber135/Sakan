@@ -392,6 +392,27 @@ test.describe('admin workspace', () => {
     await context.close();
   });
 
+  test('a member shares their location as a map that opens in Google Maps', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 30.0459, longitude: 31.2243, accuracy: 15 });
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/chat`);
+    await page.getByRole('button', { name: 'New message' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Laila Gaber' }).click();
+    await page.waitForURL(/\/chat\/[^/]+$/);
+
+    await page.getByRole('button', { name: 'Attach' }).click();
+    await page.getByRole('menuitem', { name: 'Location' }).click();
+    await expect(page.getByText('Your current location')).toBeVisible();
+    await page.getByRole('button', { name: 'Send' }).click();
+
+    const map = page.getByRole('log').getByRole('link', { name: 'Open in Google Maps' }).last();
+    await expect(map).toHaveAttribute('href', 'https://www.google.com/maps?q=30.0459,31.2243');
+    await expect(page.getByText('Your current location')).toHaveCount(0);
+    await context.close();
+  });
+
   test('no page scrolls sideways on a phone', async ({ browser }) => {
     const { context, page } = await signedInPage(browser, 'admin', MOBILE_WIDTH);
     const workspace = await findWorkspaceId(page, 'Nile Tower');

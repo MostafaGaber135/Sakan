@@ -3,6 +3,7 @@ import type { ChatMessageKind, Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
 import { deleteFile } from '@/server/storage';
 import { COMPOSER_EMOJIS, REACTION_EMOJIS } from '@/lib/reactions';
+import { isValidCoordinates } from '@/lib/chat-location';
 import {
   canDeleteForEveryone,
   canEditMessage,
@@ -19,6 +20,7 @@ const UNKNOWN_EMOJI = 'Pick one of the offered emojis.';
 const CANNOT_FORWARD = 'This message cannot be forwarded.';
 const FORWARD_LIMIT = `You can forward a message to up to ${FORWARD_MAX_CHATS} chats at once.`;
 const FORWARD_TARGET_MISSING = 'Pick chats you are part of.';
+const INVALID_LOCATION = 'That location could not be read. Try again.';
 
 const ALLOWED_REACTIONS: ReadonlySet<string> = new Set([...REACTION_EMOJIS, ...COMPOSER_EMOJIS]);
 
@@ -36,6 +38,7 @@ function messageInclude(viewerId: string) {
       },
     },
     media: true,
+    location: true,
     reactions: {
       orderBy: { createdAt: 'asc' },
       include: { user: { select: { id: true, name: true } } },
@@ -94,7 +97,7 @@ async function releaseMediaFile(pathname: string) {
 export async function findMessage(chatId: string, messageId: string) {
   const message = await prisma.chatMessage.findFirst({
     where: { id: messageId, conversationId: chatId },
-    include: { media: true },
+    include: { media: true, location: true },
   });
   if (!message) {
     throw new ChatError(MESSAGE_NOT_FOUND);
@@ -114,6 +117,13 @@ type NewMessage = {
   replyToId?: string;
   forwarded?: boolean;
   media?: Omit<Prisma.ChatMediaCreateWithoutMessageInput, 'id'>;
+  location?: SharedLocation;
+};
+
+export type SharedLocation = {
+  latitude: number;
+  longitude: number;
+  accuracyMeters?: number | null;
 };
 
 export function insertMessage(
@@ -131,6 +141,7 @@ export function insertMessage(
       replyToId: input.replyToId,
       forwarded: input.forwarded ?? false,
       media: input.media ? { create: input.media } : undefined,
+      location: input.location ? { create: input.location } : undefined,
     },
   });
 }
@@ -157,6 +168,29 @@ export async function sendMessage(
   await assertReplyTarget(chatId, replyToId);
   return prisma.$transaction(async (transaction) => {
     const message = await insertMessage(transaction, chatId, authorId, { body, replyToId });
+    await afterSending(transaction, chatId, authorId, message.createdAt);
+    return message;
+  });
+}
+
+export async function sendLocationMessage(
+  chatId: string,
+  authorId: string,
+  location: SharedLocation,
+  replyToId?: string,
+) {
+  if (!isValidCoordinates(location)) {
+    throw new ChatError(INVALID_LOCATION);
+  }
+  await assertReplyTarget(chatId, replyToId);
+  const { latitude, longitude, accuracyMeters } = location;
+  return prisma.$transaction(async (transaction) => {
+    const message = await insertMessage(transaction, chatId, authorId, {
+      kind: 'LOCATION',
+      body: '',
+      replyToId,
+      location: { latitude, longitude, accuracyMeters },
+    });
     await afterSending(transaction, chatId, authorId, message.createdAt);
     return message;
   });
@@ -197,6 +231,7 @@ export async function deleteMessageForEveryone(
     }),
     prisma.chatMessageReaction.deleteMany({ where: { messageId } }),
     prisma.chatMedia.deleteMany({ where: { messageId } }),
+    prisma.chatLocation.deleteMany({ where: { messageId } }),
     touchChat(prisma, chatId, now),
   ]);
   if (media) {
@@ -277,6 +312,14 @@ function copyOfMedia(media: Prisma.ChatMediaGetPayload<object> | null) {
   return { pathname, contentType, sizeBytes, fileName, width, height, durationMs };
 }
 
+function copyOfLocation(location: SharedLocation | null) {
+  if (!location) {
+    return undefined;
+  }
+  const { latitude, longitude, accuracyMeters } = location;
+  return { latitude, longitude, accuracyMeters };
+}
+
 export async function forwardMessage(
   workspaceId: string,
   sourceChatId: string,
@@ -298,6 +341,7 @@ export async function forwardMessage(
         kind: message.kind,
         forwarded: true,
         media: copyOfMedia(message.media),
+        location: copyOfLocation(message.location),
       });
       await afterSending(transaction, chatId, userId, copy.createdAt);
     }

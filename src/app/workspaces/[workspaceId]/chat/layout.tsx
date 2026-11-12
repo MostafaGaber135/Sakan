@@ -51,6 +51,9 @@ function messagePreview(last: LastMessage, viewerId: string, text: Dictionary['c
   if (last.deletedAt) {
     return last.author.id === viewerId ? text.message.youDeleted : text.message.deleted;
   }
+  if (last.kind === 'LOCATION') {
+    return text.location.label;
+  }
   if (!isMediaKind(last.kind)) {
     return last.body;
   }

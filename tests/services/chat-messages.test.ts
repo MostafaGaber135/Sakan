@@ -9,6 +9,7 @@ import {
   listMessages,
   listStarredMessages,
   reactToMessage,
+  sendLocationMessage,
   sendMessage,
   toggleStar,
 } from '@/server/services/chat-messages';
@@ -174,5 +175,30 @@ describe('forwardMessage', () => {
       forwardMessage(workspace.id, chat.id, message.id, omar.id, [notMine.id]),
     ).rejects.toBeInstanceOf(ChatError);
     expect(await prisma.chatMessage.count({ where: { conversationId: notMine.id } })).toBe(0);
+  });
+});
+
+describe('sendLocationMessage', () => {
+  const tower = { latitude: 30.0459, longitude: 31.2243, accuracyMeters: 12 };
+
+  it('shares a location that forwards with it', async () => {
+    const { workspace, admin, sara, omar, chat } = await directChat();
+    const message = await sendLocationMessage(chat.id, sara.id, tower);
+
+    const [row] = (await listMessages(chat.id, omar.id)).messages;
+    expect(row).toMatchObject({ kind: 'LOCATION', location: tower });
+
+    const toAdmin = await startDirectChat(workspace.id, omar.id, admin.id);
+    await forwardMessage(workspace.id, chat.id, message.id, omar.id, [toAdmin.id]);
+    const [copy] = (await listMessages(toAdmin.id, admin.id)).messages;
+    expect(copy).toMatchObject({ kind: 'LOCATION', forwarded: true, location: tower });
+  });
+
+  it('refuses impossible coordinates', async () => {
+    const { sara, chat } = await directChat();
+
+    await expect(
+      sendLocationMessage(chat.id, sara.id, { latitude: 120, longitude: 0 }),
+    ).rejects.toBeInstanceOf(ChatError);
   });
 });

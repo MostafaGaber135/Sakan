@@ -91,6 +91,16 @@ export const chat: typeof englishChat = {
     send: 'إعادة توجيه',
   },
   olderMessages: 'تحميل الرسائل الأقدم',
+  location: {
+    label: 'الموقع',
+    share: 'الموقع',
+    yours: 'موقعك الحالي',
+    accuracy: (meters) => `بدقة نحو ${meters} م`,
+    openInMaps: 'فتح في خرائط جوجل',
+    finding: 'جارٍ تحديد موقعك…',
+    blocked: 'اسمح بالوصول إلى الموقع لمشاركة مكانك.',
+    unavailable: 'تعذّر تحديد موقعك. حاول مرة أخرى في مكان مفتوح أو قرب نافذة.',
+  },
   media: {
     photo: 'صورة',
     video: 'فيديو',

@@ -77,6 +77,16 @@ export const chat = {
     send: 'Forward',
   },
   olderMessages: 'Load older messages',
+  location: {
+    label: 'Location',
+    share: 'Location',
+    yours: 'Your current location',
+    accuracy: (meters: number) => `Accurate to about ${meters} m`,
+    openInMaps: 'Open in Google Maps',
+    finding: 'Finding your location…',
+    blocked: 'Allow location access to share where you are.',
+    unavailable: 'Your location could not be found. Try again outside or near a window.',
+  },
   media: {
     photo: 'Photo',
     video: 'Video',
