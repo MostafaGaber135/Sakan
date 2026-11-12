@@ -15,7 +15,7 @@ describe('buildContentSecurityPolicy', () => {
     expect(policy).not.toContain("script-src 'self' 'unsafe-inline'");
     expect(policy).not.toContain('unsafe-eval');
     expect(directive(policy, 'connect-src')).toBe(
-      "connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com",
+      "connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com wss://*.pusher.com https://*.pusher.com",
     );
     expect(directive(policy, 'media-src')).toBe("media-src 'self' blob:");
     expect(directive(policy, 'img-src')).toBe(
@@ -28,7 +28,7 @@ describe('buildContentSecurityPolicy', () => {
 
     expect(directive(policy, 'script-src')).toContain("'unsafe-eval'");
     expect(directive(policy, 'connect-src')).toBe(
-      "connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com ws:",
+      "connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com wss://*.pusher.com https://*.pusher.com ws:",
     );
   });
 

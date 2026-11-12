@@ -5,6 +5,8 @@ export const CSP_HEADER = 'Content-Security-Policy';
 
 /** Chat attachments upload straight from the browser to Vercel Blob. */
 const BLOB_UPLOAD_ORIGINS = 'https://vercel.com https://*.blob.vercel-storage.com';
+/** Live chat updates come over Pusher's websocket, with its HTTPS fallback. */
+const REALTIME_ORIGINS = 'wss://*.pusher.com https://*.pusher.com';
 
 type PolicyOptions = { nonce: string; isDev: boolean };
 
@@ -21,7 +23,7 @@ export function buildContentSecurityPolicy({ nonce, isDev }: PolicyOptions) {
     `img-src 'self' data: blob: ${MAP_TILE_ORIGIN}`,
     "media-src 'self' blob:",
     "font-src 'self'",
-    `connect-src 'self' ${BLOB_UPLOAD_ORIGINS}${isDev ? ' ws:' : ''}`,
+    `connect-src 'self' ${BLOB_UPLOAD_ORIGINS} ${REALTIME_ORIGINS}${isDev ? ' ws:' : ''}`,
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",

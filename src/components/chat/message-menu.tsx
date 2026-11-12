@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, Forward, Pencil, Reply, Star, StarOff, Trash2 } from 'lucide-react';
+import { ChevronDown, Forward, Info, Pencil, Reply, Star, StarOff, Trash2 } from 'lucide-react';
 import { REACTION_EMOJIS } from '@/lib/reactions';
 import { cx } from '@/lib/class-names';
 import { myReaction, threadPermissions, type ThreadMessage } from '@/lib/chat-thread';
@@ -14,6 +14,8 @@ export type MessageHandlers = {
   onForward: (message: ThreadMessage) => void;
   onReact: (message: ThreadMessage, emoji: string | null) => void;
   onToggleStar: (message: ThreadMessage) => void;
+  /** Only where "read by" makes sense: own messages in groups and the building chat. */
+  onInfo?: (message: ThreadMessage) => void;
 };
 
 type MessageMenuProps = {
@@ -48,7 +50,8 @@ function QuickReactions({ message, handlers }: Omit<MessageMenuProps, 'openUp'>)
 }
 
 export function MessageMenu({ message, handlers, openUp }: MessageMenuProps) {
-  const text = useDictionary().chat.message;
+  const dictionary = useDictionary();
+  const text = dictionary.chat.message;
   const can = threadPermissions(message, new Date());
 
   return (
@@ -89,6 +92,11 @@ export function MessageMenu({ message, handlers, openUp }: MessageMenuProps) {
           onClick={() => handlers.onToggleStar(message)}
         >
           {message.starred ? text.unstar : text.star}
+        </MenuButton>
+      )}
+      {handlers.onInfo && message.mine && !message.deleted && (
+        <MenuButton icon={Info} onClick={() => handlers.onInfo?.(message)}>
+          {dictionary.chat.messageInfo.action}
         </MenuButton>
       )}
       {can.canEdit && (

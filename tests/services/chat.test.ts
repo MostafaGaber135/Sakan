@@ -2,12 +2,15 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/server/db';
 import {
   ChatError,
+  chatAudience,
   countUnreadMessages,
+  findChatWorkspaceForMember,
   findChatForMember,
   getBuildingChat,
   latestChatActivity,
   listChats,
   markChatRead,
+  recordSeen,
   startDirectChat,
 } from '@/server/services/chat';
 import { listMessages, sendMessage } from '@/server/services/chat-messages';
@@ -195,5 +198,59 @@ describe('latestChatActivity', () => {
     await sendMessage(building.id, sara.id, 'Hello');
 
     expect(await latestChatActivity(workspace.id, outsider.id)).toBeNull();
+  });
+});
+
+describe('markChatRead', () => {
+  it('says whether it read anything new, and only then counts as a change', async () => {
+    const { workspace, sara, omar } = await buildingWithResidents();
+    const chat = await startDirectChat(workspace.id, sara.id, omar.id);
+    await sendMessage(chat.id, sara.id, 'Hi');
+
+    expect(await markChatRead(chat.id, omar.id)).toBe(true);
+    const changedAfterRead = await latestChatActivity(workspace.id, omar.id);
+
+    expect(await markChatRead(chat.id, omar.id)).toBe(false);
+    expect(await latestChatActivity(workspace.id, omar.id)).toEqual(changedAfterRead);
+  });
+});
+
+describe('chatAudience', () => {
+  it('is everyone in the building for its chat, and only the members otherwise', async () => {
+    const { workspace, admin, sara, omar } = await buildingWithResidents();
+    const building = await getBuildingChat(workspace.id);
+    const direct = await startDirectChat(workspace.id, sara.id, omar.id);
+
+    expect((await chatAudience(building.id)).sort()).toEqual([admin.id, sara.id, omar.id].sort());
+    expect((await chatAudience(direct.id)).sort()).toEqual([sara.id, omar.id].sort());
+  });
+});
+
+describe('findChatWorkspaceForMember', () => {
+  it('finds the workspace only for people who may read the chat', async () => {
+    const { workspace, admin, sara, omar } = await buildingWithResidents();
+    const direct = await startDirectChat(workspace.id, sara.id, omar.id);
+
+    expect(await findChatWorkspaceForMember(direct.id, sara.id)).toBe(workspace.id);
+    expect(await findChatWorkspaceForMember(direct.id, admin.id)).toBeNull();
+  });
+});
+
+describe('recordSeen', () => {
+  it('writes the time at most once a minute', async () => {
+    const { sara } = await buildingWithResidents();
+    const first = new Date(Date.UTC(2026, 10, 12, 10, 0, 0));
+
+    await recordSeen(sara.id, first);
+    await recordSeen(sara.id, new Date(first.getTime() + 30 * 1000));
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: sara.id } })).lastSeenAt).toEqual(
+      first,
+    );
+
+    const later = new Date(first.getTime() + 90 * 1000);
+    await recordSeen(sara.id, later);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: sara.id } })).lastSeenAt).toEqual(
+      later,
+    );
   });
 });

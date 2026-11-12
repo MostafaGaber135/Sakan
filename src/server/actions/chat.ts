@@ -1,6 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
+import { announceChatChange, announceTyping } from '@/server/realtime';
 import { notFound, redirect } from 'next/navigation';
 import { requireMember } from '@/server/auth/permissions';
 import { checkRateLimits } from '@/server/rate-limit';
@@ -47,6 +49,12 @@ async function messageRateLimit(userId: string) {
   return checkRateLimits([rateLimitCheck('chatMessage', userId)]);
 }
 
+/** Re-renders the chat for the person who acted, and tells everyone else in it right after. */
+function publishChat(workspaceId: string, chatId: string) {
+  refreshChat(workspaceId, chatId);
+  after(() => announceChatChange(chatId));
+}
+
 function refreshChat(workspaceId: string, chatId: string) {
   revalidatePath(chatPath(workspaceId, chatId));
 }
@@ -72,7 +80,7 @@ export async function sendMessageAction(
   if (!result.ok) {
     return result.state;
   }
-  refreshChat(workspaceId, chatId);
+  publishChat(workspaceId, chatId);
   return { success: true };
 }
 
@@ -95,7 +103,7 @@ export async function sendMediaMessageAction(
   if (!result.ok) {
     return result.state;
   }
-  refreshChat(workspaceId, chatId);
+  publishChat(workspaceId, chatId);
   return { success: true };
 }
 
@@ -120,7 +128,7 @@ export async function sendLocationAction(
   if (!result.ok) {
     return result.state;
   }
-  refreshChat(workspaceId, chatId);
+  publishChat(workspaceId, chatId);
   return { success: true };
 }
 
@@ -142,7 +150,7 @@ export async function editMessageAction(
   if (!result.ok) {
     return result.state;
   }
-  refreshChat(workspaceId, chatId);
+  publishChat(workspaceId, chatId);
   return { success: true };
 }
 
@@ -160,7 +168,11 @@ export async function deleteMessageAction(
   if (!result.ok) {
     return result.state;
   }
-  refreshChat(workspaceId, chatId);
+  if (scope === 'everyone') {
+    publishChat(workspaceId, chatId);
+  } else {
+    refreshChat(workspaceId, chatId);
+  }
   return { success: true };
 }
 
@@ -179,7 +191,7 @@ export async function reactToMessageAction(
   if (!result.ok) {
     return result.state;
   }
-  refreshChat(workspaceId, chatId);
+  publishChat(workspaceId, chatId);
   return { success: true };
 }
 
@@ -216,7 +228,18 @@ export async function forwardMessageAction(
     return result.state;
   }
   revalidatePath(workspacePath(workspaceId, 'chat'), 'layout');
+  after(async () => {
+    for (const target of new Set(targetChatIds)) {
+      await announceChatChange(target);
+    }
+  });
   return { success: true };
+}
+
+/** Shows the others in the chat that this person is typing; the browser sends it every few seconds. */
+export async function typingAction(workspaceId: string, chatId: string, socketId: string) {
+  const { user } = await requireChat(workspaceId, chatId);
+  await announceTyping(chatId, { id: user.id, name: user.name }, socketId);
 }
 
 /** The page of messages just before the given one, for "Load older messages". */

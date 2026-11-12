@@ -15,6 +15,7 @@ export const PERSON_SELECT = {
   name: true,
   avatarPathname: true,
   updatedAt: true,
+  lastSeenAt: true,
 } satisfies Prisma.UserSelect;
 
 const CHAT_INCLUDE = {
@@ -137,8 +138,68 @@ export function markReadQuery(
   });
 }
 
-export async function markChatRead(chatId: string, userId: string) {
-  await markReadQuery(prisma, chatId, userId, new Date());
+/**
+ * Marks the chat read for this person. Says whether that read anything new, in which case the
+ * chat counts as changed, so the senders' read ticks update.
+ */
+export async function markChatRead(chatId: string, userId: string, now = new Date()) {
+  const [chat, before] = await Promise.all([
+    prisma.conversation.findUniqueOrThrow({ where: { id: chatId } }),
+    prisma.conversationParticipant.findUnique({
+      where: { conversationId_userId: { conversationId: chatId, userId } },
+    }),
+  ]);
+  const readSomethingNew = !before?.lastReadAt || before.lastReadAt < chat.lastMessageAt;
+  await prisma.$transaction([
+    markReadQuery(prisma, chatId, userId, now),
+    ...(readSomethingNew ? [touchChat(prisma, chatId, now)] : []),
+  ]);
+  return readSomethingNew;
+}
+
+/** Who should hear that a chat changed: everyone in the building for its chat, else its members. */
+export async function chatAudience(chatId: string) {
+  const chat = await prisma.conversation.findUnique({
+    where: { id: chatId },
+    select: {
+      kind: true,
+      workspace: { select: { members: { select: { userId: true } } } },
+      participants: { select: { userId: true } },
+    },
+  });
+  if (!chat) {
+    return [];
+  }
+  const people = chat.kind === 'BUILDING' ? chat.workspace.members : chat.participants;
+  return people.map((person) => person.userId);
+}
+
+/** The workspace of a chat this person may read, for checking realtime subscriptions. */
+export async function findChatWorkspaceForMember(chatId: string, userId: string) {
+  const chat = await prisma.conversation.findUnique({
+    where: { id: chatId },
+    select: { workspaceId: true },
+  });
+  if (!chat) {
+    return null;
+  }
+  return (await findChatForMember(chat.workspaceId, chatId, userId)) ? chat.workspaceId : null;
+}
+
+const SEEN_PRECISION_MS = 60 * 1000;
+
+/** Notes that the person has the app open; written at most once a minute. */
+export async function recordSeen(userId: string, now = new Date()) {
+  await prisma.user.updateMany({
+    where: {
+      id: userId,
+      OR: [
+        { lastSeenAt: null },
+        { lastSeenAt: { lt: new Date(now.getTime() - SEEN_PRECISION_MS) } },
+      ],
+    },
+    data: { lastSeenAt: now },
+  });
 }
 
 /** Unread messages per chat: what others wrote after you last read (or joined) it. */

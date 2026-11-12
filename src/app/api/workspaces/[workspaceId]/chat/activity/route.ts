@@ -1,5 +1,5 @@
 import { getSession } from '@/server/auth/session';
-import { latestChatActivity } from '@/server/services/chat';
+import { latestChatActivity, recordSeen } from '@/server/services/chat';
 import { unauthorizedResponse } from '@/server/http';
 
 type RouteContext = {
@@ -14,7 +14,10 @@ export async function GET(_request: Request, { params }: RouteContext) {
   }
 
   const { workspaceId } = await params;
-  const latest = await latestChatActivity(workspaceId, session.user.id);
+  const [latest] = await Promise.all([
+    latestChatActivity(workspaceId, session.user.id),
+    recordSeen(session.user.id),
+  ]);
   return Response.json(
     { latest: latest?.toISOString() ?? null },
     { headers: { 'Cache-Control': 'no-store' } },

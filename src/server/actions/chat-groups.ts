@@ -2,6 +2,8 @@
 
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
+import { announceChatChange } from '@/server/realtime';
 import { redirect } from 'next/navigation';
 import { requireMember } from '@/server/auth/permissions';
 import { checkRateLimits } from '@/server/rate-limit';
@@ -27,10 +29,15 @@ function refreshChats(workspaceId: string) {
   revalidatePath(workspacePath(workspaceId, 'chat'), 'layout');
 }
 
-/** Runs a group change as the signed-in member and refreshes the chat pages on success. */
+/**
+ * Runs a group change as the signed-in member, refreshes their chat pages, and tells the group,
+ * plus the member and anyone the change removed, so their pages update too.
+ */
 async function changeGroup(
   workspaceId: string,
+  chatId: string,
   change: (userId: string) => Promise<unknown>,
+  removed: string[] = [],
 ): Promise<FormState> {
   const { user } = await requireMember(workspaceId);
   const result = await tryDomainOperation(() => change(user.id));
@@ -38,6 +45,7 @@ async function changeGroup(
     return result.state;
   }
   refreshChats(workspaceId);
+  after(() => announceChatChange(chatId, { alsoNotify: [user.id, ...removed] }));
   return { success: true };
 }
 
@@ -67,7 +75,9 @@ export async function createGroupAction(
   if (!result.ok) {
     return result.state;
   }
-  redirect(chatPath(workspaceId, result.value.id));
+  const groupId = result.value.id;
+  after(() => announceChatChange(groupId));
+  redirect(chatPath(workspaceId, groupId));
 }
 
 export async function addGroupMembersAction(
@@ -80,7 +90,7 @@ export async function addGroupMembersAction(
   if (!input.success) {
     return { fieldErrors: z.flattenError(input.error).fieldErrors };
   }
-  return changeGroup(workspaceId, (userId) =>
+  return changeGroup(workspaceId, chatId, (userId) =>
     addGroupMembers(workspaceId, chatId, userId, input.data.memberIds),
   );
 }
@@ -90,8 +100,11 @@ export async function removeGroupMemberAction(
   chatId: string,
   memberId: string,
 ): Promise<FormState> {
-  return changeGroup(workspaceId, (userId) =>
-    removeGroupMember(workspaceId, chatId, userId, memberId),
+  return changeGroup(
+    workspaceId,
+    chatId,
+    (userId) => removeGroupMember(workspaceId, chatId, userId, memberId),
+    [memberId],
   );
 }
 
@@ -101,7 +114,7 @@ export async function setGroupAdminAction(
   memberId: string,
   admin: boolean,
 ): Promise<FormState> {
-  return changeGroup(workspaceId, (userId) =>
+  return changeGroup(workspaceId, chatId, (userId) =>
     setGroupAdmin(workspaceId, chatId, userId, memberId, admin),
   );
 }
@@ -116,7 +129,7 @@ export async function updateGroupInfoAction(
   if (!input.ok) {
     return input.state;
   }
-  const state = await changeGroup(workspaceId, (userId) =>
+  const state = await changeGroup(workspaceId, chatId, (userId) =>
     updateGroupInfo(workspaceId, chatId, userId, input.value),
   );
   return state.success ? { success: true, message: 'Saved.' } : state;
@@ -134,18 +147,24 @@ export async function uploadGroupPhotoAction(
     return { error: limited };
   }
   const bytes = (await readUploadedBytes(formData, GROUP_PHOTO_FIELD)) ?? new Uint8Array();
-  return changeGroup(workspaceId, (userId) => updateGroupPhoto(workspaceId, chatId, userId, bytes));
+  return changeGroup(workspaceId, chatId, (userId) =>
+    updateGroupPhoto(workspaceId, chatId, userId, bytes),
+  );
 }
 
 export async function removeGroupPhotoAction(
   workspaceId: string,
   chatId: string,
 ): Promise<FormState> {
-  return changeGroup(workspaceId, (userId) => removeGroupPhoto(workspaceId, chatId, userId));
+  return changeGroup(workspaceId, chatId, (userId) =>
+    removeGroupPhoto(workspaceId, chatId, userId),
+  );
 }
 
 export async function leaveGroupAction(workspaceId: string, chatId: string): Promise<FormState> {
-  const state = await changeGroup(workspaceId, (userId) => leaveGroup(workspaceId, chatId, userId));
+  const state = await changeGroup(workspaceId, chatId, (userId) =>
+    leaveGroup(workspaceId, chatId, userId),
+  );
   if (!state.success) {
     return state;
   }

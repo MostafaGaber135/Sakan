@@ -53,16 +53,18 @@ model Member {
 }
 
 model User {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   name           String
-  email          String   @unique
-  emailVerified  Boolean  @default(false)
+  email          String    @unique
+  emailVerified  Boolean   @default(false)
   image          String?
   avatarPathname String?
   /// The language emails and notifications are written in; null until the person is seen.
   locale         String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  /// When the person last had the app open; shown as "last seen" in chats.
+  lastSeenAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   sessions            Session[]
   accounts            Account[]

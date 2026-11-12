@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { ThreadMessage } from '@/lib/chat-thread';
+import type { ReceiptStatus } from '@/lib/chat-receipts';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { Button } from '@/components/ui/button';
 import { MessageBubble, revealMessage, SystemRow } from './message-bubble';
@@ -62,6 +63,7 @@ type MessageThreadProps = {
   hasOlder: boolean;
   loadingOlder: boolean;
   onLoadOlder: () => void;
+  receiptOf: (message: ThreadMessage) => ReceiptStatus | null;
 };
 
 export function MessageThread({
@@ -71,6 +73,7 @@ export function MessageThread({
   hasOlder,
   loadingOlder,
   onLoadOlder,
+  receiptOf,
 }: MessageThreadProps) {
   const text = useDictionary().chat;
   const { scrollerRef, onScroll } = useScrollAnchor(messages[0]?.id, messages.at(-1)?.id);
@@ -105,6 +108,7 @@ export function MessageThread({
                 showAuthor={showAuthors}
                 handlers={handlers}
                 openMenuUp={index >= flipFrom && index > 2}
+                receipt={receiptOf(message)}
               />
             ),
           )}

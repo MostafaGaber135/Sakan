@@ -13,7 +13,13 @@ import type { FormState } from '@/lib/form-state';
 import type { ThreadMessage } from '@/lib/chat-thread';
 import { MESSAGE_MAX_LENGTH } from '@/lib/chat';
 import { COMPOSER_EMOJIS, insertAtCursor } from '@/lib/reactions';
-import { editMessageAction, sendLocationAction, sendMessageAction } from '@/server/actions/chat';
+import {
+  editMessageAction,
+  sendLocationAction,
+  sendMessageAction,
+  typingAction,
+} from '@/server/actions/chat';
+import { useRealtime } from './realtime';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { Message } from '@/components/i18n/message';
 import { Button } from '@/components/ui/button';
@@ -42,6 +48,9 @@ type ChatComposerProps = {
 };
 
 const INITIAL_STATE: FormState = {};
+
+/** Others hear "is typing" at most this often while someone keeps typing. */
+const TYPING_EVERY_MS = 3000;
 
 function ModeBanner({ mode, onCancel }: { mode: NonNullable<ComposerMode>; onCancel: () => void }) {
   const text = useDictionary().chat.composerModes;
@@ -86,6 +95,8 @@ export function ChatComposer({
   const [hasText, setHasText] = useState(false);
   const [recording, setRecording] = useState(false);
   const currentLocation = useCurrentLocation();
+  const realtime = useRealtime();
+  const lastTypingSent = useRef(0);
   const [sendingLocation, setSendingLocation] = useState(false);
 
   useEffect(() => {
@@ -172,6 +183,16 @@ export function ChatComposer({
   function shareLocation() {
     setDraft(null);
     currentLocation.find();
+  }
+
+  function tellOthersTyping() {
+    const socketId = realtime.socketId();
+    const now = Date.now();
+    if (!realtime.connected || !socketId || now - lastTypingSent.current < TYPING_EVERY_MS) {
+      return;
+    }
+    lastTypingSent.current = now;
+    void typingAction(workspaceId, chatId, socketId).catch(() => undefined);
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -276,7 +297,10 @@ export function ChatComposer({
           autoComplete="off"
           maxLength={MESSAGE_MAX_LENGTH}
           placeholder={draft ? dictionary.chat.media.captionPlaceholder : text.placeholder}
-          onInput={(event) => setHasText(event.currentTarget.value.trim() !== '')}
+          onInput={(event) => {
+            setHasText(event.currentTarget.value.trim() !== '');
+            tellOthersTyping();
+          }}
           hidden={recording}
           aria-describedby="chat-message-hint"
           invalid={Boolean(error)}

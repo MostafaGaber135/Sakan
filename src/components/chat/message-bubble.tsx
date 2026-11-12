@@ -1,6 +1,7 @@
 'use client';
 
-import { Ban, Forward, Star } from 'lucide-react';
+import { Ban, Check, CheckCheck, Forward, Star } from 'lucide-react';
+import type { ReceiptStatus } from '@/lib/chat-receipts';
 import { cx } from '@/lib/class-names';
 import {
   messageElementId,
@@ -136,16 +137,30 @@ function SharedLocation({ location }: { location: NonNullable<ThreadMessage['loc
   );
 }
 
-function Meta({ message }: { message: ThreadMessage }) {
+function Tick({ receipt }: { receipt: ReceiptStatus }) {
+  const text = useDictionary().chat.receipts;
+  const Icon = receipt === 'sent' ? Check : CheckCheck;
+  return (
+    <Icon
+      size={14}
+      strokeWidth={2}
+      aria-label={text[receipt]}
+      className={receipt === 'read' ? 'text-info' : undefined}
+    />
+  );
+}
+
+function Meta({ message, receipt }: { message: ThreadMessage; receipt: ReceiptStatus | null }) {
   const text = useDictionary().chat;
   if (message.sending) {
     return <span className="px-1 text-xs text-text-3">{text.composer.sending}</span>;
   }
-  if (!message.edited && !message.starred) {
+  if (!message.edited && !message.starred && !receipt) {
     return null;
   }
   return (
     <span className="flex items-center gap-1 px-1 text-xs text-text-3">
+      {receipt && <Tick receipt={receipt} />}
       {message.starred && (
         <Star
           size={11}
@@ -177,9 +192,16 @@ type MessageBubbleProps = {
   showAuthor: boolean;
   handlers: MessageHandlers;
   openMenuUp: boolean;
+  receipt: ReceiptStatus | null;
 };
 
-export function MessageBubble({ message, showAuthor, handlers, openMenuUp }: MessageBubbleProps) {
+export function MessageBubble({
+  message,
+  showAuthor,
+  handlers,
+  openMenuUp,
+  receipt,
+}: MessageBubbleProps) {
   return (
     <li
       id={messageElementId(message.id)}
@@ -221,7 +243,7 @@ export function MessageBubble({ message, showAuthor, handlers, openMenuUp }: Mes
           )}
         </div>
         {message.reactions.length > 0 && <Reactions message={message} onReact={handlers.onReact} />}
-        <Meta message={message} />
+        <Meta message={message} receipt={receipt} />
       </div>
     </li>
   );

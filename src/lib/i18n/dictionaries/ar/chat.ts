@@ -91,6 +91,29 @@ export const chat: typeof englishChat = {
     send: 'إعادة توجيه',
   },
   olderMessages: 'تحميل الرسائل الأقدم',
+  presence: {
+    online: 'متصل الآن',
+    typing: 'يكتب…',
+    personTyping: (name) => `${name} يكتب…`,
+    lastSeen: {
+      today: (time) => `آخر ظهور اليوم الساعة ${time}`,
+      yesterday: (time) => `آخر ظهور أمس الساعة ${time}`,
+      onDay: (day) => `آخر ظهور ${day}`,
+    },
+  },
+  receipts: {
+    sent: 'تم الإرسال',
+    delivered: 'تم التسليم',
+    read: 'تمت القراءة',
+  },
+  messageInfo: {
+    action: 'معلومات',
+    title: 'معلومات الرسالة',
+    readBy: 'قرأها',
+    deliveredTo: 'وصلت إلى',
+    waiting: 'لم تصل بعد',
+    nobody: 'لا أحد بعد',
+  },
   location: {
     label: 'الموقع',
     share: 'الموقع',

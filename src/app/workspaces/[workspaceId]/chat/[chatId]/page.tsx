@@ -1,8 +1,15 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { after } from 'next/server';
+import { announceChatChange } from '@/server/realtime';
 import { ArrowLeft } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
-import { findChatForMember, markChatRead, type ChatForMember } from '@/server/services/chat';
+import {
+  findChatForMember,
+  markChatRead,
+  recordSeen,
+  type ChatForMember,
+} from '@/server/services/chat';
 import { listMessages } from '@/server/services/chat-messages';
 import { listMembers } from '@/server/services/member';
 import { getAvatarUrl } from '@/server/services/profile';
@@ -15,6 +22,8 @@ import { ChatAvatar } from '@/components/chat/chat-avatar';
 import { ChatConversation } from '@/components/chat/chat-conversation';
 import { GroupInfoDialog } from '@/components/chat/group-info-dialog';
 import type { GroupMember } from '@/components/chat/group-members';
+import { ChatStatusLine } from '@/components/chat/chat-status-line';
+import type { ReceiptPerson } from '@/lib/chat-receipts';
 
 type WorkspaceMembers = Awaited<ReturnType<typeof listMembers>>;
 
@@ -46,6 +55,19 @@ function groupMembersOf(chat: ChatForMember, viewerId: string): GroupMember[] {
   }));
 }
 
+/** Everyone else in the chat, with when they last read it and last had the app open. */
+function receiptPeopleOf(chat: ChatForMember, viewerId: string): ReceiptPerson[] {
+  return chat.participants
+    .filter(({ userId }) => userId !== viewerId)
+    .map(({ user, lastReadAt }) => ({
+      id: user.id,
+      name: user.name,
+      avatarUrl: getAvatarUrl(user),
+      lastReadAt: lastReadAt?.toISOString() ?? null,
+      lastSeenAt: user.lastSeenAt?.toISOString() ?? null,
+    }));
+}
+
 function addableMembers(chat: ChatForMember, members: WorkspaceMembers) {
   const inGroup = new Set(chat.participants.map(({ userId }) => userId));
   return members
@@ -68,13 +90,19 @@ export default async function ChatPage({
   }
   const isGroup = chat.kind === 'GROUP';
 
-  const [page, dictionary, locale, members] = await Promise.all([
+  const [page, dictionary, locale, members, readSomethingNew] = await Promise.all([
     listMessages(chat.id, user.id),
     getDictionary(),
     getLocale(),
     isGroup ? listMembers(workspaceId) : Promise.resolve([]),
     markChatRead(chat.id, user.id),
+    recordSeen(user.id),
   ]);
+  if (readSomethingNew) {
+    after(() => announceChatChange(chat.id, { except: user.id }));
+  }
+  const others = receiptPeopleOf(chat, user.id);
+  const directOther = chat.kind === 'DIRECT' ? others[0] : undefined;
   const text = dictionary.chat;
   const header = headerOf(workspaceId, chat, user.id, text);
   const messages = await toThread(page.messages, {
@@ -90,7 +118,12 @@ export default async function ChatPage({
       <ChatAvatar look={header.avatar} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold">{header.title}</span>
-        {header.subtitle && <span className="truncate text-xs text-text-3">{header.subtitle}</span>}
+        <ChatStatusLine
+          chatId={chat.id}
+          viewerId={user.id}
+          fallback={header.subtitle}
+          other={directOther && { id: directOther.id, lastSeenAt: directOther.lastSeenAt }}
+        />
       </span>
     </>
   );
@@ -133,6 +166,8 @@ export default async function ChatPage({
         chatId={chat.id}
         page={{ messages, hasOlder: page.hasOlder }}
         showAuthors={chat.kind !== 'DIRECT'}
+        others={others}
+        showTicks={chat.kind !== 'BUILDING'}
       />
     </>
   );

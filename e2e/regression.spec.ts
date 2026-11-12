@@ -257,7 +257,7 @@ test.describe('admin workspace', () => {
     await resident.page.goto(`/workspaces/${workspace}/chat`);
     const chatLink = resident.page
       .getByRole('list', { name: 'Chats' })
-      .getByRole('link', { name: /Mostafa Gaber/ });
+      .getByRole('link', { name: /^Mostafa Gaber/ });
     await expect(chatLink.getByLabel('1 unread message')).toBeVisible();
     await chatLink.click();
     await expect(resident.page.getByRole('log').getByText(greeting)).toBeVisible();
@@ -411,6 +411,33 @@ test.describe('admin workspace', () => {
     await expect(map).toHaveAttribute('href', 'https://www.google.com/maps?q=30.0459,31.2243');
     await expect(page.getByText('Your current location')).toHaveCount(0);
     await context.close();
+  });
+
+  test('read ticks turn to read once the other person opens the chat', async ({ browser }) => {
+    const note = `Parcel at the door ${Date.now()}`;
+    const admin = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(admin.page, 'Nile Tower');
+    await admin.page.goto(`/workspaces/${workspace}/chat`);
+    await admin.page.getByRole('button', { name: 'New message' }).click();
+    await admin.page.getByRole('dialog').getByRole('button', { name: 'Laila Gaber' }).click();
+    await admin.page.waitForURL(/\/chat\/[^/]+$/);
+    await admin.page.getByLabel('Message', { exact: true }).fill(note);
+    await admin.page.getByLabel('Message', { exact: true }).press('Enter');
+    const mine = admin.page.getByRole('log').locator('li').filter({ hasText: note });
+    await expect(mine.getByLabel(/^(Sent|Delivered)$/)).toBeVisible({ timeout: 15_000 });
+
+    const resident = await signedInPage(browser, 'resident');
+    await resident.page.goto(`/workspaces/${workspace}/chat`);
+    await resident.page
+      .getByRole('list', { name: 'Chats' })
+      .getByRole('link', { name: /^Mostafa Gaber/ })
+      .click();
+    await expect(resident.page.getByRole('log').getByText(note)).toBeVisible();
+
+    await expect(mine.getByLabel('Read', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(admin.page.getByText(/^last seen today at /)).toBeVisible();
+    await admin.context.close();
+    await resident.context.close();
   });
 
   test('no page scrolls sideways on a phone', async ({ browser }) => {

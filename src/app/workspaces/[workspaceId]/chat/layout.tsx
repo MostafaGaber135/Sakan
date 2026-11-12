@@ -18,6 +18,8 @@ import { ChatList, type ChatListItem } from '@/components/chat/chat-list';
 import { ChatShell } from '@/components/chat/chat-shell';
 import { NewChatButtons } from '@/components/chat/new-chat-buttons';
 import { ChatPoller } from '@/components/chat/chat-poller';
+import { RealtimeProvider } from '@/components/chat/realtime';
+import { realtimeConfig } from '@/server/realtime';
 import { ChatDirectory } from '@/components/chat/chat-directory';
 
 /** How often an open chat page checks for new messages. */
@@ -121,11 +123,12 @@ export default async function ChatLayout({
     }));
 
   return (
-    <>
+    <RealtimeProvider config={realtimeConfig()} userId={user.id} workspaceId={workspaceId}>
       <ChatPoller
         activityUrl={chatActivityPath(workspaceId)}
         latest={latest?.toISOString() ?? null}
         intervalMs={CHAT_POLL_MS}
+        userId={user.id}
       />
       <MobileHeader title={text.title} />
       <div className="mb-4 hidden md:block">
@@ -153,6 +156,6 @@ export default async function ChatLayout({
       >
         <ChatDirectory chats={directory}>{children}</ChatDirectory>
       </ChatShell>
-    </>
+    </RealtimeProvider>
   );
 }

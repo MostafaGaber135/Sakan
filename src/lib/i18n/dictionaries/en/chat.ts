@@ -77,6 +77,29 @@ export const chat = {
     send: 'Forward',
   },
   olderMessages: 'Load older messages',
+  presence: {
+    online: 'Online',
+    typing: 'typing…',
+    personTyping: (name: string) => `${name} is typing…`,
+    lastSeen: {
+      today: (time: string) => `last seen today at ${time}`,
+      yesterday: (time: string) => `last seen yesterday at ${time}`,
+      onDay: (day: string) => `last seen ${day}`,
+    },
+  },
+  receipts: {
+    sent: 'Sent',
+    delivered: 'Delivered',
+    read: 'Read',
+  },
+  messageInfo: {
+    action: 'Info',
+    title: 'Message info',
+    readBy: 'Read by',
+    deliveredTo: 'Delivered to',
+    waiting: 'Not delivered yet',
+    nobody: 'Nobody yet',
+  },
   location: {
     label: 'Location',
     share: 'Location',
