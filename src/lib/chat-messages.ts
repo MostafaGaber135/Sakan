@@ -26,7 +26,9 @@ function age(message: SentMessage, now: Date) {
 }
 
 export function canEditMessage(message: SentMessage, viewerId: string, now: Date) {
-  return message.kind === 'TEXT' && isOwnLive(message, viewerId) && age(message, now) <= EDIT_WINDOW_MS;
+  return (
+    message.kind === 'TEXT' && isOwnLive(message, viewerId) && age(message, now) <= EDIT_WINDOW_MS
+  );
 }
 
 export function canDeleteForEveryone(message: SentMessage, viewerId: string, now: Date) {
