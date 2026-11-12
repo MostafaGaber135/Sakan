@@ -363,6 +363,35 @@ test.describe('admin workspace', () => {
     await context.close();
   });
 
+  test('the chat composer attaches a file, shows it before sending, and offers voice notes', async ({
+    browser,
+  }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/chat`);
+    await page.getByRole('list', { name: 'Chats' }).getByRole('link').first().click();
+    await page.waitForURL(/\/chat\/[^/]+$/);
+
+    await expect(page.getByRole('button', { name: 'Record a voice message' })).toBeVisible();
+    await page.getByLabel('Message', { exact: true }).fill('Hello');
+    await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    await page.getByLabel('Message', { exact: true }).fill('');
+
+    await page.getByRole('button', { name: 'Attach' }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('menuitem', { name: 'Document' }).click();
+    await (
+      await chooser
+    ).setFiles({ name: 'Lease.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+
+    await expect(page.getByText('Lease.pdf')).toBeVisible();
+    await expect(page.getByPlaceholder('Add a caption…')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    await page.getByRole('button', { name: 'Remove attachment' }).click();
+    await expect(page.getByText('Lease.pdf')).toHaveCount(0);
+    await context.close();
+  });
+
   test('no page scrolls sideways on a phone', async ({ browser }) => {
     const { context, page } = await signedInPage(browser, 'admin', MOBILE_WIDTH);
     const workspace = await findWorkspaceId(page, 'Nile Tower');

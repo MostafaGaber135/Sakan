@@ -10,6 +10,7 @@ import {
 } from '@/lib/chat-thread';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { Avatar } from '@/components/ui/avatar';
+import { MessageMedia } from './message-media';
 import { MessageMenu, type MessageHandlers } from './message-menu';
 
 /** Scrolls to a message already on the page and flashes it, as when tapping a quote. */
@@ -103,9 +104,12 @@ function Body({ message }: { message: ThreadMessage }) {
         </span>
       )}
       {message.replyTo && <Quote quote={message.replyTo} mine={message.mine} />}
-      <span dir="auto" className="block whitespace-pre-wrap">
-        {message.body}
-      </span>
+      {message.media && <MessageMedia media={message.media} mine={message.mine} />}
+      {message.body && (
+        <span dir="auto" className={cx('block whitespace-pre-wrap', message.media && 'mt-1.5')}>
+          {message.body}
+        </span>
+      )}
     </>
   );
 }

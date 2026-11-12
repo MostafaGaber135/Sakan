@@ -73,6 +73,7 @@ function sendingMessage(
     replyTo: replyTo
       ? { id: replyTo.id, authorName: replyTo.authorName, text: replyTo.body, deleted: false }
       : null,
+    media: null,
     reactions: [],
     systemText: null,
     sending: true,

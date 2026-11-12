@@ -14,14 +14,19 @@ describe('buildContentSecurityPolicy', () => {
     );
     expect(policy).not.toContain("script-src 'self' 'unsafe-inline'");
     expect(policy).not.toContain('unsafe-eval');
-    expect(directive(policy, 'connect-src')).toBe("connect-src 'self'");
+    expect(directive(policy, 'connect-src')).toBe(
+      "connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com",
+    );
+    expect(directive(policy, 'media-src')).toBe("media-src 'self' blob:");
   });
 
   it('adds eval and the dev socket only in development', () => {
     const policy = buildContentSecurityPolicy({ nonce: 'n', isDev: true });
 
     expect(directive(policy, 'script-src')).toContain("'unsafe-eval'");
-    expect(directive(policy, 'connect-src')).toBe("connect-src 'self' ws:");
+    expect(directive(policy, 'connect-src')).toBe(
+      "connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com ws:",
+    );
   });
 
   it('keeps framing, plugins and the service worker locked to this origin', () => {

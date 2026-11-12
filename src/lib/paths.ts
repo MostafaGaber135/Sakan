@@ -43,6 +43,20 @@ export function chatPhotoPath(workspaceId: string, chatId: string, version: stri
   return `/api/workspaces/${workspaceId}/chat/${chatId}/photo?v=${encodeURIComponent(version)}`;
 }
 
+export function chatUploadPath(workspaceId: string, chatId: string) {
+  return `/api/workspaces/${workspaceId}/chat/${chatId}/upload`;
+}
+
+export function chatMediaPath(
+  workspaceId: string,
+  chatId: string,
+  messageId: string,
+  options: { download?: boolean } = {},
+) {
+  const path = `/api/workspaces/${workspaceId}/chat/${chatId}/media/${messageId}`;
+  return options.download ? `${path}?download=1` : path;
+}
+
 export function chatActivityPath(workspaceId: string) {
   return `/api/workspaces/${workspaceId}/chat/activity`;
 }

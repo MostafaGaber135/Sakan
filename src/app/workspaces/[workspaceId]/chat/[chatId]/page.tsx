@@ -77,7 +77,13 @@ export default async function ChatPage({
   ]);
   const text = dictionary.chat;
   const header = headerOf(workspaceId, chat, user.id, text);
-  const messages = await toThread(page.messages, { viewerId: user.id, locale, text });
+  const messages = await toThread(page.messages, {
+    workspaceId,
+    chatId: chat.id,
+    viewerId: user.id,
+    locale,
+    text,
+  });
 
   const heading = (
     <>

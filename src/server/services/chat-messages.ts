@@ -1,6 +1,7 @@
 import 'server-only';
-import type { Prisma } from '@/generated/prisma/client';
+import type { ChatMessageKind, Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db';
+import { deleteFile } from '@/server/storage';
 import { COMPOSER_EMOJIS, REACTION_EMOJIS } from '@/lib/reactions';
 import {
   canDeleteForEveryone,
@@ -31,8 +32,10 @@ function messageInclude(viewerId: string) {
         body: true,
         deletedAt: true,
         author: { select: { id: true, name: true } },
+        media: { select: { fileName: true } },
       },
     },
+    media: true,
     reactions: {
       orderBy: { createdAt: 'asc' },
       include: { user: { select: { id: true, name: true } } },
@@ -75,9 +78,23 @@ export async function listMessages(chatId: string, viewerId: string, cursor: Cur
   return { messages: newestFirst.slice(0, MESSAGE_PAGE_SIZE).reverse(), hasOlder };
 }
 
-async function findMessage(chatId: string, messageId: string) {
+/** Text and media messages that still exist; not group events or deleted ones. */
+function isLiveMessage(message: { kind: string; deletedAt: Date | null }) {
+  return message.kind !== 'SYSTEM' && !message.deletedAt;
+}
+
+/** Deletes a stored file once no message (forwarded copies included) points at it any more. */
+async function releaseMediaFile(pathname: string) {
+  const stillUsed = await prisma.chatMedia.count({ where: { pathname } });
+  if (stillUsed === 0) {
+    await deleteFile(pathname);
+  }
+}
+
+export async function findMessage(chatId: string, messageId: string) {
   const message = await prisma.chatMessage.findFirst({
     where: { id: messageId, conversationId: chatId },
+    include: { media: true },
   });
   if (!message) {
     throw new ChatError(MESSAGE_NOT_FOUND);
@@ -85,15 +102,21 @@ async function findMessage(chatId: string, messageId: string) {
   return message;
 }
 
-async function assertReplyTarget(chatId: string, replyToId: string | undefined) {
+export async function assertReplyTarget(chatId: string, replyToId: string | undefined) {
   if (replyToId) {
     await findMessage(chatId, replyToId);
   }
 }
 
-type NewMessage = { body: string; replyToId?: string; forwarded?: boolean };
+type NewMessage = {
+  body: string;
+  kind?: ChatMessageKind;
+  replyToId?: string;
+  forwarded?: boolean;
+  media?: Omit<Prisma.ChatMediaCreateWithoutMessageInput, 'id'>;
+};
 
-function insertMessage(
+export function insertMessage(
   client: Prisma.TransactionClient,
   chatId: string,
   authorId: string,
@@ -104,13 +127,15 @@ function insertMessage(
       conversationId: chatId,
       authorId,
       body: input.body,
+      kind: input.kind ?? 'TEXT',
       replyToId: input.replyToId,
       forwarded: input.forwarded ?? false,
+      media: input.media ? { create: input.media } : undefined,
     },
   });
 }
 
-async function afterSending(
+export async function afterSending(
   client: Prisma.TransactionClient,
   chatId: string,
   authorId: string,
@@ -164,14 +189,19 @@ export async function deleteMessageForEveryone(
   if (!canDeleteForEveryone(message, userId, now)) {
     throw new ChatError(CANNOT_DELETE_FOR_EVERYONE);
   }
+  const media = await prisma.chatMedia.findUnique({ where: { messageId } });
   await prisma.$transaction([
     prisma.chatMessage.update({
       where: { id: messageId },
       data: { body: '', deletedAt: now, editedAt: null },
     }),
     prisma.chatMessageReaction.deleteMany({ where: { messageId } }),
+    prisma.chatMedia.deleteMany({ where: { messageId } }),
     touchChat(prisma, chatId, now),
   ]);
+  if (media) {
+    await releaseMediaFile(media.pathname);
+  }
 }
 
 /** Hides a message from this person only; anyone may do it to any message they can see. */
@@ -195,7 +225,7 @@ export async function reactToMessage(
   emoji: string | null,
 ) {
   const message = await findMessage(chatId, messageId);
-  if (message.kind !== 'TEXT' || message.deletedAt) {
+  if (!isLiveMessage(message)) {
     throw new ChatError(CANNOT_REACT);
   }
   if (emoji !== null && !ALLOWED_REACTIONS.has(emoji)) {
@@ -216,7 +246,7 @@ export async function reactToMessage(
 /** Stars or unstars a message for this person; says whether it is starred now. */
 export async function toggleStar(chatId: string, messageId: string, userId: string) {
   const message = await findMessage(chatId, messageId);
-  if (message.kind !== 'TEXT' || message.deletedAt) {
+  if (!isLiveMessage(message)) {
     throw new ChatError(MESSAGE_NOT_FOUND);
   }
   const removed = await prisma.chatMessageStar.deleteMany({ where: { messageId, userId } });
@@ -239,6 +269,14 @@ async function assertForwardTargets(workspaceId: string, userId: string, targetI
   }
 }
 
+function copyOfMedia(media: Prisma.ChatMediaGetPayload<object> | null) {
+  if (!media) {
+    return undefined;
+  }
+  const { pathname, contentType, sizeBytes, fileName, width, height, durationMs } = media;
+  return { pathname, contentType, sizeBytes, fileName, width, height, durationMs };
+}
+
 export async function forwardMessage(
   workspaceId: string,
   sourceChatId: string,
@@ -247,7 +285,7 @@ export async function forwardMessage(
   targetChatIds: string[],
 ) {
   const message = await findMessage(sourceChatId, messageId);
-  if (message.kind !== 'TEXT' || message.deletedAt) {
+  if (!isLiveMessage(message)) {
     throw new ChatError(CANNOT_FORWARD);
   }
   const targets = [...new Set(targetChatIds)];
@@ -257,7 +295,9 @@ export async function forwardMessage(
     for (const chatId of targets) {
       const copy = await insertMessage(transaction, chatId, userId, {
         body: message.body,
+        kind: message.kind,
         forwarded: true,
+        media: copyOfMedia(message.media),
       });
       await afterSending(transaction, chatId, userId, copy.createdAt);
     }
@@ -280,6 +320,7 @@ export async function listStarredMessages(workspaceId: string, userId: string) {
       message: {
         include: {
           author: { select: PERSON_SELECT },
+          media: true,
           conversation: {
             include: {
               participants: { include: { user: { select: { id: true, name: true } } } },

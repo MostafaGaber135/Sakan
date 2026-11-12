@@ -1,13 +1,26 @@
 import { canDeleteForEveryone, canEditMessage } from '@/lib/chat-messages';
+import type { MediaKind } from '@/lib/chat-media';
 
 /** A message as the chat page shows it; built on the server, read by client components. */
 export type ThreadReaction = { emoji: string; count: number; mine: boolean; names: string[] };
 
 export type ThreadQuote = { id: string; authorName: string; text: string; deleted: boolean };
 
+export type ThreadMedia = {
+  kind: MediaKind;
+  url: string;
+  downloadUrl: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  durationMs: number | null;
+};
+
 export type ThreadMessage = {
   id: string;
-  kind: 'TEXT' | 'SYSTEM';
+  kind: 'TEXT' | 'SYSTEM' | MediaKind;
   mine: boolean;
   authorId: string;
   authorName: string;
@@ -22,6 +35,7 @@ export type ThreadMessage = {
   forwarded: boolean;
   starred: boolean;
   replyTo: ThreadQuote | null;
+  media: ThreadMedia | null;
   reactions: ThreadReaction[];
   /** The sentence a SYSTEM message reads as. */
   systemText: string | null;
@@ -62,7 +76,7 @@ export function threadPermissions(message: ThreadMessage, now: Date) {
     createdAt: new Date(message.createdAt),
     deletedAt: message.deleted ? new Date(message.createdAt) : null,
   };
-  const live = message.kind === 'TEXT' && !message.deleted && !message.sending;
+  const live = message.kind !== 'SYSTEM' && !message.deleted && !message.sending;
   return {
     canReact: live,
     canReply: live,

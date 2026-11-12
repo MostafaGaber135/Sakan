@@ -4,14 +4,26 @@ import { getAvatarUrl } from '@/server/services/profile';
 import type { ChatMessageRow } from '@/server/services/chat-messages';
 import { startsNewBlock } from '@/lib/chat';
 import { describeChatEvent, parseChatEvent, type ChatEvent } from '@/lib/chat-messages';
-import { summarizeChatReactions, type ThreadMessage, type ThreadQuote } from '@/lib/chat-thread';
+import {
+  summarizeChatReactions,
+  type ThreadMedia,
+  type ThreadMessage,
+  type ThreadQuote,
+} from '@/lib/chat-thread';
+import { isMediaKind, mediaSummary } from '@/lib/chat-media';
 import { formatCairoDayMonthTime } from '@/lib/format';
 import type { Dictionary, Locale } from '@/lib/i18n';
-import { chatPhotoPath } from '@/lib/paths';
+import { chatMediaPath, chatPhotoPath } from '@/lib/paths';
 import type { ConversationKind } from '@/generated/prisma/client';
 import type { ChatAvatarLook } from '@/components/chat/chat-avatar';
 
-type ViewContext = { viewerId: string; locale: Locale; text: Dictionary['chat'] };
+type ViewContext = {
+  workspaceId: string;
+  chatId: string;
+  viewerId: string;
+  locale: Locale;
+  text: Dictionary['chat'];
+};
 
 function eventPeople(event: ChatEvent | null) {
   return event && 'userIds' in event ? event.userIds : [];
@@ -36,6 +48,35 @@ async function namesForEvents(rows: ChatMessageRow[]) {
   return new Map(users.map((user) => [user.id, user.name]));
 }
 
+type Quoted = NonNullable<ChatMessageRow['replyTo']>;
+
+/** A quoted media message shows its caption, or what it is ("Photo", the file name). */
+function quoteText(quoted: Quoted, text: Dictionary['chat']) {
+  if (quoted.body || !isMediaKind(quoted.kind)) {
+    return quoted.body;
+  }
+  return mediaSummary(quoted.kind, quoted.media?.fileName ?? '', text.media);
+}
+
+function mediaOf(row: ChatMessageRow, context: ViewContext): ThreadMedia | null {
+  const { media } = row;
+  if (!media || !isMediaKind(row.kind) || row.deletedAt) {
+    return null;
+  }
+  const { workspaceId, chatId } = context;
+  return {
+    kind: row.kind,
+    url: chatMediaPath(workspaceId, chatId, row.id),
+    downloadUrl: chatMediaPath(workspaceId, chatId, row.id, { download: true }),
+    fileName: media.fileName,
+    contentType: media.contentType,
+    sizeBytes: media.sizeBytes,
+    width: media.width,
+    height: media.height,
+    durationMs: media.durationMs,
+  };
+}
+
 function quoteOf(row: ChatMessageRow, text: Dictionary['chat']): ThreadQuote | null {
   const quoted = row.replyTo;
   if (!quoted) {
@@ -45,7 +86,7 @@ function quoteOf(row: ChatMessageRow, text: Dictionary['chat']): ThreadQuote | n
   return {
     id: quoted.id,
     authorName: quoted.author.name,
-    text: deleted ? text.message.deleted : quoted.body,
+    text: deleted ? text.message.deleted : quoteText(quoted, text),
     deleted,
   };
 }
@@ -86,6 +127,7 @@ function toThreadMessage(
     forwarded: row.forwarded,
     starred: row.stars.length > 0,
     replyTo: quoteOf(row, context.text),
+    media: mediaOf(row, context),
     reactions: summarizeChatReactions(
       row.reactions.map((reaction) => ({
         emoji: reaction.emoji,

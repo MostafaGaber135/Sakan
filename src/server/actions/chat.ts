@@ -7,7 +7,13 @@ import { checkRateLimits } from '@/server/rate-limit';
 import { getDictionary, getLocale } from '@/server/i18n';
 import { toThread } from '@/server/chat-view';
 import { rateLimitCheck } from '@/lib/rate-limits';
-import { chatMessageSchema, editMessageSchema } from '@/lib/validators/chat';
+import {
+  chatMessageSchema,
+  editMessageSchema,
+  mediaMessageSchema,
+  type MediaMessageInput,
+} from '@/lib/validators/chat';
+import { sendMediaMessage } from '@/server/services/chat-media';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import { chatPath, chatStarredPath, workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
@@ -60,6 +66,29 @@ export async function sendMessageAction(
 
   const { body, replyToId } = input.value;
   const result = await tryDomainOperation(() => sendMessage(chatId, user.id, body, replyToId));
+  if (!result.ok) {
+    return result.state;
+  }
+  refreshChat(workspaceId, chatId);
+  return { success: true };
+}
+
+/** Turns a file the browser already uploaded into a message, after the server checks it. */
+export async function sendMediaMessageAction(
+  workspaceId: string,
+  chatId: string,
+  input: MediaMessageInput,
+): Promise<FormState> {
+  const { user } = await requireChat(workspaceId, chatId);
+  const parsed = mediaMessageSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: 'This file type or size is not allowed.' };
+  }
+  const limited = await messageRateLimit(user.id);
+  if (limited) {
+    return { error: limited };
+  }
+  const result = await tryDomainOperation(() => sendMediaMessage(chatId, user.id, parsed.data));
   if (!result.ok) {
     return result.state;
   }
@@ -176,6 +205,8 @@ export async function loadOlderMessagesAction(
     getLocale(),
   ]);
   const messages = await toThread(page.messages, {
+    workspaceId,
+    chatId,
     viewerId: user.id,
     locale,
     text: dictionary.chat,

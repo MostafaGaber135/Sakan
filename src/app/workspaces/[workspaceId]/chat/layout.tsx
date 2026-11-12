@@ -8,6 +8,7 @@ import { Star } from 'lucide-react';
 import { chatAvatar } from '@/server/chat-view';
 import { chatTitle } from '@/lib/chat';
 import { describeChatEvent, parseChatEvent } from '@/lib/chat-messages';
+import { isMediaKind, mediaSummary } from '@/lib/chat-media';
 import { formatCairoDate, formatCairoDayMonth, formatCairoTime } from '@/lib/format';
 import { chatActivityPath, chatPath, chatStarredPath } from '@/lib/paths';
 import type { Dictionary, Locale } from '@/lib/i18n';
@@ -50,7 +51,11 @@ function messagePreview(last: LastMessage, viewerId: string, text: Dictionary['c
   if (last.deletedAt) {
     return last.author.id === viewerId ? text.message.youDeleted : text.message.deleted;
   }
-  return last.body;
+  if (!isMediaKind(last.kind)) {
+    return last.body;
+  }
+  const label = mediaSummary(last.kind, last.media?.fileName ?? '', text.media);
+  return last.body ? `${label} · ${last.body}` : label;
 }
 
 function previewOf(chat: Chat, viewerId: string, text: Dictionary['chat']) {

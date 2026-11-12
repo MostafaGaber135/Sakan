@@ -1,6 +1,13 @@
 'use client';
 
-import { useActionState, useEffect, useRef, type KeyboardEvent } from 'react';
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
 import { Check, Pencil, Reply, SendHorizontal, X } from 'lucide-react';
 import type { FormState } from '@/lib/form-state';
 import type { ThreadMessage } from '@/lib/chat-thread';
@@ -14,6 +21,12 @@ import { EmojiPicker } from '@/components/ui/emoji-picker';
 import { FieldError } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/input';
 import { useActionSuccess } from '@/components/ui/use-action-success';
+import { useToast } from '@/components/ui/toast';
+import { kindForFile } from '@/lib/media-prep';
+import { AttachButton } from './attach-button';
+import { MediaDraftBar, type MediaDraft } from './media-draft';
+import { useMediaSender } from './use-media-sender';
+import { VoiceRecorder, type VoiceNote } from './voice-recorder';
 
 export type ComposerMode =
   { type: 'reply'; message: ThreadMessage } | { type: 'edit'; message: ThreadMessage } | null;
@@ -66,6 +79,11 @@ export function ChatComposer({
   const modeRef = useRef(mode);
   const dictionary = useDictionary();
   const text = dictionary.chat.composer;
+  const showToast = useToast();
+  const media = useMediaSender(workspaceId, chatId);
+  const [draft, setDraft] = useState<MediaDraft | null>(null);
+  const [hasText, setHasText] = useState(false);
+  const [recording, setRecording] = useState(false);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -89,11 +107,11 @@ export function ChatComposer({
       if (body) {
         onSending(body, current?.type === 'reply' ? current.message : null);
       }
-      formRef.current?.reset();
-      onCancelMode();
+      clearComposer();
       const result = await sendMessageAction(workspaceId, chatId, previous, formData);
       if (!result.success && bodyRef.current) {
         bodyRef.current.value = body;
+        setHasText(Boolean(body));
       }
       return result;
     },
@@ -103,17 +121,56 @@ export function ChatComposer({
 
   useActionSuccess(state, () => {
     if (modeRef.current?.type === 'edit') {
-      formRef.current?.reset();
-      onCancelMode();
+      clearComposer();
     }
     bodyRef.current?.focus();
   });
 
+  function clearComposer() {
+    formRef.current?.reset();
+    setHasText(false);
+    onCancelMode();
+  }
+
+  function replyToId() {
+    const current = modeRef.current;
+    return current?.type === 'reply' ? current.message.id : undefined;
+  }
+
+  async function sendAttachment(file: File, kind: MediaDraft['kind'], durationMs?: number) {
+    const caption = bodyRef.current?.value.trim() ?? '';
+    const error = await media.send(file, kind, { caption, replyToId: replyToId(), durationMs });
+    if (error) {
+      showToast({ tone: 'danger', title: error });
+      return;
+    }
+    setDraft(null);
+    clearComposer();
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!draft) {
+      return;
+    }
+    event.preventDefault();
+    if (!media.progress) {
+      void sendAttachment(draft.file, draft.kind);
+    }
+  }
+
+  function onPick(file: File, asDocument: boolean) {
+    setDraft({ file, kind: kindForFile(file, asDocument) });
+    bodyRef.current?.focus();
+  }
+
+  function onVoiceNote(note: VoiceNote) {
+    void sendAttachment(note.file, 'AUDIO', note.durationMs);
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Escape' && modeRef.current) {
       event.preventDefault();
-      formRef.current?.reset();
-      onCancelMode();
+      clearComposer();
       return;
     }
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -134,27 +191,40 @@ export function ChatComposer({
   }
 
   function cancelMode() {
-    formRef.current?.reset();
-    onCancelMode();
+    clearComposer();
   }
 
   const editing = mode?.type === 'edit';
+  const busy = media.progress !== null;
+  const canSend = editing || hasText || draft !== null;
 
   return (
     <form
       ref={formRef}
       action={formAction}
+      onSubmit={onSubmit}
       className="flex flex-col gap-1.5 border-t border-border px-3 py-2"
     >
       {mode && <ModeBanner mode={mode} onCancel={cancelMode} />}
+      {draft && (
+        <MediaDraftBar draft={draft} progress={media.progress} onRemove={() => setDraft(null)} />
+      )}
+      {!draft && media.progress && (
+        <p className="text-xs text-text-3" aria-live="polite">
+          {dictionary.chat.media.uploading(media.progress.percent)}
+        </p>
+      )}
       {mode?.type === 'reply' && <input type="hidden" name="replyToId" value={mode.message.id} />}
       <div className="flex items-end gap-2">
-        <EmojiPicker
-          emojis={COMPOSER_EMOJIS}
-          side="above"
-          label={dictionary.comments.addEmoji}
-          onPick={addEmoji}
-        />
+        <div className={recording ? 'hidden' : 'flex items-end gap-1'}>
+          <EmojiPicker
+            emojis={COMPOSER_EMOJIS}
+            side="above"
+            label={dictionary.comments.addEmoji}
+            onPick={addEmoji}
+          />
+          {!editing && <AttachButton disabled={busy} onPick={onPick} />}
+        </div>
         <label htmlFor="chat-message" className="sr-only">
           {text.label}
         </label>
@@ -164,24 +234,35 @@ export function ChatComposer({
           name="body"
           dir="auto"
           rows={1}
-          required
+          required={!draft}
           autoComplete="off"
           maxLength={MESSAGE_MAX_LENGTH}
-          placeholder={text.placeholder}
+          placeholder={draft ? dictionary.chat.media.captionPlaceholder : text.placeholder}
+          onInput={(event) => setHasText(event.currentTarget.value.trim() !== '')}
+          hidden={recording}
           aria-describedby="chat-message-hint"
           invalid={Boolean(error)}
           onKeyDown={onKeyDown}
           className="max-h-32 min-h-10! flex-1 resize-none!"
         />
-        <Button
-          type="submit"
-          variant="primary"
-          icon={editing ? Check : SendHorizontal}
-          iconOnly
-          loading={pending && editing}
-          aria-label={editing ? dictionary.chat.composerModes.save : text.send}
-          className={editing ? undefined : 'icon-flip'}
-        />
+        {canSend ? (
+          <Button
+            type="submit"
+            variant="primary"
+            icon={editing ? Check : SendHorizontal}
+            iconOnly
+            disabled={busy}
+            loading={(pending && editing) || busy}
+            aria-label={editing ? dictionary.chat.composerModes.save : text.send}
+            className={editing ? undefined : 'icon-flip'}
+          />
+        ) : (
+          <VoiceRecorder
+            disabled={busy}
+            onRecorded={onVoiceNote}
+            onRecordingChange={setRecording}
+          />
+        )}
       </div>
       <p id="chat-message-hint" className="hidden text-xs text-text-3 md:block">
         {text.hint}

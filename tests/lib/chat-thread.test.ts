@@ -39,6 +39,7 @@ describe('threadPermissions', () => {
     forwarded: false,
     starred: false,
     replyTo: null,
+    media: null,
     reactions: [],
     systemText: null,
   };

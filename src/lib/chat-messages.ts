@@ -17,8 +17,8 @@ type SentMessage = {
   deletedAt: Date | null;
 };
 
-function isOwnLiveText(message: SentMessage, viewerId: string) {
-  return message.kind === 'TEXT' && !message.deletedAt && message.authorId === viewerId;
+function isOwnLive(message: SentMessage, viewerId: string) {
+  return message.kind !== 'SYSTEM' && !message.deletedAt && message.authorId === viewerId;
 }
 
 function age(message: SentMessage, now: Date) {
@@ -26,11 +26,11 @@ function age(message: SentMessage, now: Date) {
 }
 
 export function canEditMessage(message: SentMessage, viewerId: string, now: Date) {
-  return isOwnLiveText(message, viewerId) && age(message, now) <= EDIT_WINDOW_MS;
+  return message.kind === 'TEXT' && isOwnLive(message, viewerId) && age(message, now) <= EDIT_WINDOW_MS;
 }
 
 export function canDeleteForEveryone(message: SentMessage, viewerId: string, now: Date) {
-  return isOwnLiveText(message, viewerId) && age(message, now) <= DELETE_FOR_EVERYONE_WINDOW_MS;
+  return isOwnLive(message, viewerId) && age(message, now) <= DELETE_FOR_EVERYONE_WINDOW_MS;
 }
 
 const userIds = z.array(z.string()).min(1);

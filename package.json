@@ -22,6 +22,7 @@
     "better-auth": "1.7.14",
     "dotenv": "^18.0.9",
     "lucide-react": "^1.66.0",
+    "mediabunny": "1.63.0",
     "motion": "^14.9.0",
     "next": "16.4.3",
     "pg": "^8.23.1",

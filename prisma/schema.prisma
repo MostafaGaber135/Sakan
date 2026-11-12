@@ -517,6 +517,11 @@ enum ChatMessageKind {
   TEXT
   /// Group events such as members added or the name changed; the details are in `event`.
   SYSTEM
+  IMAGE
+  VIDEO
+  /// Voice messages and audio files.
+  AUDIO
+  FILE
 }
 
 enum ConversationKind {
@@ -588,6 +593,7 @@ model ChatMessage {
   reactions    ChatMessageReaction[]
   stars        ChatMessageStar[]
   hiddenFor    ChatMessageHidden[]
+  media        ChatMedia?
 
   @@index([conversationId, createdAt])
 }
@@ -629,4 +635,21 @@ model ChatMessageHidden {
   user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([messageId, userId])
+}
+
+/// The file of an IMAGE, VIDEO, AUDIO or FILE message. Forwarded copies share the stored file.
+model ChatMedia {
+  id          String @id @default(cuid())
+  messageId   String @unique
+  pathname    String
+  contentType String
+  sizeBytes   Int
+  fileName    String
+  width       Int?
+  height      Int?
+  durationMs  Int?
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([pathname])
 }

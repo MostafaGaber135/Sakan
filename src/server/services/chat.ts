@@ -190,7 +190,10 @@ export async function listChats(workspaceId: string, userId: string) {
           where: { hiddenFor: { none: { userId } } },
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           take: 1,
-          include: { author: { select: { id: true, name: true } } },
+          include: {
+            author: { select: { id: true, name: true } },
+            media: { select: { fileName: true } },
+          },
         },
       },
     }),

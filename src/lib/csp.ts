@@ -1,6 +1,9 @@
 export const NONCE_HEADER = 'x-nonce';
 export const CSP_HEADER = 'Content-Security-Policy';
 
+/** Chat attachments upload straight from the browser to Vercel Blob. */
+const BLOB_UPLOAD_ORIGINS = 'https://vercel.com https://*.blob.vercel-storage.com';
+
 type PolicyOptions = { nonce: string; isDev: boolean };
 
 /**
@@ -14,8 +17,9 @@ export function buildContentSecurityPolicy({ nonce, isDev }: PolicyOptions) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
     "font-src 'self'",
-    `connect-src 'self'${isDev ? ' ws:' : ''}`,
+    `connect-src 'self' ${BLOB_UPLOAD_ORIGINS}${isDev ? ' ws:' : ''}`,
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",
