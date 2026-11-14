@@ -4,6 +4,7 @@ import { requireMember } from '@/server/auth/permissions';
 import { getAvatarUrl } from '@/server/services/profile';
 import { listAssignees, listMaintenanceRequests } from '@/server/services/maintenance';
 import { listUnits } from '@/server/services/unit';
+import { withUnitLabels } from '@/lib/unit-label';
 import { listUserUnits } from '@/server/services/resident';
 import { can } from '@/lib/permissions';
 import type { Dictionary } from '@/lib/i18n';
@@ -182,7 +183,7 @@ export default async function MaintenancePage({
       </div>
       <ReportProblemDialog
         workspaceId={workspaceId}
-        units={units.map((unit) => ({ id: unit.id, label: unit.number }))}
+        units={withUnitLabels(units).map((unit) => ({ id: unit.id, label: unit.label }))}
         defaultUnitId={seesAllUnits ? null : (units[0]?.id ?? null)}
       />
       {canAssign && (

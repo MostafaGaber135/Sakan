@@ -5,6 +5,7 @@ import { DomainError } from '@/lib/errors';
 import { periodRange, splitAmount } from '@/lib/money';
 import { utcMidnight } from '@/lib/dates';
 import { splitWeight } from '@/lib/expense-split';
+import { withUnitLabels } from '@/lib/unit-label';
 import type { ExpenseInput } from '@/lib/validators/ledger';
 
 export class ExpenseError extends DomainError {}
@@ -22,7 +23,13 @@ type SplitExpense = {
 };
 
 const SPLIT_ORDER = [{ building: { createdAt: 'asc' as const } }, { number: 'asc' as const }];
-const SPLIT_FIELDS = { id: true, number: true, areaSqm: true, occupants: true } as const;
+const SPLIT_FIELDS = {
+  id: true,
+  number: true,
+  areaSqm: true,
+  occupants: true,
+  building: { select: { name: true } },
+} as const;
 
 async function listUnitsToSplit(transaction: Prisma.TransactionClient, workspaceId: string) {
   const units = await transaction.unit.findMany({
@@ -215,9 +222,10 @@ export async function getFundBalance(workspaceId: string) {
 }
 
 export async function listSplitUnits(workspaceId: string) {
-  return prisma.unit.findMany({
+  const units = await prisma.unit.findMany({
     where: { workspaceId },
     orderBy: SPLIT_ORDER,
     select: SPLIT_FIELDS,
   });
+  return withUnitLabels(units);
 }

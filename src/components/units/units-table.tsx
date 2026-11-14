@@ -16,6 +16,7 @@ import { cx } from '@/lib/class-names';
 import { balanceStatus } from '@/lib/balances';
 import type { Dictionary } from '@/lib/i18n';
 import { getDictionary } from '@/server/i18n';
+import { unitLabels } from '@/lib/unit-label';
 import { BalancePill, balanceTextClass } from '@/components/money/balance-pill';
 
 type UnitResident = { userId: string; name: string; type: string; isRepresentative: boolean };
@@ -23,6 +24,7 @@ type UnitResident = { userId: string; name: string; type: string; isRepresentati
 export type UnitRow = {
   id: string;
   number: string;
+  building: { name: string };
   floor: number;
   areaSqm: number;
   occupants: number;
@@ -86,6 +88,8 @@ export async function UnitsTable({
   totals,
 }: UnitsTableProps) {
   const text = (await getDictionary()).units.table;
+  // Labelled within the rows shown, so one building's tab never repeats its own name.
+  const labels = unitLabels(rows);
   const directionOf = (column: UnitSortColumn) =>
     sort.column === column ? sort.direction : undefined;
 
@@ -127,7 +131,7 @@ export async function UnitsTable({
                     scroll={false}
                     className="text-text no-underline hover:underline"
                   >
-                    {unit.number}
+                    {labels.get(unit.id)}
                   </Link>
                 </Td>
                 <Td numeric>{unit.floor}</Td>
@@ -184,6 +188,7 @@ export async function UnitsList({
   unitHref: (unitId: string) => string;
 }) {
   const dictionary = await getDictionary();
+  const labels = unitLabels(rows);
   return (
     <ul className="-mx-4 border-y border-border bg-surface md:hidden">
       {rows.map((unit) => (
@@ -193,7 +198,7 @@ export async function UnitsList({
             className="flex min-h-14 items-center gap-3 px-4 py-3 text-text no-underline"
           >
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold">{unit.number}</span>
+              <span className="block font-semibold">{labels.get(unit.id)}</span>
               <span className="block text-xs text-text-3">
                 {dictionary.units.table.mobileMeta(unit.floor, unit.areaSqm, unit.occupants)}
               </span>

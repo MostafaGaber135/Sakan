@@ -145,7 +145,11 @@ export async function OutcomeCards({ tally }: { tally: PollTally }) {
   );
 }
 
-export async function UnitsVotedCard({ units }: { units: { number: string; voted: boolean }[] }) {
+export async function UnitsVotedCard({
+  units,
+}: {
+  units: { id: string; label: string; voted: boolean }[];
+}) {
   const text = (await getDictionary()).community.polls.results;
   return (
     <Card aria-labelledby="units-voted-heading">
@@ -155,12 +159,12 @@ export async function UnitsVotedCard({ units }: { units: { number: string; voted
         </h2>
         <ul className="flex flex-wrap gap-1.5">
           {units.map((unit) => (
-            <li key={unit.number}>
+            <li key={unit.id}>
               <Pill tone={unit.voted ? 'success' : 'outline'}>
                 <span className="sr-only">
                   {unit.voted ? text.votedPrefix : text.notVotedPrefix}
                 </span>
-                {unit.number}
+                {unit.label}
               </Pill>
             </li>
           ))}

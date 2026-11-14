@@ -16,7 +16,7 @@ import { useActionSuccess } from '@/components/ui/use-action-success';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import type { Dictionary } from '@/lib/i18n';
 
-type PayableUnit = { id: string; number: string; balance: number };
+type PayableUnit = { id: string; label: string; balance: number };
 
 type RecordPaymentCardProps = {
   workspaceId: string;
@@ -28,11 +28,11 @@ const INITIAL_STATE: FormState = {};
 
 function unitOptionLabel(unit: PayableUnit, text: Dictionary['finance']['payment']) {
   if (unit.balance > 0) {
-    return text.owes(unit.number, formatEGP(unit.balance));
+    return text.owes(unit.label, formatEGP(unit.balance));
   }
   return unit.balance < 0
-    ? text.credit(unit.number, formatEGP(-unit.balance))
-    : text.paidUp(unit.number);
+    ? text.credit(unit.label, formatEGP(-unit.balance))
+    : text.paidUp(unit.label);
 }
 
 function suggestedAmount(unit: PayableUnit | undefined) {
@@ -60,7 +60,7 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
       tone: 'success',
       title: result.message ?? text.recorded,
       body: unit
-        ? text.recordedBody(formatEGP(parseEgpToPiasters(amount) ?? 0), unit.number)
+        ? text.recordedBody(formatEGP(parseEgpToPiasters(amount) ?? 0), unit.label)
         : undefined,
     });
     // Clearing the amount keeps a second click from recording the same payment again.
@@ -117,7 +117,7 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
           loading={pending}
           disabled={!unit || !piasters}
         >
-          {unit && piasters ? text.recordFor(formatEGP(piasters), unit.number) : text.title}
+          {unit && piasters ? text.recordFor(formatEGP(piasters), unit.label) : text.title}
         </Button>
         <p className="text-xs text-text-3">{text.permanent}</p>
       </form>

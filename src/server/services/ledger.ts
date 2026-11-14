@@ -2,6 +2,7 @@ import 'server-only';
 import { prisma, type DbClient } from '@/server/db';
 import { isUniqueConstraintError } from '@/server/db-errors';
 import { DomainError } from '@/lib/errors';
+import { withUnitLabels } from '@/lib/unit-label';
 import { calculateMonthlyFee, isValidPeriod, periodRange, type FeePlanInput } from '@/lib/money';
 
 export class LedgerError extends DomainError {}
@@ -239,7 +240,7 @@ export async function listUnitBalanceDetails(workspaceId: string) {
   const balanceByUnit = new Map(sums.map((row) => [row.unitId, row._sum.amountPiasters ?? 0]));
   const lastPaymentByUnit = new Map(lastPayments.map((row) => [row.unitId, row._max.createdAt]));
 
-  return units.map(({ residents, ...unit }) => {
+  return withUnitLabels(units).map(({ residents, ...unit }) => {
     const summaries = residents.map((resident) => ({
       userId: resident.userId,
       name: resident.user.name,

@@ -29,7 +29,7 @@ import { Modal } from '@/components/ui/modal';
 import { expenseSchema } from '@/lib/validators/ledger';
 import { RECORD_EXPENSE_DIALOG } from '@/lib/dialogs';
 
-type SplitUnit = { id: string; number: string; areaSqm: number; occupants: number };
+type SplitUnit = { id: string; label: string; areaSqm: number; occupants: number };
 type SplitChoice = SplitMethod | 'NONE';
 type DialogText = Dictionary['expenses']['dialog'];
 
@@ -91,7 +91,7 @@ function SharePreview({
           <tbody>
             {units.map((unit, index) => (
               <tr key={unit.id}>
-                <Td className="py-2 font-medium">{unit.number}</Td>
+                <Td className="py-2 font-medium">{unit.label}</Td>
                 <Td className="py-2 text-text-3">{basisLabel(method, unit, total, text)}</Td>
                 <Td numeric className="py-2">
                   <FadeValue value={formatAmount(shares[index])} />

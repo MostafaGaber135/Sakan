@@ -21,6 +21,7 @@ import { getDictionary, getLocale } from '@/server/i18n';
 export type BalanceRowData = {
   id: string;
   number: string;
+  label: string;
   balance: number;
   representative: { name: string } | null;
   lastPaymentAt: Date | null;
@@ -72,7 +73,7 @@ export async function BalancesTable({
           <MotionRows>
             {rows.map((row) => (
               <MotionTr key={row.id} selected={row.id === selectedUnitId}>
-                <Td className="font-medium">{row.number}</Td>
+                <Td className="font-medium">{row.label}</Td>
                 <Td>{row.representative?.name ?? <span className="text-text-3">—</span>}</Td>
                 <Td className="whitespace-nowrap">
                   {row.lastPaymentAt ? (
@@ -140,7 +141,7 @@ export async function BalancesList({
             className="flex min-h-14 items-center gap-3 px-4 py-3 text-text no-underline"
           >
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="font-semibold">{row.number}</span>
+              <span className="font-semibold">{row.label}</span>
               <span className="truncate text-xs text-text-3">
                 {[row.representative?.name, lastPaidText(row, text, locale)]
                   .filter(Boolean)
