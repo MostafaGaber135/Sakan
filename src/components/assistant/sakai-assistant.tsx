@@ -50,36 +50,39 @@ export function SakaiAssistant({ workspaceId, role }: { workspaceId: string; rol
         }
         description={text.readOnly}
       >
-        {sakai.turns.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={RotateCcw}
-            onClick={sakai.reset}
-            className="self-start"
-          >
-            {text.newConversation}
-          </Button>
-        )}
-        <SakaiMessages
-          role={role}
-          turns={sakai.turns}
-          question={sakai.question}
-          answer={sakai.answer}
-          status={sakai.status}
-          failure={sakai.failure}
-          truncated={sakai.truncated}
-          onSuggestion={(question) => void sakai.ask(question)}
-        />
-        {sakai.turns.length > 0 && !busy && (
-          <SakaiSuggestions
+        {/* Only the conversation scrolls; the suggestions and the box stay put below it. */}
+        <div className="flex max-h-[calc(92dvh-11rem)] min-h-0 flex-col gap-3">
+          {sakai.turns.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={RotateCcw}
+              onClick={sakai.reset}
+              className="shrink-0 self-start"
+            >
+              {text.newConversation}
+            </Button>
+          )}
+          <SakaiMessages
             role={role}
-            asked={sakai.turns}
-            layout="follow-up"
-            onPick={(question) => void sakai.ask(question)}
+            turns={sakai.turns}
+            question={sakai.question}
+            answer={sakai.answer}
+            status={sakai.status}
+            failure={sakai.failure}
+            truncated={sakai.truncated}
+            onSuggestion={(question) => void sakai.ask(question)}
           />
-        )}
-        <SakaiComposer busy={busy} onAsk={sakai.ask} />
+          {sakai.turns.length > 0 && !busy && (
+            <SakaiSuggestions
+              role={role}
+              asked={sakai.turns}
+              layout="follow-up"
+              onPick={(question) => void sakai.ask(question)}
+            />
+          )}
+          <SakaiComposer busy={busy} onAsk={sakai.ask} />
+        </div>
       </Modal>
     </>
   );
