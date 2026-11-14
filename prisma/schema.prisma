@@ -34,6 +34,7 @@ model Workspace {
   polls               Poll[]
   auditLogs           AuditLog[]
   notifications       Notification[]
+  conversations       Conversation[]
 }
 
 model Member {
@@ -52,16 +53,18 @@ model Member {
 }
 
 model User {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   name           String
-  email          String   @unique
-  emailVerified  Boolean  @default(false)
+  email          String    @unique
+  emailVerified  Boolean   @default(false)
   image          String?
   avatarPathname String?
   /// The language emails and notifications are written in; null until the person is seen.
   locale         String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  /// When the person last had the app open; shown as "last seen" in chats.
+  lastSeenAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   sessions            Session[]
   accounts            Account[]
@@ -70,17 +73,24 @@ model User {
   residencies         UnitResident[]
   ledgerEntries       LedgerEntry[]
   expenses            Expense[]
-  maintenanceRequests MaintenanceRequest[] @relation("MaintenanceCreatedBy")
-  assignedMaintenance MaintenanceRequest[] @relation("MaintenanceAssignedTo")
+  maintenanceRequests MaintenanceRequest[]      @relation("MaintenanceCreatedBy")
+  assignedMaintenance MaintenanceRequest[]      @relation("MaintenanceAssignedTo")
   maintenanceComments MaintenanceComment[]
   attachments         Attachment[]
   announcements       Announcement[]
   polls               Poll[]
   votes               Vote[]
   auditLogs           AuditLog[]
-  notifications       Notification[]       @relation("NotificationRecipient")
-  actedNotifications  Notification[]       @relation("NotificationActor")
+  notifications       Notification[]            @relation("NotificationRecipient")
+  actedNotifications  Notification[]            @relation("NotificationActor")
   commentReactions    CommentReaction[]
+  chatParticipations  ConversationParticipant[]
+  chatMessages        ChatMessage[]
+  chatReactions       ChatMessageReaction[]
+  chatStars           ChatMessageStar[]
+  hiddenChatMessages  ChatMessageHidden[]
+  pushSubscriptions   PushSubscription[]
+  startedChats        Conversation[]
 }
 
 model Session {
@@ -499,4 +509,182 @@ model RateLimitBucket {
   windowStart DateTime
 
   @@index([windowStart])
+}
+
+enum ChatRole {
+  ADMIN
+  MEMBER
+}
+
+enum ChatMessageKind {
+  TEXT
+  /// Group events such as members added or the name changed; the details are in `event`.
+  SYSTEM
+  IMAGE
+  VIDEO
+  /// Voice messages and audio files.
+  AUDIO
+  FILE
+  LOCATION
+}
+
+enum ConversationKind {
+  /// Everyone in the workspace, created on first use.
+  BUILDING
+  DIRECT
+  GROUP
+}
+
+model Conversation {
+  id            String           @id @default(cuid())
+  workspaceId   String
+  kind          ConversationKind
+  /// Groups only.
+  title         String?
+  description   String?
+  photoPathname String?
+  /// "building" for the workspace chat, the two sorted user ids for a direct chat; null for groups.
+  uniqueKey     String?
+  createdById   String?
+  createdAt     DateTime         @default(now())
+  lastMessageAt DateTime         @default(now())
+  /// Moves on any change the open chat pages should pick up (edits, reactions, members).
+  changedAt     DateTime         @default(now())
+
+  workspace    Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy    User?                     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  participants ConversationParticipant[]
+  messages     ChatMessage[]
+
+  @@unique([workspaceId, uniqueKey])
+  @@index([workspaceId, lastMessageAt])
+}
+
+model ConversationParticipant {
+  id             String    @id @default(cuid())
+  conversationId String
+  userId         String
+  role           ChatRole  @default(MEMBER)
+  lastReadAt     DateTime?
+  /// No notifications until then; far in the future means "always".
+  mutedUntil     DateTime?
+  pinnedAt       DateTime?
+  /// Hidden from the list until a newer message arrives.
+  archivedAt     DateTime?
+  joinedAt       DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id             String          @id @default(cuid())
+  conversationId String
+  authorId       String
+  kind           ChatMessageKind @default(TEXT)
+  /// Emptied when the message is deleted for everyone.
+  body           String
+  replyToId      String?
+  forwarded      Boolean         @default(false)
+  /// SYSTEM messages: what happened, e.g. { "type": "added", "userIds": [...] }.
+  event          Json?
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime        @default(now())
+
+  conversation Conversation          @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       User                  @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  replyTo      ChatMessage?          @relation("ChatReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      ChatMessage[]         @relation("ChatReplies")
+  reactions    ChatMessageReaction[]
+  stars        ChatMessageStar[]
+  hiddenFor    ChatMessageHidden[]
+  media        ChatMedia?
+  location     ChatLocation?
+
+  @@index([conversationId, createdAt])
+}
+
+/// One reaction per person per message; choosing another emoji replaces it.
+model ChatMessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+}
+
+model ChatMessageStar {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([userId, createdAt])
+}
+
+/// "Delete for me": the message stays for everyone else.
+model ChatMessageHidden {
+  id        String @id @default(cuid())
+  messageId String
+  userId    String
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+}
+
+/// The file of an IMAGE, VIDEO, AUDIO or FILE message. Forwarded copies share the stored file.
+model ChatMedia {
+  id          String @id @default(cuid())
+  messageId   String @unique
+  pathname    String
+  contentType String
+  sizeBytes   Int
+  fileName    String
+  width       Int?
+  height      Int?
+  durationMs  Int?
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([pathname])
+}
+
+/// Where a LOCATION message was sent from.
+model ChatLocation {
+  id             String @id @default(cuid())
+  messageId      String @unique
+  latitude       Float
+  longitude      Float
+  accuracyMeters Int?
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+/// A browser or phone that asked for notifications (Web Push).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

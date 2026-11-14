@@ -237,6 +237,246 @@ test.describe('admin workspace', () => {
     await context.close();
   });
 
+  test('members chat privately and new messages arrive without a reload', async ({ browser }) => {
+    const greeting = `Hello Laila ${Date.now()}`;
+    const reply = `Hi Mostafa ${Date.now()}`;
+    const admin = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(admin.page, 'Nile Tower');
+    await admin.page.goto(`/workspaces/${workspace}/chat`);
+    await admin.page.getByRole('button', { name: 'New message' }).click();
+    await admin.page.getByRole('dialog').getByRole('button', { name: 'Laila Gaber' }).click();
+    await admin.page.waitForURL(/\/chat\/[^/]+$/);
+    await admin.page.getByLabel('Message', { exact: true }).fill(greeting);
+    await admin.page.getByLabel('Message', { exact: true }).press('Enter');
+    await expect(admin.page.getByRole('log').getByText(greeting)).toBeVisible();
+    await expect(admin.page.getByRole('log').locator('[aria-busy="true"]')).toHaveCount(0, {
+      timeout: 15_000,
+    });
+
+    const resident = await signedInPage(browser, 'resident');
+    await resident.page.goto(`/workspaces/${workspace}/chat`);
+    const chatLink = resident.page
+      .getByRole('list', { name: 'Chats' })
+      .getByRole('link', { name: /^Mostafa Gaber/ });
+    await expect(chatLink.getByLabel('1 unread message')).toBeVisible();
+    await chatLink.click();
+    await expect(resident.page.getByRole('log').getByText(greeting)).toBeVisible();
+    await resident.page.getByLabel('Message', { exact: true }).fill(reply);
+    await resident.page.getByRole('button', { name: 'Send' }).click();
+
+    await expect(admin.page.getByRole('log').getByText(reply)).toBeVisible({ timeout: 10_000 });
+    await admin.context.close();
+    await resident.context.close();
+  });
+
+  test('chat messages can be edited, reacted to, starred, replied to and deleted', async ({
+    browser,
+  }) => {
+    const original = `Water off at noon ${Date.now()}`;
+    const edited = `${original} (edited)`;
+    const answer = `Thanks for the heads-up ${Date.now()}`;
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/chat`);
+    await page.getByRole('button', { name: 'New message' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Laila Gaber' }).click();
+    await page.waitForURL(/\/chat\/[^/]+$/);
+    const thread = page.getByRole('log');
+    const settled = () =>
+      expect(thread.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
+    const bubble = (text: string) => thread.locator('li').filter({ hasText: text }).last();
+    const openMenu = async (text: string) => {
+      await bubble(text).hover();
+      await bubble(text).getByRole('button', { name: 'Message options' }).click();
+    };
+
+    await page.getByLabel('Message', { exact: true }).fill(original);
+    await page.getByLabel('Message', { exact: true }).press('Enter');
+    await settled();
+
+    await openMenu(original);
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
+    await expect(page.getByLabel('Message', { exact: true })).toHaveValue(original);
+    await page.getByLabel('Message', { exact: true }).fill(edited);
+    await page.getByLabel('Message', { exact: true }).press('Enter');
+    await expect(bubble(edited).getByText('Edited', { exact: true })).toBeVisible();
+
+    await openMenu(edited);
+    await page.getByRole('menuitemradio', { name: '👍' }).click();
+    await expect(
+      bubble(edited).getByRole('button', { name: '👍 from Mostafa Gaber' }),
+    ).toBeVisible();
+
+    await openMenu(edited);
+    await page.getByRole('menuitem', { name: 'Star' }).click();
+    await expect(bubble(edited).getByLabel('Starred')).toBeVisible();
+
+    await openMenu(edited);
+    await page.getByRole('menuitem', { name: 'Reply' }).click();
+    await expect(page.getByText('Replying to Mostafa Gaber')).toBeVisible();
+    await page.getByLabel('Message', { exact: true }).fill(answer);
+    await page.getByLabel('Message', { exact: true }).press('Enter');
+    await settled();
+    await expect(
+      bubble(answer).getByRole('button', { name: `Mostafa Gaber ${edited}` }),
+    ).toBeVisible();
+
+    await openMenu(answer);
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    await page.getByRole('button', { name: 'Delete for everyone' }).click();
+    await expect(thread.getByText('You deleted this message')).toBeVisible();
+    await expect(thread.getByText(answer)).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Starred messages' }).click();
+    await expect(page.getByRole('link').filter({ hasText: edited })).toBeVisible();
+    await context.close();
+  });
+
+  test('group admins add members and rename the group, and everyone sees it happen', async ({
+    browser,
+  }) => {
+    const name = `Roof works ${Date.now()}`;
+    const renamed = `${name} 2`;
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/chat`);
+    await page.getByRole('button', { name: 'New group' }).click();
+    const create = page.getByRole('dialog');
+    await create.getByLabel('Group name').fill(name);
+    await create.getByRole('checkbox', { name: 'Laila Gaber' }).check();
+    await create.getByRole('button', { name: 'Create group' }).click();
+    await page.waitForURL(/\/chat\/[^/]+$/);
+    const thread = page.getByRole('log');
+    await expect(thread.getByText(`You created the group "${name}"`)).toBeVisible();
+
+    await page.getByRole('button', { name: `Open info for ${name}` }).click();
+    const info = page.getByRole('dialog');
+    await info.getByRole('button', { name: 'Add members' }).click();
+    await info.getByRole('checkbox', { name: 'Mariam Adel' }).check();
+    await info.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(thread.getByText('You added Mariam Adel')).toBeVisible();
+
+    await info.getByLabel('Group name').fill(renamed);
+    await info.getByRole('button', { name: 'Save' }).click();
+    await expect(thread.getByText(`You renamed the group to "${renamed}"`)).toBeVisible();
+    await expect(info.getByText('Group admin', { exact: true })).toBeVisible();
+    await context.close();
+  });
+
+  test('the chat composer attaches a file, shows it before sending, and offers voice notes', async ({
+    browser,
+  }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/chat`);
+    await page.getByRole('list', { name: 'Chats' }).getByRole('link').first().click();
+    await page.waitForURL(/\/chat\/[^/]+$/);
+
+    await expect(page.getByRole('button', { name: 'Record a voice message' })).toBeVisible();
+    await page.getByLabel('Message', { exact: true }).fill('Hello');
+    await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    await page.getByLabel('Message', { exact: true }).fill('');
+
+    await page.getByRole('button', { name: 'Attach' }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('menuitem', { name: 'Document' }).click();
+    await (
+      await chooser
+    ).setFiles({ name: 'Lease.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+
+    await expect(page.getByText('Lease.pdf')).toBeVisible();
+    await expect(page.getByPlaceholder('Add a caption…')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+    await page.getByRole('button', { name: 'Remove attachment' }).click();
+    await expect(page.getByText('Lease.pdf')).toHaveCount(0);
+    await context.close();
+  });
+
+  test('a member shares their location as a map that opens in Google Maps', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 30.0459, longitude: 31.2243, accuracy: 15 });
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/chat`);
+    await page.getByRole('button', { name: 'New message' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Laila Gaber' }).click();
+    await page.waitForURL(/\/chat\/[^/]+$/);
+
+    await page.getByRole('button', { name: 'Attach' }).click();
+    await page.getByRole('menuitem', { name: 'Location' }).click();
+    await expect(page.getByText('Your current location')).toBeVisible();
+    await page.getByRole('button', { name: 'Send' }).click();
+
+    const map = page.getByRole('log').getByRole('link', { name: 'Open in Google Maps' }).last();
+    await expect(map).toHaveAttribute('href', 'https://www.google.com/maps?q=30.0459,31.2243');
+    await expect(page.getByText('Your current location')).toHaveCount(0);
+    await context.close();
+  });
+
+  test('read ticks turn to read once the other person opens the chat', async ({ browser }) => {
+    const note = `Parcel at the door ${Date.now()}`;
+    const admin = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(admin.page, 'Nile Tower');
+    await admin.page.goto(`/workspaces/${workspace}/chat`);
+    await admin.page.getByRole('button', { name: 'New message' }).click();
+    await admin.page.getByRole('dialog').getByRole('button', { name: 'Laila Gaber' }).click();
+    await admin.page.waitForURL(/\/chat\/[^/]+$/);
+    await admin.page.getByLabel('Message', { exact: true }).fill(note);
+    await admin.page.getByLabel('Message', { exact: true }).press('Enter');
+    const mine = admin.page.getByRole('log').locator('li').filter({ hasText: note });
+    await expect(mine.getByLabel(/^(Sent|Delivered)$/)).toBeVisible({ timeout: 15_000 });
+
+    const resident = await signedInPage(browser, 'resident');
+    await resident.page.goto(`/workspaces/${workspace}/chat`);
+    await resident.page
+      .getByRole('list', { name: 'Chats' })
+      .getByRole('link', { name: /^Mostafa Gaber/ })
+      .click();
+    await expect(resident.page.getByRole('log').getByText(note)).toBeVisible();
+
+    await expect(mine.getByLabel('Read', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(admin.page.getByText(/^last seen today at /)).toBeVisible();
+    await admin.context.close();
+    await resident.context.close();
+  });
+
+  test('a chat can be muted, pinned and archived, and archived chats have their own list', async ({
+    browser,
+  }) => {
+    const { context, page } = await signedInPage(browser, 'treasurer');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/chat`);
+    const list = page.getByRole('list', { name: 'Chats' });
+    const building = list.getByRole('link', { name: /^Building chat/ });
+    await building.click();
+    await page.waitForURL(/\/chat\/[^/]+$/);
+    const options = page.getByRole('button', { name: 'Chat options' });
+
+    await options.click();
+    await page.getByRole('menuitem', { name: 'Always' }).click();
+    await expect(building.getByLabel('Muted')).toBeVisible();
+
+    await options.click();
+    await page.getByRole('menuitem', { name: 'Pin chat' }).click();
+    await expect(building.getByLabel('Pinned')).toBeVisible();
+
+    await options.click();
+    await page.getByRole('menuitem', { name: 'Archive chat' }).click();
+    await expect(building).toHaveCount(0);
+    await page.getByRole('button', { name: 'Archived (1)' }).click();
+    await expect(list.getByRole('link', { name: /^Building chat/ })).toBeVisible();
+
+    await options.click();
+    await page.getByRole('menuitem', { name: 'Unarchive chat' }).click();
+    await options.click();
+    await page.getByRole('menuitem', { name: 'Unmute' }).click();
+    await page.getByRole('button', { name: 'Back to chats' }).click();
+    await expect(
+      list.getByRole('link', { name: /^Building chat/ }).getByLabel('Muted'),
+    ).toHaveCount(0);
+    await context.close();
+  });
+
   test('no page scrolls sideways on a phone', async ({ browser }) => {
     const { context, page } = await signedInPage(browser, 'admin', MOBILE_WIDTH);
     const workspace = await findWorkspaceId(page, 'Nile Tower');
@@ -249,6 +489,7 @@ test.describe('admin workspace', () => {
       '/maintenance',
       '/announcements',
       '/polls',
+      '/chat',
       '/audit',
     ]) {
       await page.goto(`/workspaces/${workspace}${section}`);

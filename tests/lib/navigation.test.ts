@@ -13,7 +13,7 @@ describe('sidebarGroups', () => {
       { label: undefined, keys: ['dashboard'] },
       { label: 'Building', keys: ['members', 'units'] },
       { label: 'Money', keys: ['finance', 'expenses'] },
-      { label: 'Community', keys: ['maintenance', 'announcements', 'polls'] },
+      { label: 'Community', keys: ['maintenance', 'announcements', 'polls', 'chat'] },
       { label: 'Admin', keys: ['activity'] },
     ]);
   });
@@ -28,11 +28,11 @@ describe('sidebarGroups', () => {
     expect(keys).toContain('finance');
   });
 
-  it('shows staff only assigned work and announcements', () => {
+  it('shows staff only assigned work, announcements and chat', () => {
     expect(keysOf(sidebarGroups({ ...base, role: 'STAFF' }))).toEqual([
       { label: undefined, keys: ['dashboard'] },
       { label: 'Work', keys: ['assigned'] },
-      { label: 'Community', keys: ['announcements'] },
+      { label: 'Community', keys: ['announcements', 'chat'] },
     ]);
   });
 
@@ -84,7 +84,7 @@ describe('mobile navigation', () => {
       group.items.map((item) => item.key),
     );
 
-    expect(keys).toEqual(['members', 'expenses', 'announcements', 'polls', 'activity']);
+    expect(keys).toEqual(['members', 'expenses', 'announcements', 'polls', 'chat', 'activity']);
   });
 });
 

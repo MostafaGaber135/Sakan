@@ -4,6 +4,7 @@ import {
   DoorClosed,
   Home,
   Megaphone,
+  MessageCircle,
   Receipt,
   User,
   Users,
@@ -25,6 +26,7 @@ export const NAV_ICONS: Record<NavKey, LucideIcon> = {
   assigned: Wrench,
   announcements: Megaphone,
   polls: Vote,
+  chat: MessageCircle,
   activity: Activity,
   account: User,
 };
