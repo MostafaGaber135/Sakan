@@ -13,7 +13,8 @@ const DIRECTIONS: Record<Locale, Direction> = { ar: 'rtl', en: 'ltr' };
 /** Each language names itself, so people can find theirs whatever the page is in. */
 export const LOCALE_NAMES: Record<Locale, string> = { ar: 'العربية', en: 'English' };
 
-// Latin digits in both languages keep amounts and unit numbers easy to compare.
+// Text keeps 0-9 in both languages so it copies, searches and exports cleanly; in Arabic the
+// digits font in the root layout draws them as ٠-٩.
 const INTL_LOCALES: Record<Locale, string> = { ar: 'ar-EG-u-nu-latn', en: 'en-GB' };
 
 export function parseLocale(value: string | null | undefined): Locale {

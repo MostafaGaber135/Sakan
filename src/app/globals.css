@@ -196,6 +196,11 @@
     background: var(--bg);
   }
 
+  /* Arabic shows numbers in Arabic digits; the font holds only 0-9, so letters fall through. */
+  html:lang(ar) {
+    font-family: var(--font-arabic-digits), var(--font-sans);
+  }
+
   /* Chrome and Edge drop the ::-webkit-scrollbar styling below whenever these standard properties
      are set, and fall back to the default bar with arrows; so only browsers without it get them. */
   @supports not selector(::-webkit-scrollbar) {

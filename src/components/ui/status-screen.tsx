@@ -8,12 +8,21 @@ type StatusScreenProps = {
   body: ReactNode;
   action?: ReactNode;
   detail?: ReactNode;
+  /** The app's name in the reader's language. */
+  brand: string;
 };
 
-export function StatusScreen({ icon: Icon, title, body, action, detail }: StatusScreenProps) {
+export function StatusScreen({
+  icon: Icon,
+  title,
+  body,
+  action,
+  detail,
+  brand,
+}: StatusScreenProps) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-bg px-4 py-16">
-      <Brand />
+      <Brand name={brand} />
       <section
         role="alert"
         className="flex w-full max-w-md flex-col items-center gap-2 rounded-md border border-border bg-surface px-6 py-10 text-center shadow-1"

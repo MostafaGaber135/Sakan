@@ -15,6 +15,7 @@ export default async function OfflinePage() {
   return (
     <StatusScreen
       icon={WifiOff}
+      brand={dictionary.common.brand}
       title={dictionary.status.offlineTitle}
       body={dictionary.status.offlineBody}
       action={

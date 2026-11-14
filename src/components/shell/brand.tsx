@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { HOME_PATH } from '@/lib/paths';
 import { shortPlaceName } from '@/lib/text';
-import { getDictionary } from '@/server/i18n';
 
 export function BrandMark() {
   return (
@@ -11,8 +10,8 @@ export function BrandMark() {
   );
 }
 
-export async function Brand() {
-  const name = (await getDictionary()).common.brand;
+/** The app's name comes from the caller, which knows the reader's language. */
+export function Brand({ name }: { name: string }) {
   return (
     <Link
       href={HOME_PATH}

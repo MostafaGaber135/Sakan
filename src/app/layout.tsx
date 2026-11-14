@@ -34,6 +34,20 @@ const plexArabic = localFont({
   ],
 });
 
+// Holds only 0-9, drawn as ٠-٩ from IBM Plex Sans Arabic. Put first in Arabic, it shows every
+// number in Arabic digits while the text itself keeps 0-9 for copying, searching and typing.
+const arabicDigits = localFont({
+  variable: '--font-arabic-digits',
+  display: 'swap',
+  adjustFontFallback: false,
+  preload: false,
+  src: [
+    { path: './fonts/sakan-arabic-digits-400.woff2', weight: '400' },
+    { path: './fonts/sakan-arabic-digits-500.woff2', weight: '500' },
+    { path: './fonts/sakan-arabic-digits-600.woff2', weight: '600' },
+  ],
+});
+
 const plexMono = localFont({
   variable: '--font-plex-mono',
   display: 'swap',
@@ -60,7 +74,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const [theme, locale] = await Promise.all([getThemePreference(), getLocale()]);
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
-  const fontVariables = `${plexSans.variable} ${plexArabic.variable} ${plexMono.variable}`;
+  const fontVariables = `${plexSans.variable} ${plexArabic.variable} ${arabicDigits.variable} ${plexMono.variable}`;
 
   return (
     <html
