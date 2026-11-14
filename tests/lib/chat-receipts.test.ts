@@ -66,6 +66,11 @@ describe('parseChannel', () => {
     });
     expect(parseChannel(chatChannel('cmwcpl2yg000wfgmzovrhhtbt'))?.type).toBe('chat');
     expect(parseChannel(presenceChannel('cmwcpl2yg000wfgmzovrhhtbt'))?.type).toBe('presence');
+    // Sign-in issues mixed-case user ids, unlike the lowercase ids of the app's own records.
+    expect(parseChannel(userChannel('NYlKzyVTrGvG0Nmw7wqDQ8fScIbWzcL2'))).toEqual({
+      type: 'user',
+      id: 'NYlKzyVTrGvG0Nmw7wqDQ8fScIbWzcL2',
+    });
     expect(parseChannel('private-user-../admin')).toBeNull();
     expect(parseChannel('private-other-cmwcpl2yg000wfgmzovrhhtbt')).toBeNull();
   });
