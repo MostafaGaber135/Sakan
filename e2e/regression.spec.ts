@@ -502,6 +502,9 @@ test.describe('admin workspace', () => {
     const sakai = page.getByRole('dialog');
     await sakai.getByRole('button', { name: 'How much do I owe?' }).click();
     await expect(sakai.getByText('You owe 1,250.00 EGP for unit A-301.')).toBeVisible();
+    const followUps = sakai.getByRole('list', { name: 'Suggested questions' });
+    await expect(followUps.getByRole('button')).toHaveCount(3);
+    await expect(followUps.getByRole('button', { name: 'How much do I owe?' })).toHaveCount(0);
 
     await sakai.getByRole('button', { name: 'Close' }).click();
     await page.getByRole('button', { name: 'Ask Sakai' }).click();

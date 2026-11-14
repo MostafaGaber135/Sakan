@@ -1,14 +1,17 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import type { MemberRole } from '@/generated/prisma/client';
 import type { AssistantTurn } from '@/lib/assistant';
 import { cx } from '@/lib/class-names';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { SakaiLogo } from './sakai-logo';
+import { SakaiSuggestions } from './sakai-suggestions';
 import type { SakaiStatus } from './use-sakai';
 import type { SakaiFailure } from './request-answer';
 
 type SakaiMessagesProps = {
+  role: MemberRole;
   turns: AssistantTurn[];
   question: string | null;
   answer: string;
@@ -36,32 +39,20 @@ function Bubble({ turn }: { turn: AssistantTurn }) {
   );
 }
 
-function Welcome({ onSuggestion }: { onSuggestion: (question: string) => void }) {
+function Welcome({ role, onSuggestion }: Pick<SakaiMessagesProps, 'role' | 'onSuggestion'>) {
   const text = useDictionary().assistant;
   return (
     <div className="flex flex-col items-center gap-3 py-4 text-center">
       <SakaiLogo size={48} />
       <p className="text-sm text-text-2">{text.intro}</p>
-      <ul className="flex flex-wrap justify-center gap-2">
-        {text.suggestions.map((suggestion) => (
-          <li key={suggestion}>
-            <button
-              type="button"
-              onClick={() => onSuggestion(suggestion)}
-              className="rounded-full border border-border px-3 py-1.5 text-sm text-text-2 hover:bg-surface-2"
-            >
-              {suggestion}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <SakaiSuggestions role={role} asked={[]} layout="welcome" onPick={onSuggestion} />
     </div>
   );
 }
 
 /** The conversation so far, the answer being written, and how the last question went. */
 export function SakaiMessages(props: SakaiMessagesProps) {
-  const { turns, question, answer, status, failure, truncated, onSuggestion } = props;
+  const { role, turns, question, answer, status, failure, truncated, onSuggestion } = props;
   const text = useDictionary().assistant;
   const logRef = useRef<HTMLDivElement>(null);
   const waiting = status === 'thinking' || status === 'looking-up';
@@ -73,7 +64,7 @@ export function SakaiMessages(props: SakaiMessagesProps) {
   if (turns.length === 0 && question === null) {
     return (
       <div className="flex flex-col gap-2">
-        <Welcome onSuggestion={onSuggestion} />
+        <Welcome role={role} onSuggestion={onSuggestion} />
         {failure && (
           <p role="alert" className="text-center text-sm text-danger-text">
             {text.failures[failure]}

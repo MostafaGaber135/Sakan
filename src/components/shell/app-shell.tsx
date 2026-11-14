@@ -38,7 +38,7 @@ export function AppShell({ shell, children }: { shell: WorkspaceShell; children:
         allItems={items}
         user={shell.user}
       />
-      {shell.assistant && <SakaiAssistant workspaceId={shell.current.id} />}
+      {shell.assistant && <SakaiAssistant workspaceId={shell.current.id} role={shell.role} />}
     </div>
   );
 }
