@@ -2,6 +2,7 @@ import type { core as englishCore } from '../en/core';
 
 export const core: typeof englishCore = {
   common: {
+    brand: 'سكن',
     back: 'رجوع',
     backToWorkspaces: 'العودة إلى مساحات العمل',
     search: 'بحث',

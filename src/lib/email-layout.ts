@@ -19,6 +19,7 @@ export type EmailChrome = {
   lang: string;
   footer: string;
   copyLink: string;
+  brand: string;
 };
 
 export type EmailContent = {
@@ -78,8 +79,8 @@ function toHtml(parts: EmailParts, chrome: EmailChrome) {
 
   const heading = escapeHtml(parts.heading ?? parts.subject);
   const logo = `<table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td style="vertical-align:middle;"><img src="${escapeHtml(absoluteUrl(LOGO_PATH))}" width="${LOGO_SIZE}" height="${LOGO_SIZE}" alt="Sakan" style="display:block;width:${LOGO_SIZE}px;height:${LOGO_SIZE}px;border:0;border-radius:8px;"></td>
-<td style="padding-${start}:10px;font-size:17px;font-weight:600;color:${TEXT_COLOR};vertical-align:middle;">Sakan</td>
+<td style="vertical-align:middle;"><img src="${escapeHtml(absoluteUrl(LOGO_PATH))}" width="${LOGO_SIZE}" height="${LOGO_SIZE}" alt="${escapeHtml(chrome.brand)}" style="display:block;width:${LOGO_SIZE}px;height:${LOGO_SIZE}px;border:0;border-radius:8px;"></td>
+<td style="padding-${start}:10px;font-size:17px;font-weight:600;color:${TEXT_COLOR};vertical-align:middle;">${escapeHtml(chrome.brand)}</td>
 </tr></table>`;
 
   return `<!doctype html><html lang="${escapeHtml(chrome.lang)}" dir="${chrome.direction}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${heading}</title></head>

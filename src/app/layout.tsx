@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import { NONCE_HEADER } from '@/lib/csp';
 import { directionOf } from '@/lib/i18n';
-import { getLocale } from '@/server/i18n';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { LocaleProvider } from '@/components/i18n/locale-provider';
 import localFont from 'next/font/local';
 import { getThemePreference } from '@/server/theme';
@@ -43,12 +43,15 @@ const plexMono = localFont({
   ],
 });
 
-export const metadata: Metadata = {
-  title: 'Sakan',
-  description: 'Building & compound management platform',
-  applicationName: 'Sakan',
-  appleWebApp: { capable: true, title: 'Sakan', statusBarStyle: 'default' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = (await getDictionary()).common.brand;
+  return {
+    title: brand,
+    description: 'Building & compound management platform',
+    applicationName: brand,
+    appleWebApp: { capable: true, title: brand, statusBarStyle: 'default' },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: BRAND_COLOR,

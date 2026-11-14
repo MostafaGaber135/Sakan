@@ -2,6 +2,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 export const emails = {
   chrome: {
+    brand: 'Sakan',
     footer:
       'You received this email because of your account on Sakan, the app your building uses for fees, expenses and announcements.',
     copyLink: 'If the button does not work, copy this link into your browser:',

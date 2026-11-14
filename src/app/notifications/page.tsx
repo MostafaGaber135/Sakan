@@ -41,7 +41,7 @@ function NotificationItem({ notification, dictionary, locale }: ItemProps) {
           )}
         >
           <Avatar
-            name={actor?.name ?? 'Sakan'}
+            name={actor?.name ?? dictionary.common.brand}
             src={actor ? getAvatarUrl(actor) : null}
             size="md"
           />

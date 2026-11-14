@@ -9,6 +9,7 @@ const roles: Record<MemberRole, string> = {
 
 export const core = {
   common: {
+    brand: 'Sakan',
     back: 'Back',
     backToWorkspaces: 'Back to workspaces',
     search: 'Search',

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { HOME_PATH } from '@/lib/paths';
 import { shortPlaceName } from '@/lib/text';
+import { getDictionary } from '@/server/i18n';
 
 export function BrandMark() {
   return (
@@ -10,14 +11,15 @@ export function BrandMark() {
   );
 }
 
-export function Brand() {
+export async function Brand() {
+  const name = (await getDictionary()).common.brand;
   return (
     <Link
       href={HOME_PATH}
       className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-text no-underline"
     >
       <BrandMark />
-      Sakan
+      {name}
     </Link>
   );
 }
