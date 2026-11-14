@@ -477,6 +477,66 @@ test.describe('admin workspace', () => {
     await context.close();
   });
 
+  // The reply is canned in the browser, so these never reach the Claude API.
+  test('Sakai answers from a floating button and keeps the conversation', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'resident');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    const sentTurns: unknown[] = [];
+    await page.route('**/assistant', async (route) => {
+      sentTurns.push(route.request().postDataJSON().turns);
+      await route.fulfill({
+        contentType: 'application/x-ndjson',
+        body: [
+          { type: 'lookup' },
+          { type: 'text', text: 'You owe 1,250.00 EGP ' },
+          { type: 'text', text: 'for unit A-301.' },
+          { type: 'done', truncated: false },
+        ]
+          .map((event) => JSON.stringify(event))
+          .join('\n'),
+      });
+    });
+    await page.goto(`/workspaces/${workspace}`);
+
+    await page.getByRole('button', { name: 'Ask Sakai' }).click();
+    const sakai = page.getByRole('dialog');
+    await sakai.getByRole('button', { name: 'How much do I owe?' }).click();
+    await expect(sakai.getByText('You owe 1,250.00 EGP for unit A-301.')).toBeVisible();
+
+    await sakai.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Ask Sakai' }).click();
+    await sakai.getByLabel('Ask about your building…').fill('And last month?');
+    await sakai.getByLabel('Ask about your building…').press('Enter');
+    await expect(sakai.getByText('You owe 1,250.00 EGP for unit A-301.')).toHaveCount(2);
+    expect(sentTurns[1]).toEqual([
+      { role: 'user', text: 'How much do I owe?' },
+      { role: 'assistant', text: 'You owe 1,250.00 EGP for unit A-301.' },
+      { role: 'user', text: 'And last month?' },
+    ]);
+
+    await page.goto(`/workspaces/${workspace}/chat`);
+    await expect(page.getByRole('button', { name: 'Ask Sakai' })).toHaveCount(0);
+    await context.close();
+  });
+
+  test('Sakai keeps an unanswered question in the box to send again', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'resident');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.route('**/assistant', (route) => route.fulfill({ status: 429, body: 'slow down' }));
+    await page.goto(`/workspaces/${workspace}`);
+
+    await page.getByRole('button', { name: 'Ask Sakai' }).click();
+    const sakai = page.getByRole('dialog');
+    await sakai.getByLabel('Ask about your building…').fill('Any open requests?');
+    await sakai.getByRole('button', { name: 'Send' }).click();
+
+    await expect(sakai.getByRole('alert')).toHaveText(
+      'You’ve asked a lot of questions. Try again later.',
+    );
+    await expect(sakai.getByLabel('Ask about your building…')).toHaveValue('Any open requests?');
+    await context.close();
+  });
+
   test('no page scrolls sideways on a phone', async ({ browser }) => {
     const { context, page } = await signedInPage(browser, 'admin', MOBILE_WIDTH);
     const workspace = await findWorkspaceId(page, 'Nile Tower');

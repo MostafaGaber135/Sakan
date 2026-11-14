@@ -4,6 +4,7 @@ import type { MemberRole } from '@/generated/prisma/client';
 import { requireMember } from '@/server/auth/permissions';
 import { requireUser } from '@/server/auth/session';
 import { getThemePreference } from '@/server/theme';
+import { assistantEnabled } from '@/server/assistant/client';
 import { getDictionary } from '@/server/i18n';
 import { getAvatarUrl, getProfile } from '@/server/services/profile';
 import { listWorkspacesForUser } from '@/server/services/workspace';
@@ -120,5 +121,6 @@ export async function loadWorkspaceShell(workspaceId: string) {
     },
     nav: { workspaceId, role: membership.role, myUnit: myUnits[0], counts, dictionary },
     summary: `${shortPlaceName(workspace.name)} · ${dictionary.shell.unitCount(unitCount)}`,
+    assistant: assistantEnabled(),
   };
 }

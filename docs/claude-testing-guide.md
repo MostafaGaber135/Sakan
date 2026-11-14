@@ -50,7 +50,7 @@ Test data and a test server (always `.env.test`):
 pnpm exec vitest run --config e2e/vitest.seed.config.mts
 
 # 2. Production server on the test DB (build first with `pnpm build`)
-pnpm exec dotenv run -f .env.test --override -- env BETTER_AUTH_URL=http://localhost:3217 RESEND_API_KEY= EMAIL_LOG_BODIES=true CRON_SECRET=e2e-only pnpm exec next start -p 3217
+pnpm exec dotenv run -f .env.test --override -- env BETTER_AUTH_URL=http://localhost:3217 RESEND_API_KEY= EMAIL_LOG_BODIES=true CRON_SECRET=e2e-only ANTHROPIC_API_KEY=e2e-unused pnpm exec next start -p 3217
 
 # 3. Browser checks
 E2E_BASE_URL=http://localhost:3217 pnpm exec playwright test --config e2e/playwright.config.ts regression
