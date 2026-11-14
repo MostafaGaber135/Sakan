@@ -270,6 +270,15 @@
   }
 }
 
+/* Still scrolls by swipe, wheel or keyboard; only the bar is hidden. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility card-lift {
   transition:
     transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
