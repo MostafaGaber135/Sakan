@@ -32,7 +32,7 @@ export function SakaiSuggestions({ role, asked, layout, onPick }: SakaiSuggestio
         'flex gap-2',
         layout === 'welcome'
           ? 'flex-wrap justify-center'
-          : '-mx-1 scrollbar-none snap-x overflow-x-auto [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-16px),transparent)] px-1',
+          : '-mx-1 scrollbar-none snap-x overflow-x-auto mask-[linear-gradient(to_right,transparent,black_16px,black_calc(100%-16px),transparent)] px-1',
       )}
     >
       {shown.map((suggestion) => (
