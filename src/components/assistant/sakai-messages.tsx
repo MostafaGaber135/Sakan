@@ -63,7 +63,7 @@ export function SakaiMessages(props: SakaiMessagesProps) {
 
   if (turns.length === 0 && question === null) {
     return (
-      <div className="flex flex-col gap-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain">
         <Welcome role={role} onSuggestion={onSuggestion} />
         {failure && (
           <p role="alert" className="text-center text-sm text-danger-text">
@@ -79,7 +79,8 @@ export function SakaiMessages(props: SakaiMessagesProps) {
       ref={logRef}
       role="log"
       aria-live="polite"
-      className="flex max-h-[55dvh] flex-col gap-3 overflow-y-auto"
+      // The negative margin puts the scrollbar at the panel's edge instead of on the bubbles.
+      className="-me-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pe-3"
     >
       <ul className="flex flex-col gap-3">
         {turns.map((turn, index) => (

@@ -41,7 +41,7 @@ export function SakaiComposer({ busy, onAsk }: SakaiComposerProps) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex items-end gap-2">
+    <form onSubmit={onSubmit} className="flex shrink-0 items-end gap-2">
       <label htmlFor="sakai-question" className="sr-only">
         {text.placeholder}
       </label>
@@ -55,8 +55,8 @@ export function SakaiComposer({ busy, onAsk }: SakaiComposerProps) {
         value={question}
         onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={onKeyDown}
-        // Grows with the question, one line to five, so a short one never shows a scrollbar.
-        className="scrollbar-none field-sizing-content max-h-32 min-h-10! flex-1 resize-none!"
+        // Grows with the question, one line to five, then scrolls.
+        className="field-sizing-content max-h-32 min-h-10! flex-1 resize-none!"
       />
       <Button
         type="submit"

@@ -29,7 +29,7 @@ export function SakaiSuggestions({ role, asked, layout, onPick }: SakaiSuggestio
     <ul
       aria-label={text.moreQuestions}
       className={cx(
-        'flex gap-2',
+        'flex shrink-0 gap-2',
         layout === 'welcome'
           ? 'flex-wrap justify-center'
           : '-mx-1 scrollbar-none snap-x overflow-x-auto mask-[linear-gradient(to_right,transparent,black_16px,black_calc(100%-16px),transparent)] px-1',

@@ -196,10 +196,14 @@
     background: var(--bg);
   }
 
-  html,
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
+  /* Chrome and Edge drop the ::-webkit-scrollbar styling below whenever these standard properties
+     are set, and fall back to the default bar with arrows; so only browsers without it get them. */
+  @supports not selector(::-webkit-scrollbar) {
+    html,
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
   }
 
   ::-webkit-scrollbar {
