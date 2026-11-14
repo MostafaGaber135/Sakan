@@ -15,6 +15,7 @@ import { activity } from './en/activity';
 import { search } from './en/search';
 import { emails } from './en/emails';
 import { chat } from './en/chat';
+import { assistant } from './en/assistant';
 
 export const en = {
   ...core,
@@ -34,6 +35,7 @@ export const en = {
   search,
   emails,
   chat,
+  assistant,
 };
 
 export type Dictionary = typeof en;

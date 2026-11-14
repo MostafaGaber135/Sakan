@@ -93,3 +93,12 @@ export async function searchUnits(
     select: { id: true, number: true, floor: true, building: { select: { name: true } } },
   });
 }
+
+/** Units whose number matches, ignoring case and spaces; a number can repeat across buildings. */
+export async function findUnitsByNumber(workspaceId: string, number: string) {
+  return prisma.unit.findMany({
+    where: { workspaceId, number: { equals: number.trim(), mode: 'insensitive' } },
+    include: { building: { select: { name: true } } },
+    take: 5,
+  });
+}

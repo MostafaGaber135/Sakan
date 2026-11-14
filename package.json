@@ -16,6 +16,7 @@
     "test:db:migrate": "dotenv run -f .env.test --override -- prisma migrate deploy"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.3.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@vercel/blob": "^2.8.2",
