@@ -7,7 +7,7 @@ import { formatPiasters } from '@/lib/money';
 import { listAnnouncements } from '@/server/services/announcement';
 import { getExpenseSummary, listExpenses } from '@/server/services/expense';
 import { getUnitStatement, listBalancesForUnits, listUnitBalances } from '@/server/services/ledger';
-import { listMaintenanceRequests } from '@/server/services/maintenance';
+import { ACTIVE_STATUSES, listMaintenanceRequests } from '@/server/services/maintenance';
 import { listPollSummaries } from '@/server/services/poll';
 import { isActiveResident, listUserUnits } from '@/server/services/resident';
 import { findUnitsByNumber } from '@/server/services/unit';
@@ -146,7 +146,7 @@ const maintenanceRequests: ToolSpec<z.ZodObject<{ onlyOpen: z.ZodBoolean }>> = {
   run: async ({ workspaceId, userId, role }, { onlyOpen }) => {
     const requests = await listMaintenanceRequests(workspaceId, { userId, role });
     const shown = onlyOpen
-      ? requests.filter((request) => request.status !== 'RESOLVED' && request.status !== 'CLOSED')
+      ? requests.filter((request) => ACTIVE_STATUSES.includes(request.status))
       : requests;
     return shown.slice(0, ROW_LIMIT).map((request) => ({
       title: request.title,

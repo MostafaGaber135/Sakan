@@ -284,7 +284,7 @@ export async function toggleCommentReaction(
   return { reacted: true };
 }
 
-const ACTIVE_STATUSES: MaintenanceStatus[] = ['OPEN', 'IN_PROGRESS'];
+export const ACTIVE_STATUSES: MaintenanceStatus[] = ['OPEN', 'IN_PROGRESS'];
 
 export async function countActiveRequests(
   workspaceId: string,
