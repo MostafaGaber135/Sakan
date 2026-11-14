@@ -15,6 +15,7 @@ import { useToast } from '@/components/ui/toast';
 import { useActionSuccess } from '@/components/ui/use-action-success';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import type { Dictionary } from '@/lib/i18n';
+import { paymentOutcome } from '@/lib/payment-outcome';
 
 type PayableUnit = { id: string; label: string; balance: number };
 
@@ -33,6 +34,23 @@ function unitOptionLabel(unit: PayableUnit, text: Dictionary['finance']['payment
   return unit.balance < 0
     ? text.credit(unit.label, formatEGP(-unit.balance))
     : text.paidUp(unit.label);
+}
+
+/** Says what the typed amount leaves on the unit, so a partial payment is never called "in full". */
+function amountHelper(
+  unit: PayableUnit | undefined,
+  piasters: number | null,
+  text: Dictionary['finance']['payment'],
+) {
+  const outcome = unit ? paymentOutcome(unit.balance, piasters) : null;
+  if (!outcome) {
+    return text.decimals;
+  }
+  if (outcome.kind === 'paysInFull') {
+    return text.paysInFull;
+  }
+  const amount = formatEGP(outcome.piasters);
+  return outcome.kind === 'leavesOwing' ? text.leavesOwing(amount) : text.leavesCredit(amount);
 }
 
 function suggestedAmount(unit: PayableUnit | undefined) {
@@ -94,7 +112,7 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
         </Field>
         <Field
           label={text.amount}
-          helper={unit && unit.balance > 0 ? text.paysInFull : text.decimals}
+          helper={amountHelper(unit, piasters, text)}
           error={errors.amount?.[0]}
         >
           <MoneyInput key={unitId} name="amount" defaultValue={amount} onAmountChange={setAmount} />

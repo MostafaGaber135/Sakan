@@ -72,6 +72,8 @@ export const finance = {
     paidUp: (unit: string) => `${unit} · paid up`,
     amount: 'Amount',
     paysInFull: 'Pays the balance in full. Pay more to leave credit.',
+    leavesOwing: (amount: string) => `Leaves ${amount} owing.`,
+    leavesCredit: (amount: string) => `Leaves ${amount} in credit for the next charges.`,
     decimals: 'Up to 2 decimals.',
     note: 'Note',
     noteHelper: "Shown on the unit's statement.",

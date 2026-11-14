@@ -73,6 +73,8 @@ export const finance: typeof englishFinance = {
     paidUp: (unit) => `${unit} · مسددة`,
     amount: 'المبلغ',
     paysInFull: 'يسدد الرصيد بالكامل. ادفع أكثر ليبقى رصيد دائن.',
+    leavesOwing: (amount) => `يتبقى على الوحدة ${amount}.`,
+    leavesCredit: (amount) => `يبقى ${amount} رصيدًا دائنًا يُخصم من المستحقات القادمة.`,
     decimals: 'حتى رقمين عشريين.',
     note: 'ملاحظة',
     noteHelper: 'تظهر في كشف حساب الوحدة.',
