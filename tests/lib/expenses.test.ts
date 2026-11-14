@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { categoryRows, expenseTotals, parseExpenseQuery, sortExpenses } from '@/lib/expenses';
 
-function expense(amountPiasters: number, spentOn: string, splitMethod: 'BY_AREA' | null = null) {
+function expense(
+  amountPiasters: number,
+  spentOn: string,
+  splitMethod: 'BY_AREA' | null = null,
+  voidedAt: Date | null = null,
+) {
   return {
     amountPiasters,
     splitMethod,
     spentOn: new Date(spentOn),
     createdAt: new Date(spentOn),
+    voidedAt,
   };
 }
 
@@ -34,6 +40,11 @@ describe('expenses', () => {
       sharedPiasters: 684_230,
       sharedCount: 1,
     });
+  });
+
+  it('leaves cancelled expenses out of every total', () => {
+    const cancelled = expense(500_000, '2026-10-29', 'BY_AREA', new Date('2026-10-30'));
+    expect(expenseTotals([...MONTH, cancelled])).toEqual(expenseTotals(MONTH));
   });
 
   it('lists every category, largest first, unspent ones last', () => {

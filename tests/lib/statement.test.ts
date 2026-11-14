@@ -6,13 +6,15 @@ const NOW = new Date('2026-10-31T12:00:00Z');
 function entry(
   amountPiasters: number,
   createdAt: string,
-  extra: { period?: string; expenseId?: string } = {},
+  extra: { period?: string; expenseId?: string; reversesId?: string; reversed?: boolean } = {},
 ) {
   return {
     amountPiasters,
     createdAt: new Date(createdAt),
     period: extra.period ?? null,
     expenseId: extra.expenseId ?? null,
+    reversesId: extra.reversesId ?? null,
+    reversal: extra.reversed ? { id: 'r1' } : null,
   };
 }
 
@@ -88,5 +90,23 @@ describe('buildStatementView', () => {
     expect(view.openingBalance).toBe(0);
     expect(view.hasOlder).toBe(false);
     expect(view.entries).toHaveLength(5);
+  });
+
+  it('shows a cancelled payment and its reversal under payments without counting either', () => {
+    const ledger = withBalances([
+      entry(206_250, '2026-10-01T04:00:00Z', { period: '2026-10' }),
+      entry(-100_000, '2026-10-05T10:00:00Z', { reversed: true }),
+      entry(100_000, '2026-10-05T10:05:00Z', { reversesId: 'p1' }),
+      entry(-50_000, '2026-10-06T10:00:00Z'),
+    ]);
+
+    const view = buildStatementView(ledger, { start, kind: 'all' });
+    const payments = buildStatementView(ledger, { start, kind: 'payments' }).entries;
+
+    expect(view.chargesPiasters).toBe(206_250);
+    expect(view.paymentsPiasters).toBe(50_000);
+    expect(view.paymentCount).toBe(1);
+    expect(view.closingBalance).toBe(156_250);
+    expect(payments.map((item) => item.amountPiasters)).toEqual([-50_000, 100_000, -100_000]);
   });
 });

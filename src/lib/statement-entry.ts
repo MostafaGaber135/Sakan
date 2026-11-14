@@ -24,6 +24,7 @@ type DescribedEntry = {
   amountPiasters: number;
   period: string | null;
   expense: { amountPiasters: number; splitMethod: SplitMethod | null } | null;
+  reversesId?: string | null;
 };
 
 type DescribeContext = {
@@ -65,6 +66,11 @@ export function describeStatementEntry(
   context: DescribeContext,
   text: EntryText = en.statement.entry,
 ) {
+  if (entry.reversesId) {
+    // A reversal's description holds the reason; it gives back a payment or takes back a charge.
+    const title = entry.amountPiasters > 0 ? text.paymentCancelled : text.chargeCancelled;
+    return { title, detail: entry.description };
+  }
   if (entry.period) {
     return { title: text.monthlyFee(entry.period), detail: monthlyFeeDetail(entry, context, text) };
   }

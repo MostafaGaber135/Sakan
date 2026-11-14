@@ -119,6 +119,40 @@ test.describe('admin workspace', () => {
     await context.close();
   });
 
+  test('a recorded payment clears the form, and a wrong one is cancelled from the statement', async ({
+    browser,
+  }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const errors = collectErrors(page);
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/finance#record-payment`);
+    const card = page.locator('#record-payment');
+    const unitId = await card.getByLabel('Unit').inputValue();
+    await card.getByLabel('Amount').fill('12.34');
+    await card.getByRole('button', { name: /^Record EGP 12\.34/ }).click();
+    await expect(page.getByText('Payment recorded').first()).toBeVisible();
+    await expect(card.getByLabel('Amount')).toHaveValue('');
+    await expect(card.getByRole('button', { name: 'Record payment' })).toBeDisabled();
+
+    await page.goto(`/workspaces/${workspace}/units/${unitId}/statement`);
+    const row = page.getByRole('row', { name: /12\.34/ }).first();
+    await row.getByRole('button', { name: 'Cancel' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Cancel it' }).click();
+    await expect(dialog.getByLabel('Reason')).toBeFocused();
+    await dialog.getByLabel('Reason').fill('Recorded by mistake');
+    await dialog.getByRole('button', { name: 'Cancel it' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.getByRole('row', { name: /Payment cancelled.*Recorded by mistake/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('row', { name: /12\.34/ }).getByText('Cancelled', { exact: true }),
+    ).toHaveCount(1);
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+
   test('theme defaults to light and offers light, dark and system', async ({ browser }) => {
     const { context, page } = await signedInPage(browser, 'admin');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');

@@ -85,4 +85,16 @@ describe('describeStatementEntry', () => {
       ),
     ).toEqual({ title: 'Payment · cash', detail: null });
   });
+
+  it('names a reversal by what it cancels and shows the reason', () => {
+    const reversal = { period: null, expense: null, reversesId: 'p1', description: 'Typed twice' };
+
+    expect(describeStatementEntry({ ...reversal, amountPiasters: 10_000 }, CONTEXT)).toEqual({
+      title: 'Payment cancelled',
+      detail: 'Typed twice',
+    });
+    expect(describeStatementEntry({ ...reversal, amountPiasters: -10_000 }, CONTEXT).title).toBe(
+      'Charge cancelled',
+    );
+  });
 });

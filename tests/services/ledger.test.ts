@@ -9,6 +9,7 @@ import {
   listUnitBalances,
   recordPayment,
   updateFeePlan,
+  voidPayment,
 } from '@/server/services/ledger';
 import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
@@ -285,5 +286,52 @@ describe('getOwedTotal', () => {
     });
 
     expect(await getOwedTotal(workspace.id)).toBe(150_000);
+  });
+});
+
+describe('voidPayment', () => {
+  it('adds an opposite entry that brings the balance back and keeps both on the statement', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    const unit = await createUnitIn(workspace.id);
+    await addCharge(workspace.id, unit.id, admin.id, 35000, '2026-11');
+    const payment = await recordPayment(workspace.id, admin.id, {
+      unitId: unit.id,
+      amountPiasters: 10000,
+      description: '',
+    });
+
+    const reversal = await voidPayment(workspace.id, admin.id, {
+      ledgerEntryId: payment.id,
+      reason: 'Recorded twice',
+    });
+
+    expect(reversal).toMatchObject({
+      type: 'PAYMENT',
+      amountPiasters: 10000,
+      reversesId: payment.id,
+    });
+    expect(await getUnitBalance(workspace.id, unit.id)).toBe(35000);
+    const statement = await getUnitStatement(workspace.id, unit.id);
+    expect(statement.map((entry) => Boolean(entry.reversal))).toEqual([false, true, false]);
+  });
+
+  it('refuses a second cancel, a cancel of the cancel, a charge and another workspace', async () => {
+    const mine = await createWorkspaceWithAdmin();
+    const other = await createWorkspaceWithAdmin('other@test.com');
+    const unit = await createUnitIn(mine.workspace.id);
+    const charge = await addCharge(mine.workspace.id, unit.id, mine.admin.id, 35000, '2026-11');
+    const payment = await recordPayment(mine.workspace.id, mine.admin.id, {
+      unitId: unit.id,
+      amountPiasters: 10000,
+      description: '',
+    });
+    const cancel = (workspaceId: string, ledgerEntryId: string) =>
+      voidPayment(workspaceId, mine.admin.id, { ledgerEntryId, reason: 'x' });
+
+    await expect(cancel(other.workspace.id, payment.id)).rejects.toThrow('already cancelled');
+    await expect(cancel(mine.workspace.id, charge.id)).rejects.toThrow('already cancelled');
+    const reversal = await cancel(mine.workspace.id, payment.id);
+    await expect(cancel(mine.workspace.id, payment.id)).rejects.toThrow('already cancelled');
+    await expect(cancel(mine.workspace.id, reversal.id)).rejects.toThrow('already cancelled');
   });
 });

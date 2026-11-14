@@ -67,7 +67,7 @@ export async function attachReceipt(
   }
 
   const entry = await prisma.ledgerEntry.findFirst({
-    where: { id: ledgerEntryId, workspaceId, type: 'PAYMENT' },
+    where: { id: ledgerEntryId, workspaceId, type: 'PAYMENT', reversesId: null },
     select: { id: true },
   });
   if (!entry) {

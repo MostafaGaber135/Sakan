@@ -1,5 +1,6 @@
 import 'server-only';
 import { prisma, type DbClient } from '@/server/db';
+import { isUniqueConstraintError } from '@/server/db-errors';
 import { DomainError } from '@/lib/errors';
 import { calculateMonthlyFee, isValidPeriod, periodRange, type FeePlanInput } from '@/lib/money';
 
@@ -50,6 +51,45 @@ export async function recordPayment(
       createdById: recordedById,
     },
   });
+}
+
+/** A payment counts until it is cancelled; the cancelling entry carries the reason. */
+const LIVE_PAYMENT = { type: 'PAYMENT', reversesId: null, reversal: { is: null } } as const;
+
+/** Cancels a payment with an opposite entry, so the statement keeps both and the balance is right. */
+export async function voidPayment(
+  workspaceId: string,
+  voidedById: string,
+  input: { ledgerEntryId: string; reason: string },
+  db: DbClient = prisma,
+) {
+  const payment = await db.ledgerEntry.findFirst({
+    where: { id: input.ledgerEntryId, workspaceId, ...LIVE_PAYMENT },
+    select: { id: true, unitId: true, amountPiasters: true },
+  });
+  if (!payment) {
+    throw new LedgerError('Payment not found or already cancelled.');
+  }
+
+  try {
+    return await db.ledgerEntry.create({
+      data: {
+        workspaceId,
+        unitId: payment.unitId,
+        type: 'PAYMENT',
+        amountPiasters: -payment.amountPiasters,
+        description: input.reason,
+        reversesId: payment.id,
+        createdById: voidedById,
+      },
+    });
+  } catch (error) {
+    // Someone else cancelled it a moment earlier.
+    if (isUniqueConstraintError(error)) {
+      throw new LedgerError('Payment not found or already cancelled.');
+    }
+    throw error;
+  }
 }
 
 export async function generateMonthlyCharges(
@@ -127,6 +167,7 @@ export async function getUnitStatement(workspaceId: string, unitId: string) {
       createdBy: { select: { id: true, name: true, avatarPathname: true, updatedAt: true } },
       attachments: { select: { id: true, pathname: true } },
       expense: { select: { amountPiasters: true, splitMethod: true } },
+      reversal: { select: { id: true } },
     },
   });
 
@@ -190,7 +231,7 @@ export async function listUnitBalanceDetails(workspaceId: string) {
     }),
     prisma.ledgerEntry.groupBy({
       by: ['unitId'],
-      where: { workspaceId, type: 'PAYMENT' },
+      where: { workspaceId, ...LIVE_PAYMENT },
       _max: { createdAt: true },
     }),
   ]);
@@ -218,7 +259,7 @@ export async function listUnitBalanceDetails(workspaceId: string) {
 export async function getCollectedInPeriod(workspaceId: string, period: string) {
   const { start, end } = periodRange(period);
   const result = await prisma.ledgerEntry.aggregate({
-    where: { workspaceId, type: 'PAYMENT', createdAt: { gte: start, lt: end } },
+    where: { workspaceId, ...LIVE_PAYMENT, createdAt: { gte: start, lt: end } },
     _sum: { amountPiasters: true },
     _count: true,
   });

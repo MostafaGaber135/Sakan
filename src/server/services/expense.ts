@@ -112,6 +112,62 @@ export async function recordExpense(
   );
 }
 
+/** Each unit's share gets an opposite entry, so statements keep both and balances drop back. */
+async function reverseExpenseShares(
+  transaction: Prisma.TransactionClient,
+  expenseId: string,
+  voidedById: string,
+  reason: string,
+) {
+  const shares = await transaction.ledgerEntry.findMany({
+    where: { expenseId, reversal: { is: null } },
+    select: { id: true, workspaceId: true, unitId: true, amountPiasters: true },
+  });
+  await transaction.ledgerEntry.createMany({
+    data: shares.map((share) => ({
+      workspaceId: share.workspaceId,
+      unitId: share.unitId,
+      type: 'CHARGE' as const,
+      amountPiasters: -share.amountPiasters,
+      description: reason,
+      reversesId: share.id,
+      createdById: voidedById,
+    })),
+  });
+}
+
+async function markExpenseVoided(
+  transaction: Prisma.TransactionClient,
+  workspaceId: string,
+  voidedById: string,
+  input: { expenseId: string; reason: string },
+) {
+  // Claiming the row first stops two people from cancelling the same expense twice.
+  const claimed = await transaction.expense.updateMany({
+    where: { id: input.expenseId, workspaceId, voidedAt: null },
+    data: { voidedAt: new Date(), voidReason: input.reason },
+  });
+  if (claimed.count === 0) {
+    throw new ExpenseError('Expense not found or already cancelled.');
+  }
+  await reverseExpenseShares(transaction, input.expenseId, voidedById, input.reason);
+  return transaction.expense.findUniqueOrThrow({ where: { id: input.expenseId } });
+}
+
+/** Pass `transaction` to join the caller's transaction; otherwise it opens its own. */
+export async function voidExpense(
+  workspaceId: string,
+  voidedById: string,
+  input: { expenseId: string; reason: string },
+  transaction?: Prisma.TransactionClient,
+) {
+  if (transaction) {
+    return markExpenseVoided(transaction, workspaceId, voidedById, input);
+  }
+  return prisma.$transaction((opened) => markExpenseVoided(opened, workspaceId, voidedById, input));
+}
+
+/** Cancelled expenses stay on the list, marked, but do not count toward any total. */
 export async function listExpenses(workspaceId: string, period: string) {
   const { start, end } = periodRange(period);
 
@@ -127,7 +183,7 @@ export async function getExpenseSummary(workspaceId: string, period: string) {
 
   const rows = await prisma.expense.groupBy({
     by: ['category'],
-    where: { workspaceId, spentOn: { gte: start, lt: end } },
+    where: { workspaceId, voidedAt: null, spentOn: { gte: start, lt: end } },
     _sum: { amountPiasters: true },
     orderBy: { _sum: { amountPiasters: 'desc' } },
   });
@@ -148,7 +204,7 @@ export async function getFundBalance(workspaceId: string) {
       _sum: { amountPiasters: true },
     }),
     prisma.expense.aggregate({
-      where: { workspaceId },
+      where: { workspaceId, voidedAt: null },
       _sum: { amountPiasters: true },
     }),
   ]);

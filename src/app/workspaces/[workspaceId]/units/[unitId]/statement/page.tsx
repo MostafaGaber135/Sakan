@@ -12,6 +12,7 @@ import { describeStatementEntry } from '@/lib/statement-entry';
 import {
   buildStatementView,
   parseStatementQuery,
+  isCancelled,
   rangeStart,
   STATEMENT_RANGES,
   widerRange,
@@ -71,7 +72,9 @@ export default async function StatementPage({
         ? { name: entry.createdBy.name, avatarUrl: getAvatarUrl(entry.createdBy) }
         : null,
       receiptHref: receipt ? attachmentPath(workspaceId, receipt.id) : null,
-      canAttachReceipt: isManager && entry.type === 'PAYMENT' && !receipt,
+      canAttachReceipt: isManager && entry.type === 'PAYMENT' && !entry.reversesId && !receipt,
+      cancelled: entry.reversal !== null,
+      canCancel: isManager && entry.type === 'PAYMENT' && !isCancelled(entry),
     };
   });
 
@@ -178,6 +181,7 @@ export default async function StatementPage({
       <div className="hidden md:block">
         <StatementTable
           workspaceId={workspaceId}
+          unitNumber={unit.number}
           rows={rows}
           deletedName={DELETED_USER_NAME}
           openingLabel={
@@ -199,7 +203,7 @@ export default async function StatementPage({
           }
         />
       </div>
-      <StatementList rows={rows} />
+      <StatementList workspaceId={workspaceId} unitNumber={unit.number} rows={rows} />
       <p className="text-sm text-text-3">{text.explainer}</p>
     </PageReveal>
   );

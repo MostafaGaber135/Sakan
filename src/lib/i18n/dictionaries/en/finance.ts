@@ -80,7 +80,25 @@ export const finance = {
     recordFor: (amount: string, unit: string) => `Record ${amount} for ${unit}`,
     recorded: 'Payment recorded',
     recordedBody: (amount: string, unit: string) => `${amount} for ${unit}`,
-    permanent: "Payments can't be edited or deleted. The ledger keeps every entry.",
+    permanent:
+      "Payments can't be edited or deleted. A wrong one can be cancelled from the unit's statement, and both entries stay on record.",
+  },
+  cancel: {
+    paymentButton: 'Cancel',
+    paymentTitle: 'Cancel this payment?',
+    paymentBody: (amount: string, unit: string) =>
+      `${amount} for ${unit} goes back onto its balance. The payment stays on the statement, marked cancelled, next to an entry with your reason.`,
+    expenseButton: 'Cancel',
+    expenseTitle: 'Cancel this expense?',
+    expenseBody: (amount: string) =>
+      `${amount} stops counting toward the fund and the month. Any shares billed to units are taken back off their balances.`,
+    reason: 'Reason',
+    reasonPlaceholder: 'e.g. Recorded twice',
+    keep: 'Keep it',
+    submit: 'Cancel it',
+    done: 'Cancelled',
+    cancelled: 'Cancelled',
+    expenseCancelled: 'Cancelled',
   },
   csv: {
     header: ['Unit', 'Building', 'Representative', 'Last payment', 'Status', 'Balance (EGP)'],

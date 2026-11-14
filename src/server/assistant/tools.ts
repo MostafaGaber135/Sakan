@@ -1,3 +1,4 @@
+import { isCancelled } from '@/lib/statement';
 import 'server-only';
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
@@ -99,6 +100,7 @@ const unitStatement: ToolSpec<z.ZodObject<{ unitNumber: z.ZodString }>> = {
             type: entry.type,
             description: entry.description,
             amount: formatPiasters(entry.amountPiasters),
+            cancelled: isCancelled(entry),
           })),
         };
       }),
@@ -220,12 +222,15 @@ const expenses: ToolSpec<z.ZodObject<{ month: z.ZodString }>> = {
         category: row.category,
         total: formatPiasters(row.totalPiasters),
       })),
-      items: items.slice(0, ROW_LIMIT).map((item) => ({
-        description: item.description,
-        category: item.category,
-        amount: formatPiasters(item.amountPiasters),
-        date: item.spentOn.toISOString().slice(0, 10),
-      })),
+      items: items
+        .filter((item) => item.voidedAt === null)
+        .slice(0, ROW_LIMIT)
+        .map((item) => ({
+          description: item.description,
+          category: item.category,
+          amount: formatPiasters(item.amountPiasters),
+          date: item.spentOn.toISOString().slice(0, 10),
+        })),
     };
   },
 };

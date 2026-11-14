@@ -140,6 +140,8 @@ export default async function ExpensesPage({
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="flex min-w-0 flex-col">
             <ExpensesTable
+              workspaceId={workspaceId}
+              canManage={canManage}
               rows={expensePage.items}
               sort={{ column: query.sort, direction: query.direction }}
               sortHref={(column) => {

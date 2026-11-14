@@ -2,7 +2,11 @@ import type { ExpenseCategory, SplitMethod } from '@/generated/prisma/client';
 import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import { formatCairoDayMonth } from '@/lib/format';
 import { getDictionary, getLocale } from '@/server/i18n';
-import { formatAmount } from '@/lib/money';
+import { formatAmount, formatEGP } from '@/lib/money';
+import { cx } from '@/lib/class-names';
+import type { Dictionary } from '@/lib/i18n';
+import { voidExpenseAction } from '@/server/actions/expense';
+import { CancelEntryButton } from '@/components/money/cancel-entry-button';
 import { Money } from '@/components/ui/money';
 import { Pill } from '@/components/ui/pill';
 import {
@@ -23,9 +27,13 @@ type ExpenseRow = {
   splitMethod: SplitMethod | null;
   amountPiasters: number;
   createdBy: { name: string };
+  voidedAt: Date | null;
+  voidReason: string | null;
 };
 
 type ExpensesTableProps = {
+  workspaceId: string;
+  canManage: boolean;
   rows: ExpenseRow[];
   sort: { column: 'date' | 'amount'; direction: SortDirection };
   sortHref: (column: 'date' | 'amount') => string;
@@ -46,7 +54,44 @@ function SplitPill({
   return <Pill tone="accent">{labels[method]}</Pill>;
 }
 
+function ExpenseDescription({
+  expense,
+  workspaceId,
+  canManage,
+  text,
+}: {
+  expense: ExpenseRow;
+  workspaceId: string;
+  canManage: boolean;
+  text: Dictionary['finance']['cancel'];
+}) {
+  const cancelled = expense.voidedAt !== null;
+  return (
+    <div className="flex flex-col items-start">
+      <p className="flex flex-wrap items-center gap-2 font-medium">
+        <span className={cx(cancelled && 'text-text-3 line-through')}>{expense.description}</span>
+        {cancelled && <Pill tone="neutral">{text.expenseCancelled}</Pill>}
+      </p>
+      <p className="text-xs text-text-3">
+        {cancelled && expense.voidReason
+          ? `${expense.createdBy.name} · ${expense.voidReason}`
+          : expense.createdBy.name}
+      </p>
+      {canManage && !cancelled && (
+        <CancelEntryButton
+          action={voidExpenseAction.bind(null, workspaceId, expense.id)}
+          label={text.expenseButton}
+          title={text.expenseTitle}
+          body={text.expenseBody(formatEGP(expense.amountPiasters))}
+        />
+      )}
+    </div>
+  );
+}
+
 export async function ExpensesTable({
+  workspaceId,
+  canManage,
   rows,
   sort,
   sortHref,
@@ -83,14 +128,20 @@ export async function ExpensesTable({
                   {formatCairoDayMonth(expense.spentOn, locale)}
                 </Td>
                 <Td>
-                  <p className="font-medium">{expense.description}</p>
-                  <p className="text-xs text-text-3">{expense.createdBy.name}</p>
+                  <ExpenseDescription
+                    expense={expense}
+                    workspaceId={workspaceId}
+                    canManage={canManage}
+                    text={dictionary.finance.cancel}
+                  />
                 </Td>
                 <Td>{dictionary.labels.expenseCategories[expense.category]}</Td>
                 <Td>
                   <SplitPill method={expense.splitMethod} labels={dictionary.labels.splitMethods} />
                 </Td>
-                <Td numeric>{formatAmount(expense.amountPiasters)}</Td>
+                <Td numeric className={cx(expense.voidedAt && 'text-text-3 line-through')}>
+                  {formatAmount(expense.amountPiasters)}
+                </Td>
               </MotionTr>
             ))}
           </MotionRows>

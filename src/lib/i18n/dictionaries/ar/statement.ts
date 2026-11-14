@@ -64,6 +64,8 @@ export const statement: typeof englishStatement = {
     perArea: (rate, area) => `${rate} ج.م × ${area} م²`,
     payment: 'دفعة',
     sharedBill: 'فاتورة مقسمة',
+    paymentCancelled: 'إلغاء دفعة',
+    chargeCancelled: 'إلغاء مستحق',
     ofBill: (prefix, amount) => `${prefix} من ${amount}`,
     byArea: (weight, total) => `مقسمة حسب المساحة · ${weight} من ${total} م²`,
     byOccupants: (weight, total) => `مقسمة حسب السكان · ${weight} من ${total}`,

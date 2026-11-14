@@ -63,6 +63,8 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
         ? text.recordedBody(formatEGP(parseEgpToPiasters(amount) ?? 0), unit.number)
         : undefined,
     });
+    // Clearing the amount keeps a second click from recording the same payment again.
+    setAmount('');
     setFormKey((key) => key + 1);
   });
 
