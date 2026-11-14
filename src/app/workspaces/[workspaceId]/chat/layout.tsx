@@ -20,6 +20,8 @@ import { NewChatButtons } from '@/components/chat/new-chat-buttons';
 import { ChatPoller } from '@/components/chat/chat-poller';
 import { RealtimeProvider } from '@/components/chat/realtime';
 import { realtimeConfig } from '@/server/realtime';
+import { pushPublicKey } from '@/server/push';
+import { NotificationsToggle } from '@/components/chat/notifications-toggle';
 import { ChatDirectory } from '@/components/chat/chat-directory';
 
 /** How often an open chat page checks for new messages. */
@@ -93,6 +95,9 @@ function toListItem(
     preview: previewOf(chat, viewerId, text),
     time: chat.lastMessage ? shortTime(chat.lastMessage.createdAt, locale, new Date()) : null,
     unread: chat.unread,
+    muted: chat.muted,
+    pinned: chat.pinnedAt !== null,
+    archived: chat.archived,
     avatar: chatAvatar(workspaceId, chat, title, other),
   };
 }
@@ -139,14 +144,17 @@ export default async function ChatLayout({
           <>
             <div className="flex items-center gap-2 border-b border-border p-3">
               <NewChatButtons workspaceId={workspaceId} members={others} />
-              <Link
-                href={chatStarredPath(workspaceId)}
-                aria-label={text.starredPage.open}
-                title={text.starredPage.open}
-                className="ms-auto grid size-8 place-items-center rounded-md text-text-2 hover:bg-surface-2 hover:text-text"
-              >
-                <Star size={17} strokeWidth={1.75} aria-hidden />
-              </Link>
+              <span className="ms-auto flex items-center gap-1">
+                <NotificationsToggle publicKey={pushPublicKey()} />
+                <Link
+                  href={chatStarredPath(workspaceId)}
+                  aria-label={text.starredPage.open}
+                  title={text.starredPage.open}
+                  className="grid size-8 place-items-center rounded-md text-text-2 hover:bg-surface-2 hover:text-text"
+                >
+                  <Star size={17} strokeWidth={1.75} aria-hidden />
+                </Link>
+              </span>
             </div>
             <div className="flex-1 overflow-y-auto">
               <ChatList items={items} />

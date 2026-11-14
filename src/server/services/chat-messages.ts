@@ -334,7 +334,8 @@ export async function forwardMessage(
   const targets = [...new Set(targetChatIds)];
   await assertForwardTargets(workspaceId, userId, targets);
 
-  await prisma.$transaction(async (transaction) => {
+  return prisma.$transaction(async (transaction) => {
+    const copies = [];
     for (const chatId of targets) {
       const copy = await insertMessage(transaction, chatId, userId, {
         body: message.body,
@@ -344,7 +345,9 @@ export async function forwardMessage(
         location: copyOfLocation(message.location),
       });
       await afterSending(transaction, chatId, userId, copy.createdAt);
+      copies.push(copy);
     }
+    return copies;
   });
 }
 

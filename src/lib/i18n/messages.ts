@@ -142,6 +142,8 @@ const ARABIC_MESSAGES: Record<string, string> = {
   'The upload could not be found. Try again.': 'لم يتم العثور على الملف المرفوع. حاول مرة أخرى.',
   'This file type or size is not allowed.': 'نوع هذا الملف أو حجمه غير مسموح به.',
   'Upload refused.': 'تم رفض الرفع.',
+  'You can pin up to 3 chats.': 'يمكنك تثبيت 3 محادثات على الأكثر.',
+  'This browser cannot show notifications.': 'هذا المتصفح لا يعرض الإشعارات.',
   'That location could not be read. Try again.': 'تعذّرت قراءة هذا الموقع. حاول مرة أخرى.',
   'Pick one of the offered reactions.': 'اختر أحد التفاعلات المتاحة.',
   'Status updated.': 'تم تحديث الحالة.',

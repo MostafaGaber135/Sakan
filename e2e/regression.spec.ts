@@ -440,6 +440,43 @@ test.describe('admin workspace', () => {
     await resident.context.close();
   });
 
+  test('a chat can be muted, pinned and archived, and archived chats have their own list', async ({
+    browser,
+  }) => {
+    const { context, page } = await signedInPage(browser, 'treasurer');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/chat`);
+    const list = page.getByRole('list', { name: 'Chats' });
+    const building = list.getByRole('link', { name: /^Building chat/ });
+    await building.click();
+    await page.waitForURL(/\/chat\/[^/]+$/);
+    const options = page.getByRole('button', { name: 'Chat options' });
+
+    await options.click();
+    await page.getByRole('menuitem', { name: 'Always' }).click();
+    await expect(building.getByLabel('Muted')).toBeVisible();
+
+    await options.click();
+    await page.getByRole('menuitem', { name: 'Pin chat' }).click();
+    await expect(building.getByLabel('Pinned')).toBeVisible();
+
+    await options.click();
+    await page.getByRole('menuitem', { name: 'Archive chat' }).click();
+    await expect(building).toHaveCount(0);
+    await page.getByRole('button', { name: 'Archived (1)' }).click();
+    await expect(list.getByRole('link', { name: /^Building chat/ })).toBeVisible();
+
+    await options.click();
+    await page.getByRole('menuitem', { name: 'Unarchive chat' }).click();
+    await options.click();
+    await page.getByRole('menuitem', { name: 'Unmute' }).click();
+    await page.getByRole('button', { name: 'Back to chats' }).click();
+    await expect(
+      list.getByRole('link', { name: /^Building chat/ }).getByLabel('Muted'),
+    ).toHaveCount(0);
+    await context.close();
+  });
+
   test('no page scrolls sideways on a phone', async ({ browser }) => {
     const { context, page } = await signedInPage(browser, 'admin', MOBILE_WIDTH);
     const workspace = await findWorkspaceId(page, 'Nile Tower');

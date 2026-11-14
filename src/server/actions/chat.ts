@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 import { announceChatChange, announceTyping } from '@/server/realtime';
+import { pushNewMessage } from '@/server/push';
 import { notFound, redirect } from 'next/navigation';
 import { requireMember } from '@/server/auth/permissions';
 import { checkRateLimits } from '@/server/rate-limit';
@@ -50,9 +51,14 @@ async function messageRateLimit(userId: string) {
 }
 
 /** Re-renders the chat for the person who acted, and tells everyone else in it right after. */
-function publishChat(workspaceId: string, chatId: string) {
+function publishChat(workspaceId: string, chatId: string, newMessageId?: string) {
   refreshChat(workspaceId, chatId);
-  after(() => announceChatChange(chatId));
+  after(async () => {
+    await announceChatChange(chatId);
+    if (newMessageId) {
+      await pushNewMessage(newMessageId);
+    }
+  });
 }
 
 function refreshChat(workspaceId: string, chatId: string) {
@@ -80,7 +86,7 @@ export async function sendMessageAction(
   if (!result.ok) {
     return result.state;
   }
-  publishChat(workspaceId, chatId);
+  publishChat(workspaceId, chatId, result.value.id);
   return { success: true };
 }
 
@@ -103,7 +109,7 @@ export async function sendMediaMessageAction(
   if (!result.ok) {
     return result.state;
   }
-  publishChat(workspaceId, chatId);
+  publishChat(workspaceId, chatId, result.value.id);
   return { success: true };
 }
 
@@ -128,7 +134,7 @@ export async function sendLocationAction(
   if (!result.ok) {
     return result.state;
   }
-  publishChat(workspaceId, chatId);
+  publishChat(workspaceId, chatId, result.value.id);
   return { success: true };
 }
 
@@ -228,9 +234,11 @@ export async function forwardMessageAction(
     return result.state;
   }
   revalidatePath(workspacePath(workspaceId, 'chat'), 'layout');
+  const copies = result.value;
   after(async () => {
-    for (const target of new Set(targetChatIds)) {
-      await announceChatChange(target);
+    for (const copy of copies) {
+      await announceChatChange(copy.conversationId);
+      await pushNewMessage(copy.id);
     }
   });
   return { success: true };

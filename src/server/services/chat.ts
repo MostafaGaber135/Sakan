@@ -4,6 +4,7 @@ import { prisma } from '@/server/db';
 import { isUniqueConstraintError } from '@/server/db-errors';
 import { DomainError } from '@/lib/errors';
 import { BUILDING_CHAT_KEY, directChatKey } from '@/lib/chat';
+import { byPinThenActivity, isArchived, isMuted } from '@/lib/chat-preferences';
 
 export class ChatError extends DomainError {}
 
@@ -228,10 +229,19 @@ export async function countUnreadMessages(workspaceId: string, userId: string) {
   return [...unread.values()].reduce((total, count) => total + count, 0);
 }
 
-type Ordered = { lastMessage: { createdAt: Date } | null; createdAt: Date };
+type Ordered = { lastMessage: { createdAt: Date } | null; createdAt: Date; pinnedAt: Date | null };
 
-/** Chats with messages first, by latest message; empty ones after, newest first. */
-function byActivity(first: Ordered, second: Ordered) {
+/**
+ * Pinned chats first, the latest pin on top; then chats with messages by latest message, and
+ * empty ones after, newest first.
+ */
+function byPinAndActivity(first: Ordered, second: Ordered) {
+  if (first.pinnedAt || second.pinnedAt) {
+    return byPinThenActivity(
+      { pinnedAt: first.pinnedAt, activityAt: first.createdAt },
+      { pinnedAt: second.pinnedAt, activityAt: second.createdAt },
+    );
+  }
   if (Boolean(first.lastMessage) !== Boolean(second.lastMessage)) {
     return first.lastMessage ? -1 : 1;
   }
@@ -261,12 +271,20 @@ export async function listChats(workspaceId: string, userId: string) {
     unreadByChat(workspaceId, userId),
   ]);
 
+  const now = new Date();
   return chats
-    .map(({ messages, participants, ...chat }) => ({
-      ...chat,
-      participants: participants.map((participant) => participant.user),
-      lastMessage: messages[0] ?? null,
-      unread: unread.get(chat.id) ?? 0,
-    }))
-    .sort(byActivity);
+    .map(({ messages, participants, ...chat }) => {
+      const mine = participants.find((participant) => participant.userId === userId);
+      const lastMessage = messages[0] ?? null;
+      return {
+        ...chat,
+        participants: participants.map((participant) => participant.user),
+        lastMessage,
+        unread: unread.get(chat.id) ?? 0,
+        muted: isMuted(mine?.mutedUntil ?? null, now),
+        pinnedAt: mine?.pinnedAt ?? null,
+        archived: isArchived(mine?.archivedAt ?? null, lastMessage?.createdAt ?? null),
+      };
+    })
+    .sort(byPinAndActivity);
 }

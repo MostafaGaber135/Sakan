@@ -89,6 +89,7 @@ model User {
   chatReactions       ChatMessageReaction[]
   chatStars           ChatMessageStar[]
   hiddenChatMessages  ChatMessageHidden[]
+  pushSubscriptions   PushSubscription[]
   startedChats        Conversation[]
 }
 
@@ -565,6 +566,11 @@ model ConversationParticipant {
   userId         String
   role           ChatRole  @default(MEMBER)
   lastReadAt     DateTime?
+  /// No notifications until then; far in the future means "always".
+  mutedUntil     DateTime?
+  pinnedAt       DateTime?
+  /// Hidden from the list until a newer message arrives.
+  archivedAt     DateTime?
   joinedAt       DateTime  @default(now())
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -667,4 +673,18 @@ model ChatLocation {
   accuracyMeters Int?
 
   message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+/// A browser or phone that asked for notifications (Web Push).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

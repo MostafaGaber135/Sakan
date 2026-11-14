@@ -23,6 +23,8 @@ import { ChatConversation } from '@/components/chat/chat-conversation';
 import { GroupInfoDialog } from '@/components/chat/group-info-dialog';
 import type { GroupMember } from '@/components/chat/group-members';
 import { ChatStatusLine } from '@/components/chat/chat-status-line';
+import { ChatSettingsMenu } from '@/components/chat/chat-settings-menu';
+import { isArchived, isMuted } from '@/lib/chat-preferences';
 import type { ReceiptPerson } from '@/lib/chat-receipts';
 
 type WorkspaceMembers = Awaited<ReturnType<typeof listMembers>>;
@@ -103,6 +105,7 @@ export default async function ChatPage({
   }
   const others = receiptPeopleOf(chat, user.id);
   const directOther = chat.kind === 'DIRECT' ? others[0] : undefined;
+  const mine = chat.participants.find(({ userId }) => userId === user.id);
   const text = dictionary.chat;
   const header = headerOf(workspaceId, chat, user.id, text);
   const messages = await toThread(page.messages, {
@@ -160,6 +163,13 @@ export default async function ChatPage({
             heading
           )}
         </h2>
+        <ChatSettingsMenu
+          workspaceId={workspaceId}
+          chatId={chat.id}
+          muted={isMuted(mine?.mutedUntil ?? null, new Date())}
+          pinned={Boolean(mine?.pinnedAt)}
+          archived={isArchived(mine?.archivedAt ?? null, chat.lastMessageAt)}
+        />
       </header>
       <ChatConversation
         workspaceId={workspaceId}

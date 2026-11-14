@@ -54,3 +54,53 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkWithOfflineFallback(request));
   }
 });
+
+const NOTIFICATION_ICON = '/icon/192';
+
+/** True when the person is already looking at the chat the message belongs to. */
+async function isReadingChat(url) {
+  const path = new URL(url).pathname;
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  return windows.some(
+    (client) =>
+      client.focused &&
+      client.visibilityState === 'visible' &&
+      new URL(client.url).pathname === path,
+  );
+}
+
+self.addEventListener('push', (event) => {
+  const message = event.data ? event.data.json() : null;
+  if (!message) {
+    return;
+  }
+  event.waitUntil(
+    isReadingChat(message.url).then((reading) =>
+      reading
+        ? undefined
+        : self.registration.showNotification(message.title, {
+            body: message.body,
+            tag: message.tag,
+            renotify: true,
+            icon: NOTIFICATION_ICON,
+            badge: NOTIFICATION_ICON,
+            data: { url: message.url },
+          }),
+    ),
+  );
+});
+
+/** Opens the chat: in a tab that is already open when there is one, otherwise in a new one. */
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url ?? '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      if (open) {
+        return open.focus().then(() => open.navigate(url));
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
+});
