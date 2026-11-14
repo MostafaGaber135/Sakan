@@ -25,6 +25,15 @@ describe('createWorkspace', () => {
     const buildings = await prisma.building.findMany({ where: { workspaceId: workspace.id } });
     expect(buildings.map((building) => building.name)).toEqual(['Main building']);
   });
+
+  it('names the first building in the language it is given', async () => {
+    const user = await createUser('creator@test.com');
+
+    const workspace = await createWorkspace(user.id, { name: 'برج النيل' }, 'المبنى الرئيسي');
+
+    const buildings = await prisma.building.findMany({ where: { workspaceId: workspace.id } });
+    expect(buildings.map((building) => building.name)).toEqual(['المبنى الرئيسي']);
+  });
 });
 
 describe('listWorkspacesForUser', () => {

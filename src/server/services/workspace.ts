@@ -4,7 +4,13 @@ import type { CreateWorkspaceInput } from '@/lib/validators/workspace';
 
 const DEFAULT_BUILDING_NAME = 'Main building';
 
-export async function createWorkspace(userId: string, input: CreateWorkspaceInput) {
+/** The first building is named in the creator's language; English when none is given. */
+
+export async function createWorkspace(
+  userId: string,
+  input: CreateWorkspaceInput,
+  firstBuildingName = DEFAULT_BUILDING_NAME,
+) {
   return prisma.workspace.create({
     data: {
       name: input.name,
@@ -13,7 +19,7 @@ export async function createWorkspace(userId: string, input: CreateWorkspaceInpu
         create: { userId, role: 'ADMIN' },
       },
       buildings: {
-        create: { name: DEFAULT_BUILDING_NAME },
+        create: { name: firstBuildingName },
       },
     },
   });

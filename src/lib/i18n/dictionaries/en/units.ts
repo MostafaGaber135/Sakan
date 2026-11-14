@@ -10,6 +10,7 @@ export const units = {
   firstUnit: 'Add your first unit',
   emptyBody: 'A compound can have several buildings. Units belong to one building.',
   allBuildings: 'All buildings',
+  mainBuilding: 'Main building',
   buildingsLabel: 'Buildings',
   noun: 'units',
   table: {
