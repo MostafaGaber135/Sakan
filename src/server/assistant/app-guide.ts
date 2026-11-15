@@ -29,7 +29,10 @@ How to do things (only the roles named can do them):
 - Link a resident to a unit (admin): Units · الوحدات → open the unit → "Add resident · إضافة مقيم". The person must already be a member, so invite them first. The same panel makes someone the unit's representative or ends their residency.
 - Set the fees (admin, treasurer): Finance · المالية → "Fee plan · خطة الرسوم": a fixed amount per unit or a rate per square metre.
 - Monthly charges: added automatically on the 1st of every month. The admin or treasurer can also issue them from Finance · المالية or the dashboard → "Generate monthly charges · إصدار المستحقات الشهرية".
-- Record a payment (admin, treasurer): Finance · المالية or a unit's statement → "Record payment · تسجيل دفعة". Records are never edited or deleted; a correction is a new entry.
+- Record a payment (admin, treasurer): Finance · المالية or a unit's statement → "Record payment · تسجيل دفعة". Records are never edited or deleted.
+- Cancel a wrong payment (admin, treasurer): the unit's statement → "Cancel · إلغاء" beside the payment, with a reason. It stays on the statement marked "Cancelled · ملغاة", next to an opposite entry.
+- Cancel a wrong expense (admin, treasurer): Expenses · المصروفات → "Cancel · إلغاء" beside it, with a reason. It stops counting, and any unit shares it billed are taken back.
+- Fund balance · رصيد الصندوق (all payments collected minus all expenses): every member except staff sees it on Expenses · المصروفات; the admin and treasurer also see it on the dashboard. Use the fund_balance tool for the number.
 - See a unit's account: residents open My unit · وحدتي; the admin and treasurer open it from Finance · المالية or Units · الوحدات.
 - Record an expense (admin, treasurer): Expenses · المصروفات → "Record expense · تسجيل مصروف". It can be split across the units' accounts.
 - Report a problem (residents and the admin): Maintenance · الصيانة → "Report a problem · الإبلاغ عن مشكلة", for a unit or a common area, with photos. The admin assigns it to a staff member. Statuses go Open → In progress → Resolved → Closed (or Cancelled). On the request's page the admin can change any status; the assigned staff member moves it to in progress and resolved; the person who reported it can close or cancel it, or reopen it once resolved. Everyone involved can comment.

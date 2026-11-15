@@ -1,12 +1,12 @@
-import { isCancelled } from '@/lib/statement';
 import 'server-only';
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import type { MemberRole } from '@/generated/prisma/client';
 import { can } from '@/lib/permissions';
 import { formatPiasters } from '@/lib/money';
+import { isCancelled } from '@/lib/statement';
 import { listAnnouncements } from '@/server/services/announcement';
-import { getExpenseSummary, listExpenses } from '@/server/services/expense';
+import { getExpenseSummary, getFundBalance, listExpenses } from '@/server/services/expense';
 import { getUnitStatement, listBalancesForUnits, listUnitBalances } from '@/server/services/ledger';
 import { ACTIVE_STATUSES, listMaintenanceRequests } from '@/server/services/maintenance';
 import { listPollSummaries } from '@/server/services/poll';
@@ -235,6 +235,25 @@ const expenses: ToolSpec<z.ZodObject<{ month: z.ZodString }>> = {
   },
 };
 
+const fundBalance: ToolSpec<z.ZodObject<Record<string, never>>> = {
+  name: 'fund_balance',
+  description:
+    'The building fund today: everything collected from the units minus everything spent. Shown to members on the Expenses page and to the admin and treasurer on the dashboard. Staff do not see it.',
+  input: z.object({}),
+  schema: NO_ARGUMENTS,
+  run: async ({ workspaceId, role }) => {
+    if (role === 'STAFF') {
+      return { denied: 'Staff members do not see the building fund.' };
+    }
+    const fund = await getFundBalance(workspaceId);
+    return {
+      balance: formatPiasters(fund.balancePiasters),
+      collected: formatPiasters(fund.collectedPiasters),
+      spent: formatPiasters(fund.spentPiasters),
+    };
+  },
+};
+
 // The specs differ only in their input types; the loop validates each input with its own schema.
 const TOOLS = [
   myUnits,
@@ -244,6 +263,7 @@ const TOOLS = [
   announcements,
   polls,
   expenses,
+  fundBalance,
 ] as ToolSpec<z.ZodType>[];
 
 /** The tool list sent to the model; fixed and in a fixed order, so it stays cached. */
