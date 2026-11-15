@@ -2,6 +2,8 @@ import 'server-only';
 import { after } from 'next/server';
 import { Resend } from 'resend';
 import { sendInBatches, type BatchOutcome } from '@/lib/email-batches';
+import { emailLogoUrl } from '@/lib/email-layout';
+import { EMAIL_LOGO_PNG_BASE64 } from './email-logo';
 
 export type EmailMessage = {
   to: string;
@@ -37,13 +39,40 @@ function toPayload(message: EmailMessage) {
   };
 }
 
+const LOGO_CONTENT_ID = 'sakan-logo';
+
+type Payload = ReturnType<typeof toPayload>;
+
+/**
+ * Sends the logo inside the email rather than as a link, so it shows even when the mail client
+ * blocks outside images. Batch sends cannot carry attachments, so they keep the link.
+ */
+export function withInlineLogo(payload: Payload) {
+  const logoUrl = emailLogoUrl();
+  if (!payload.html?.includes(logoUrl)) {
+    return payload;
+  }
+  return {
+    ...payload,
+    html: payload.html.replaceAll(logoUrl, `cid:${LOGO_CONTENT_ID}`),
+    attachments: [
+      {
+        filename: 'sakan.png',
+        content: Buffer.from(EMAIL_LOGO_PNG_BASE64, 'base64'),
+        contentType: 'image/png',
+        contentId: LOGO_CONTENT_ID,
+      },
+    ],
+  };
+}
+
 export async function sendEmail(message: EmailMessage) {
   if (!resend) {
     logInsteadOfSending(message);
     return;
   }
 
-  const { error } = await resend.emails.send(toPayload(message));
+  const { error } = await resend.emails.send(withInlineLogo(toPayload(message)));
   if (error) {
     throw new Error(`Email "${message.subject}" failed: ${error.message}`);
   }

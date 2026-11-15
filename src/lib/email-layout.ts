@@ -4,6 +4,11 @@ import { BRAND_BACKGROUND, BRAND_COLOR } from '@/lib/brand';
 const LOGO_PATH = '/icon/192';
 const LOGO_SIZE = 32;
 
+/** Where the logo is online; single emails swap it for an inline copy (see server/email.ts). */
+export function emailLogoUrl() {
+  return absoluteUrl(LOGO_PATH);
+}
+
 export type EmailParts = {
   subject: string;
   heading?: string;
@@ -79,7 +84,7 @@ function toHtml(parts: EmailParts, chrome: EmailChrome) {
 
   const heading = escapeHtml(parts.heading ?? parts.subject);
   const logo = `<table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td style="vertical-align:middle;"><img src="${escapeHtml(absoluteUrl(LOGO_PATH))}" width="${LOGO_SIZE}" height="${LOGO_SIZE}" alt="${escapeHtml(chrome.brand)}" style="display:block;width:${LOGO_SIZE}px;height:${LOGO_SIZE}px;border:0;border-radius:8px;"></td>
+<td style="vertical-align:middle;"><img src="${escapeHtml(emailLogoUrl())}" width="${LOGO_SIZE}" height="${LOGO_SIZE}" alt="${escapeHtml(chrome.brand)}" style="display:block;width:${LOGO_SIZE}px;height:${LOGO_SIZE}px;border:0;border-radius:8px;"></td>
 <td style="padding-${start}:10px;font-size:17px;font-weight:600;color:${TEXT_COLOR};vertical-align:middle;">${escapeHtml(chrome.brand)}</td>
 </tr></table>`;
 
