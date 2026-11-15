@@ -74,6 +74,40 @@ beforeEach(() => {
   vi.mocked(runAssistantTool).mockClear();
 });
 
+describe('runAssistant lookup status', () => {
+  it('says it is looking things up as soon as a tool call starts, before the round ends', async () => {
+    const finalMessage = vi.fn(
+      async () =>
+        ({
+          content: [{ type: 'tool_use', id: 't1', name: 'my_units', input: {} }],
+          stop_reason: 'tool_use',
+        }) as unknown as Anthropic.Beta.Messages.BetaMessage,
+    );
+    const stream: ModelStream = {
+      async *[Symbol.asyncIterator]() {
+        yield {
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'tool_use', id: 't1', name: 'my_units', input: {} },
+        } as unknown as Anthropic.Beta.Messages.BetaRawMessageStreamEvent;
+      },
+      finalMessage,
+    };
+    const run = runAssistant({
+      openStream: () => stream,
+      viewer,
+      system: [{ type: 'text', text: 'system' }],
+      turns: [{ role: 'user', text: 'How much do I owe?' }],
+    });
+
+    const first = await run.next();
+
+    expect(first.value).toEqual({ type: 'lookup' });
+    expect(finalMessage).not.toHaveBeenCalled();
+    await run.return(undefined);
+  });
+});
+
 describe('runAssistant', () => {
   it('streams a direct answer', async () => {
     const { openStream, requests } = scriptedModel([
