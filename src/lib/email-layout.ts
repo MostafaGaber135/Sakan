@@ -15,6 +15,8 @@ export type EmailParts = {
   greeting?: string;
   paragraphs: string[];
   action?: { label: string; url: string };
+  /** A one-time code, shown large and left to right; account emails carry this instead of a link. */
+  code?: string;
   footnote?: string;
 };
 
@@ -63,10 +65,15 @@ function actionHtml(action: NonNullable<EmailParts['action']>, chrome: EmailChro
   ].join('');
 }
 
+function codeHtml(code: string) {
+  return `<p dir="ltr" style="margin:8px 0 24px;text-align:center;"><span style="display:inline-block;padding:12px 20px;border-radius:8px;background:${PAGE_COLOR};border:1px solid ${BORDER_COLOR};font-family:Consolas,Menlo,monospace;font-size:30px;font-weight:600;letter-spacing:8px;color:${TEXT_COLOR};">${escapeHtml(code)}</span></p>`;
+}
+
 function toText(parts: EmailParts) {
   const blocks = [
     parts.greeting,
     ...parts.paragraphs,
+    parts.code,
     parts.action && `${parts.action.label}: ${parts.action.url}`,
     parts.footnote,
   ];
@@ -78,6 +85,7 @@ function toHtml(parts: EmailParts, chrome: EmailChrome) {
   const content = [
     parts.greeting && paragraphHtml(parts.greeting),
     ...parts.paragraphs.map((paragraph) => paragraphHtml(paragraph)),
+    parts.code && codeHtml(parts.code),
     parts.action && actionHtml(parts.action, chrome),
     parts.footnote && paragraphHtml(parts.footnote, MUTED_COLOR, 13),
   ].join('');

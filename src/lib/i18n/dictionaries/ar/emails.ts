@@ -1,7 +1,5 @@
 import type { emails as englishEmails } from '../en/emails';
-import { arabicCount, DAYS } from './plural';
-
-const HOURS = { one: 'ساعة واحدة', two: 'ساعتين', few: 'ساعات', many: 'ساعة' };
+import { arabicCount, DAYS, MINUTES } from './plural';
 
 export const emails: typeof englishEmails = {
   chrome: {
@@ -22,18 +20,18 @@ export const emails: typeof englishEmails = {
       `ينتهي هذا الرابط بعد ${arabicCount(days, DAYS)}. إذا لم تكن تتوقع هذه الرسالة، يمكنك تجاهلها.`,
   },
   passwordReset: {
-    subject: 'إعادة تعيين كلمة مرور سكن',
+    subject: 'كود إعادة تعيين كلمة مرور سكن',
     heading: 'إعادة تعيين كلمة المرور',
-    body: 'طلب أحدهم إعادة تعيين كلمة مرور حسابك على سكن. إذا كنت أنت، استخدم الزر بالأسفل.',
-    action: 'إعادة تعيين كلمة المرور',
-    footnote: (hours) =>
-      `ينتهي الرابط بعد ${arabicCount(hours, HOURS)}. إذا لم تطلب ذلك، تجاهل هذه الرسالة وستبقى كلمة مرورك كما هي.`,
+    body: 'طلب أحدهم إعادة تعيين كلمة مرور حسابك على سكن. إذا كنت أنت، أدخل هذا الكود في صفحة إعادة التعيين:',
+    footnote: (minutes) =>
+      `ينتهي الكود بعد ${arabicCount(minutes, MINUTES)}. إذا لم تطلب ذلك، تجاهل هذه الرسالة وستبقى كلمة مرورك كما هي.`,
   },
   verification: {
-    subject: 'تأكيد بريدك على سكن',
+    subject: 'كود تأكيد بريدك على سكن',
     heading: 'تأكيد بريدك الإلكتروني',
-    body: 'مرحبًا بك في سكن. أكّد بريدك الإلكتروني لإكمال إعداد حسابك.',
-    action: 'تأكيد البريد',
+    body: 'مرحبًا بك في سكن. أدخل هذا الكود لتأكيد بريدك وإكمال إعداد حسابك:',
+    footnote: (minutes) =>
+      `ينتهي الكود بعد ${arabicCount(minutes, MINUTES)}. إذا لم تسجّل في سكن، تجاهل هذه الرسالة.`,
   },
   paymentReminder: {
     subject: (workspace, amount, unit) => `${workspace}: مستحق ${amount} على ${unit}`,
@@ -42,11 +40,11 @@ export const emails: typeof englishEmails = {
     unitLabel: (building, number) => `${building} · وحدة ${number}`,
   },
   changeEmail: {
-    subject: 'تأكيد البريد الجديد لحسابك على سكن',
+    subject: 'كود تغيير بريدك على سكن',
     heading: 'تأكيد بريدك الجديد',
-    body: (email) => `طلب أحدهم تغيير بريد حسابك على سكن إلى ${email}.`,
-    action: 'تأكيد التغيير',
-    footnote: 'إذا لم تطلب ذلك، تجاهل هذه الرسالة وغيّر كلمة المرور.',
+    body: 'طلب أحدهم جعل هذا العنوان بريدًا لحساب على سكن. إذا كنت أنت، أدخل هذا الكود في صفحة حسابك:',
+    footnote: (minutes) =>
+      `ينتهي الكود بعد ${arabicCount(minutes, MINUTES)}. إذا لم تطلب ذلك، تجاهل هذه الرسالة.`,
   },
   announcement: {
     subject: (workspace, title) => `${workspace}: ${title}`,
@@ -57,7 +55,6 @@ export const emails: typeof englishEmails = {
     subject: 'تم تغيير كلمة مرور سكن',
     heading: 'تم تغيير كلمة المرور',
     body: 'تم تغيير كلمة مرور حسابك على سكن للتو، وتم تسجيل خروجك من أجهزتك الأخرى.',
-    action: 'تسجيل الدخول إلى سكن',
     footnote:
       'إذا لم تفعل ذلك، أعد تعيين كلمة المرور فورًا من صفحة تسجيل الدخول وتواصل مع مسؤول العقار.',
   },

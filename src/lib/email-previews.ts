@@ -11,28 +11,24 @@ import type { EmailContent } from '@/lib/email-layout';
 
 const SAMPLE_LINK = 'https://sakan-chi.vercel.app/';
 const SAMPLE_NAME = 'Mostafa Gaber';
+const SAMPLE_CODE = '482913';
 
 export const EMAIL_PREVIEWS: Record<string, { label: string; render: () => EmailContent }> = {
   verification: {
     label: 'Confirm email (activation)',
-    render: () => emailVerificationEmail({ name: SAMPLE_NAME, link: SAMPLE_LINK }),
+    render: () => emailVerificationEmail({ name: SAMPLE_NAME, code: SAMPLE_CODE }),
   },
   'password-reset': {
     label: 'Forgot password',
-    render: () => passwordResetEmail({ name: SAMPLE_NAME, link: SAMPLE_LINK }),
+    render: () => passwordResetEmail({ name: SAMPLE_NAME, code: SAMPLE_CODE }),
   },
   'password-changed': {
     label: 'Password changed',
-    render: () => passwordChangedEmail({ name: SAMPLE_NAME, link: SAMPLE_LINK }),
+    render: () => passwordChangedEmail({ name: SAMPLE_NAME }),
   },
   'change-email': {
     label: 'Change email',
-    render: () =>
-      changeEmailConfirmationEmail({
-        name: SAMPLE_NAME,
-        newEmail: 'new@example.com',
-        link: SAMPLE_LINK,
-      }),
+    render: () => changeEmailConfirmationEmail({ code: SAMPLE_CODE }),
   },
   invitation: {
     label: 'Invitation',

@@ -17,6 +17,7 @@ export function arabicCount(value: number, forms: Forms) {
 export const UNITS: Forms = { one: 'وحدة واحدة', two: 'وحدتان', few: 'وحدات', many: 'وحدة' };
 export const BUILDINGS: Forms = { one: 'مبنى واحد', two: 'مبنيان', few: 'مبانٍ', many: 'مبنى' };
 export const OCCUPANTS: Forms = { one: 'ساكن واحد', two: 'ساكنان', few: 'سكان', many: 'ساكنًا' };
+export const MINUTES: Forms = { one: 'دقيقة واحدة', two: 'دقيقتان', few: 'دقائق', many: 'دقيقة' };
 export const DAYS: Forms = { one: 'يوم واحد', two: 'يومان', few: 'أيام', many: 'يومًا' };
 export const PAYMENTS: Forms = { one: 'دفعة واحدة', two: 'دفعتان', few: 'دفعات', many: 'دفعة' };
 export const VOTES: Forms = { one: 'صوت واحد', two: 'صوتان', few: 'أصوات', many: 'صوتًا' };

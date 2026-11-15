@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { ArrowLeft, Mail } from 'lucide-react';
 import type { FormState } from '@/lib/form-state';
-import { PASSWORD_RESET_TTL_HOURS } from '@/lib/auth-policy';
+import { OTP_TTL_MINUTES } from '@/lib/auth-policy';
 import { requestPasswordResetAction } from '@/server/actions/password';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -13,6 +13,7 @@ import { useFormValidation } from '@/components/ui/use-form-validation';
 import { requestPasswordResetSchema } from '@/lib/validators/auth';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { AuthHeading } from './auth-heading';
+import { ResetPasswordForm } from './reset-password-form';
 
 const INITIAL_STATE: FormState = {};
 const RESEND_SECONDS = 60;
@@ -37,7 +38,6 @@ function useCountdown() {
 }
 
 export function ForgotPasswordForm() {
-  const formRef = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const { secondsLeft, restart } = useCountdown();
@@ -55,57 +55,56 @@ export function ForgotPasswordForm() {
     INITIAL_STATE,
   );
 
-  return (
-    <form ref={formRef} action={formAction} {...formProps} className="flex flex-col gap-6">
-      {sent ? (
-        <>
+  if (sent) {
+    return (
+      <div className="flex flex-col gap-6">
+        <AuthHeading
+          icon={Mail}
+          title={text.forgot.sentTitle}
+          description={
+            <>
+              {text.forgot.sentBefore} <span className="font-semibold text-text">{email}</span>
+              {text.forgot.sentAfter(OTP_TTL_MINUTES)}
+            </>
+          }
+        />
+        <ResetPasswordForm email={email} />
+        <form action={formAction} className="flex flex-col gap-2">
           <input type="hidden" name="email" value={email} />
-          <AuthHeading
-            icon={Mail}
-            title={text.forgot.sentTitle}
-            description={
-              <>
-                {text.forgot.sentBefore} <span className="font-semibold text-text">{email}</span>
-                {text.forgot.sentAfter(PASSWORD_RESET_TTL_HOURS)}
-              </>
-            }
-          />
-          <div className="flex flex-col gap-2">
-            <Button type="submit" size="lg" block loading={pending} disabled={secondsLeft > 0}>
-              {secondsLeft > 0
-                ? text.forgot.resendIn(formatCountdown(secondsLeft))
-                : text.resendLink}
-            </Button>
-            <Link
-              href="/sign-in"
-              className="py-2 text-center text-text-2 no-underline hover:text-text"
-            >
-              {text.backToSignIn}
-            </Link>
-          </div>
-        </>
-      ) : (
-        <>
-          <Link href="/sign-in" className="flex items-center gap-1 self-start text-sm no-underline">
-            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="icon-flip" />
+          <Button type="submit" variant="ghost" block loading={pending} disabled={secondsLeft > 0}>
+            {secondsLeft > 0 ? text.forgot.resendIn(formatCountdown(secondsLeft)) : text.resendCode}
+          </Button>
+          <Link
+            href="/sign-in"
+            className="py-2 text-center text-text-2 no-underline hover:text-text"
+          >
             {text.backToSignIn}
           </Link>
-          <AuthHeading title={text.forgot.title} description={text.forgot.description} />
-          <Field label={text.email} error={errorFor('email', state.fieldErrors) ?? state.error}>
-            <Input
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </Field>
-          <Button type="submit" variant="primary" size="lg" block loading={pending}>
-            {text.forgot.submit}
-          </Button>
-        </>
-      )}
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <form action={formAction} {...formProps} className="flex flex-col gap-6">
+      <Link href="/sign-in" className="flex items-center gap-1 self-start text-sm no-underline">
+        <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="icon-flip" />
+        {text.backToSignIn}
+      </Link>
+      <AuthHeading title={text.forgot.title} description={text.forgot.description} />
+      <Field label={text.email} error={errorFor('email', state.fieldErrors) ?? state.error}>
+        <Input
+          name="email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+        />
+      </Field>
+      <Button type="submit" variant="primary" size="lg" block loading={pending}>
+        {text.forgot.submit}
+      </Button>
     </form>
   );
 }

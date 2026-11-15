@@ -1,7 +1,6 @@
 import type { auth as englishAuth } from '../en/auth';
 
-const hours = (count: number) =>
-  count === 1 ? 'ساعة واحدة' : count === 2 ? 'ساعتين' : `${count} ساعة`;
+import { arabicCount, MINUTES } from './plural';
 
 export const auth: typeof englishAuth = {
   email: 'البريد الإلكتروني',
@@ -9,8 +8,9 @@ export const auth: typeof englishAuth = {
   showPassword: 'إظهار كلمة المرور',
   hidePassword: 'إخفاء كلمة المرور',
   backToSignIn: 'العودة لتسجيل الدخول',
-  resendLink: 'إعادة إرسال الرابط',
-  linkSent: 'تم إرسال الرابط',
+  code: 'الكود من الرسالة',
+  resendCode: 'إرسال كود جديد',
+  codeSent: 'تم إرسال الكود',
   signIn: {
     title: 'تسجيل الدخول إلى سكن',
     description: 'استخدم البريد الذي دعاك به مسؤول العقار.',
@@ -24,9 +24,6 @@ export const auth: typeof englishAuth = {
     deletedTitle: 'تم حذف الحساب',
     deletedBody:
       'تم حذف بياناتك الشخصية. الدفعات والمصروفات التي سجّلتها تبقى في الحسابات باسم «مستخدم محذوف».',
-    confirmFirstTitle: 'أكّد بريدك أولًا',
-    confirmFirstBody: (email) =>
-      `حسابك لم يُفعَّل بعد. أرسلنا للتو رابط تفعيل جديدًا إلى ${email}، افتحه لتدخل.`,
   },
   signUp: {
     title: 'أنشئ حسابك',
@@ -39,33 +36,30 @@ export const auth: typeof englishAuth = {
   },
   verify: {
     signedUpTitle: 'راجع بريدك',
-    signedUpLead: 'أرسلنا رابط التفعيل إلى',
+    signedUpLead: 'أرسلنا كودًا من 6 أرقام إلى',
     unverifiedTitle: 'أكّد بريدك أولًا',
-    unverifiedLead: 'حسابك لم يُفعَّل بعد. أرسلنا للتو رابطًا جديدًا إلى',
-    openIt: (validFor) => `افتحه لتفعيل حسابك، والرابط صالح لمدة ${hours(validFor)}.`,
+    unverifiedLead: 'حسابك لم يُفعَّل بعد. أرسلنا للتو كودًا جديدًا إلى',
+    enterIt: (validFor) =>
+      `أدخله بالأسفل لتفعيل حسابك. الكود صالح لمدة ${arabicCount(validFor, MINUTES)}.`,
+    submit: 'تفعيل الحساب',
     cantFind: (email) =>
       `لم تجده؟ راجع مجلد الرسائل غير المرغوب فيها، أو تأكد من كتابة ${email} بشكل صحيح.`,
   },
   forgot: {
     title: 'إعادة تعيين كلمة المرور',
-    description: 'أدخل بريدك وسنرسل لك رابطًا لتعيين كلمة مرور جديدة.',
-    submit: 'إرسال رابط إعادة التعيين',
+    description: 'أدخل بريدك وسنرسل لك كودًا لتعيين كلمة مرور جديدة.',
+    submit: 'إرسال الكود',
     sentTitle: 'راجع بريدك',
     sentBefore: 'إذا كان هناك حساب بالبريد',
     sentAfter: (validFor) =>
-      `، فقد أرسلنا إليه رابط إعادة التعيين. الرابط صالح لمدة ${hours(validFor)}.`,
+      `، فقد أرسلنا إليه كودًا. أدخله بالأسفل مع كلمة المرور الجديدة. الكود صالح لمدة ${arabicCount(validFor, MINUTES)}.`,
     resendIn: (countdown) => `إعادة الإرسال بعد ${countdown}`,
   },
   reset: {
-    title: 'اختر كلمة مرور جديدة',
     newPassword: 'كلمة المرور الجديدة',
     repeatPassword: 'أعد كتابة كلمة المرور الجديدة',
     signOutEverywhere: 'سيتم تسجيل خروجك من كل أجهزتك الأخرى.',
     submit: 'تعيين كلمة المرور',
-    expiredTitle: 'انتهت صلاحية هذا الرابط',
-    expiredBody: (validFor) =>
-      `روابط إعادة التعيين صالحة لمدة ${hours(validFor)} ولمرة واحدة. اطلب رابطًا جديدًا واستخدم أحدث رسالة.`,
-    sendNewLink: 'إرسال رابط جديد',
   },
   strength: {
     mustHave: 'يجب أن تحتوي كلمة المرور على:',

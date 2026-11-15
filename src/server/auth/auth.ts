@@ -2,24 +2,21 @@ import 'server-only';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
+import { emailOTP } from 'better-auth/plugins';
 import { prisma } from '@/server/db';
 import { sendEmailAfterResponse } from '@/server/email';
 import { requesterEmailLanguage } from '@/server/email-language';
-import {
-  changeEmailConfirmationEmail,
-  passwordChangedEmail,
-  passwordResetEmail,
-  emailVerificationEmail,
-} from '@/lib/emails';
+import { sendOtpEmail } from '@/server/auth/otp-email';
+import { passwordChangedEmail } from '@/lib/emails';
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
-  PASSWORD_RESET_TTL_HOURS,
-  VERIFICATION_TTL_HOURS,
+  OTP_ALLOWED_ATTEMPTS,
+  OTP_LENGTH,
+  OTP_TTL_MINUTES,
 } from '@/lib/auth-policy';
-import { absoluteUrl, appUrl, PRODUCTION_URL } from '@/lib/app-url';
-import { SIGN_IN_PATH } from '@/lib/paths';
-import { SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@/lib/time';
+import { appUrl, PRODUCTION_URL } from '@/lib/app-url';
+import { SECONDS_PER_DAY, SECONDS_PER_MINUTE } from '@/lib/time';
 
 const SESSION_TTL_SECONDS = 7 * SECONDS_PER_DAY;
 const SESSION_REFRESH_SECONDS = SECONDS_PER_DAY;
@@ -35,57 +32,20 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     minPasswordLength: MIN_PASSWORD_LENGTH,
     maxPasswordLength: MAX_PASSWORD_LENGTH,
-    resetPasswordTokenExpiresIn: PASSWORD_RESET_TTL_HOURS * SECONDS_PER_HOUR,
     revokeSessionsOnPasswordReset: true,
     onPasswordReset: async ({ user }) => {
       sendEmailAfterResponse({
         to: user.email,
-        ...passwordChangedEmail(
-          { name: user.name, link: absoluteUrl(SIGN_IN_PATH) },
-          await requesterEmailLanguage(user.id),
-        ),
-      });
-    },
-    sendResetPassword: async ({ user, url }) => {
-      sendEmailAfterResponse({
-        to: user.email,
-        ...passwordResetEmail(
-          { name: user.name, link: url },
-          await requesterEmailLanguage(user.id),
-        ),
+        ...passwordChangedEmail({ name: user.name }, await requesterEmailLanguage(user.id)),
       });
     },
   },
 
+  // The emailOTP plugin replaces the link email with a code (overrideDefaultEmailVerification).
   emailVerification: {
     sendOnSignUp: true,
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
-    expiresIn: VERIFICATION_TTL_HOURS * SECONDS_PER_HOUR,
-    sendVerificationEmail: async ({ user, url }) => {
-      sendEmailAfterResponse({
-        to: user.email,
-        ...emailVerificationEmail(
-          { name: user.name, link: url },
-          await requesterEmailLanguage(user.id),
-        ),
-      });
-    },
-  },
-
-  user: {
-    changeEmail: {
-      enabled: true,
-      sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
-        sendEmailAfterResponse({
-          to: user.email,
-          ...changeEmailConfirmationEmail(
-            { name: user.name, newEmail, link: url },
-            await requesterEmailLanguage(user.id),
-          ),
-        });
-      },
-    },
   },
 
   session: {
@@ -93,11 +53,14 @@ export const auth = betterAuth({
     updateAge: SESSION_REFRESH_SECONDS,
   },
 
+  // Every flow goes through server actions with their own validation and rate limits.
   disabledPaths: [
     '/sign-in/email',
     '/sign-up/email',
     '/request-password-reset',
     '/reset-password',
+    '/send-verification-email',
+    '/verify-email',
     '/change-password',
     '/change-email',
     '/verify-password',
@@ -108,6 +71,15 @@ export const auth = betterAuth({
     '/revoke-session',
     '/revoke-sessions',
     '/revoke-other-sessions',
+    '/email-otp/send-verification-otp',
+    '/email-otp/check-verification-otp',
+    '/email-otp/verify-email',
+    '/sign-in/email-otp',
+    '/email-otp/request-password-reset',
+    '/forget-password/email-otp',
+    '/email-otp/reset-password',
+    '/email-otp/request-email-change',
+    '/email-otp/change-email',
   ],
 
   rateLimit: {
@@ -115,5 +87,16 @@ export const auth = betterAuth({
     ...AUTH_API_RATE_LIMIT,
   },
 
-  plugins: [nextCookies()],
+  plugins: [
+    emailOTP({
+      otpLength: OTP_LENGTH,
+      expiresIn: OTP_TTL_MINUTES * SECONDS_PER_MINUTE,
+      allowedAttempts: OTP_ALLOWED_ATTEMPTS,
+      storeOTP: 'hashed',
+      overrideDefaultEmailVerification: true,
+      changeEmail: { enabled: true },
+      sendVerificationOTP: sendOtpEmail,
+    }),
+    nextCookies(),
+  ],
 });

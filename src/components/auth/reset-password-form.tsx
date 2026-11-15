@@ -13,22 +13,25 @@ import { useFormValidation } from '@/components/ui/use-form-validation';
 import { StrengthMeter } from '@/components/auth/strength-meter';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { Message } from '@/components/i18n/message';
+import { CodeInput } from './code-input';
 
 const INITIAL_STATE: FormState = {};
 
-export function ResetPasswordForm({ token }: { token: string }) {
+export function ResetPasswordForm({ email }: { email: string }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [state, formAction, pending] = useActionState(
-    resetPasswordAction.bind(null, token),
-    INITIAL_STATE,
-  );
+  const [state, formAction, pending] = useActionState(resetPasswordAction, INITIAL_STATE);
   const { formProps, errorFor } = useFormValidation(resetPasswordSchema);
-  const text = useDictionary().auth.reset;
+  const dictionary = useDictionary().auth;
+  const text = dictionary.reset;
 
   return (
     <form action={formAction} {...formProps} className="flex flex-col gap-6">
+      <input type="hidden" name="email" value={email} />
       <div className="flex flex-col gap-4">
+        <Field label={dictionary.code} error={errorFor('code', state.fieldErrors)}>
+          <CodeInput required autoFocus />
+        </Field>
         <div className="flex flex-col gap-2">
           <Field label={text.newPassword} error={errorFor('password', state.fieldErrors)}>
             <PasswordInput

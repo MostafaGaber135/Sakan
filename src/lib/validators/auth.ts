@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { MAX_PASSWORD_LENGTH, missingPasswordRules, MIN_PASSWORD_LENGTH } from '@/lib/auth-policy';
+import {
+  MAX_PASSWORD_LENGTH,
+  missingPasswordRules,
+  MIN_PASSWORD_LENGTH,
+  OTP_LENGTH,
+} from '@/lib/auth-policy';
+import { normalizeOtpCode } from '@/lib/otp-code';
 
 const MAX_NAME_LENGTH = 80;
 const PASSWORDS_DIFFER = "Passwords don't match.";
@@ -49,8 +55,20 @@ export const requestPasswordResetSchema = z.object({
   email: emailField,
 });
 
+export const otpCodeField = z
+  .string()
+  .transform(normalizeOtpCode)
+  .pipe(z.string().length(OTP_LENGTH, `Enter the ${OTP_LENGTH}-digit code from the email.`));
+
+export const verifyEmailCodeSchema = z.object({
+  email: emailField,
+  code: otpCodeField,
+});
+
 export const resetPasswordSchema = z
   .object({
+    email: emailField,
+    code: otpCodeField,
     password: newPasswordField,
     confirmPassword: z.string().min(1, 'Repeat your password.'),
   })

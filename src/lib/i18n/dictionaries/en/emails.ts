@@ -19,18 +19,18 @@ export const emails = {
       `This link expires in ${plural(days, 'day', 'days')}. If you did not expect this email, you can ignore it.`,
   },
   passwordReset: {
-    subject: 'Reset your Sakan password',
+    subject: 'Your Sakan password reset code',
     heading: 'Reset your password',
-    body: 'Someone asked to reset the password of your Sakan account. If it was you, use the button below.',
-    action: 'Reset password',
-    footnote: (hours: number) =>
-      `The link expires in ${plural(hours, 'hour', 'hours')}. If you did not ask for this, ignore this email and your password stays the same.`,
+    body: 'Someone asked to reset the password of your Sakan account. If it was you, enter this code on the reset page:',
+    footnote: (minutes: number) =>
+      `The code expires in ${plural(minutes, 'minute', 'minutes')}. If you did not ask for this, ignore this email and your password stays the same.`,
   },
   verification: {
-    subject: 'Confirm your email for Sakan',
+    subject: 'Your Sakan confirmation code',
     heading: 'Confirm your email',
-    body: 'Welcome to Sakan. Confirm your email address to finish setting up your account.',
-    action: 'Confirm email',
+    body: 'Welcome to Sakan. Enter this code to confirm your email and finish setting up your account:',
+    footnote: (minutes: number) =>
+      `The code expires in ${plural(minutes, 'minute', 'minutes')}. If you did not sign up, ignore this email.`,
   },
   paymentReminder: {
     subject: (workspace: string, amount: string, unit: string) =>
@@ -41,11 +41,11 @@ export const emails = {
     unitLabel: (building: string, number: string) => `${building} · Unit ${number}`,
   },
   changeEmail: {
-    subject: 'Confirm the new email for your Sakan account',
+    subject: 'Your code to change your Sakan email',
     heading: 'Confirm your new email',
-    body: (email: string) => `Someone asked to change the email of your Sakan account to ${email}.`,
-    action: 'Confirm the change',
-    footnote: 'If you did not ask for this, ignore this email and change your password.',
+    body: 'Someone asked to make this address the email of a Sakan account. If it was you, enter this code on your account page:',
+    footnote: (minutes: number) =>
+      `The code expires in ${plural(minutes, 'minute', 'minutes')}. If you did not ask for this, ignore this email.`,
   },
   announcement: {
     subject: (workspace: string, title: string) => `${workspace}: ${title}`,
@@ -57,7 +57,6 @@ export const emails = {
     subject: 'Your Sakan password was changed',
     heading: 'Your password was changed',
     body: 'The password of your Sakan account was just changed, and you were signed out on your other devices.',
-    action: 'Sign in to Sakan',
     footnote:
       "If you didn't do this, reset your password right away from the sign-in page and contact your building's admin.",
   },

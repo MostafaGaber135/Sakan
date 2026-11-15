@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   announcementEmail,
   changeEmailConfirmationEmail,
+  emailVerificationEmail,
   invitationEmail,
   passwordChangedEmail,
   passwordResetEmail,
@@ -37,12 +38,30 @@ describe('invitationEmail', () => {
   });
 });
 
-describe('passwordResetEmail', () => {
-  it('includes the link and says how long it lasts', () => {
-    const email = passwordResetEmail({ name: 'Mostafa', link: 'https://sakan.app/reset?token=x' });
+describe('account emails carry a code, not a link', () => {
+  it('puts the reset code in the email and says how long it lasts', () => {
+    const email = passwordResetEmail({ name: 'Mostafa', code: '482913' });
 
-    expect(email.text).toContain('https://sakan.app/reset?token=x');
-    expect(email.text).toContain('1 hour');
+    expect(email.text).toContain('482913');
+    expect(email.text).toContain('10 minutes');
+    expect(email.text).not.toMatch(/https?:\/\//);
+    expect(email.html).not.toContain('href=');
+  });
+
+  it('sends the confirmation code after sign-up', () => {
+    const email = emailVerificationEmail({ name: 'Mostafa', code: '104857' });
+
+    expect(email.subject).toBe('Your Sakan confirmation code');
+    expect(email.text).toContain('104857');
+    expect(email.html).toContain('104857');
+    expect(email.html).not.toContain('href=');
+  });
+
+  it('sends the code to change the email, to the new address', () => {
+    const email = changeEmailConfirmationEmail({ code: '777001' });
+
+    expect(email.text).toContain('777001');
+    expect(email.text).not.toMatch(/https?:\/\//);
   });
 });
 
@@ -57,18 +76,6 @@ describe('paymentReminderEmail', () => {
     });
 
     expect(email.subject).toBe('Nile Tower: 350.00 EGP due for Block A · Unit 101');
-  });
-});
-describe('changeEmailConfirmationEmail', () => {
-  it('names the new email and keeps it on one line', () => {
-    const email = changeEmailConfirmationEmail({
-      name: 'Mostafa',
-      newEmail: 'new@test.com\r\nBcc: attacker@evil.com',
-      link: 'https://sakan.app/verify',
-    });
-
-    expect(email.text).toContain('change the email of your Sakan account to new@test.com Bcc');
-    expect(email.text).toContain('https://sakan.app/verify');
   });
 });
 
@@ -106,16 +113,16 @@ describe('email html', () => {
   });
 
   it('tells the owner when the password changes', () => {
-    const email = passwordChangedEmail({ name: 'Laila', link: 'https://sakan.app/sign-in' });
+    const email = passwordChangedEmail({ name: 'Laila' });
 
     expect(email.subject).toBe('Your Sakan password was changed');
-    expect(email.text).toContain('https://sakan.app/sign-in');
+    expect(email.text).not.toMatch(/https?:\/\//);
   });
 });
 
 describe('email logo', () => {
   it('shows the Sakan logo as an image from the app url', () => {
-    const email = passwordResetEmail({ name: 'Laila', link: 'https://sakan.app/reset' });
+    const email = passwordResetEmail({ name: 'Laila', code: '123456' });
 
     expect(email.html).toMatch(
       /<img src="https?:\/\/[^"]+\/icon\/192" width="32" height="32" alt="Sakan"/,
@@ -144,15 +151,15 @@ describe('emails in Arabic', () => {
     expect(email.html).not.toContain('You received this email');
   });
 
-  it('counts hours with the Arabic plural', () => {
-    const email = passwordResetEmail({ name: 'مصطفى', link: 'https://sakan.app/reset' }, arabic);
+  it('counts minutes with the Arabic plural', () => {
+    const email = passwordResetEmail({ name: 'مصطفى', code: '123456' }, arabic);
 
     expect(email.text).toContain('مرحبًا مصطفى،');
-    expect(email.text).toContain('ينتهي الرابط بعد ساعة واحدة.');
+    expect(email.text).toContain('ينتهي الكود بعد 10 دقائق.');
   });
 
   it('keeps English emails left to right', () => {
-    const email = passwordResetEmail({ name: 'Mostafa', link: 'https://sakan.app/reset' });
+    const email = passwordResetEmail({ name: 'Mostafa', code: '123456' });
 
     expect(email.html).toContain('<html lang="en" dir="ltr">');
   });

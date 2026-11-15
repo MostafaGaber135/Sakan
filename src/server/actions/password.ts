@@ -3,8 +3,9 @@
 import { redirect } from 'next/navigation';
 import { APIError } from 'better-auth/api';
 import { auth } from '@/server/auth/auth';
+import { codeErrorMessage } from '@/server/auth/otp-errors';
 import type { FormState } from '@/lib/form-state';
-import { RESET_PASSWORD_PATH, SIGN_IN_PATH } from '@/lib/paths';
+import { SIGN_IN_PATH } from '@/lib/paths';
 import { parseFormData } from '@/lib/action-result';
 import { requestPasswordResetSchema, resetPasswordSchema } from '@/lib/validators/auth';
 import { rateLimitCheck } from '@/lib/rate-limits';
@@ -23,7 +24,7 @@ export async function requestPasswordResetAction(
   const email = input.value.email.toLowerCase();
   const success: FormState = {
     success: true,
-    message: 'If an account uses this email, a reset link is on its way. Check your inbox.',
+    message: 'If an account uses this email, a code is on its way. Check your inbox.',
   };
 
   const limitedIp = await checkRateLimits([
@@ -38,15 +39,12 @@ export async function requestPasswordResetAction(
     return success;
   }
 
-  await auth.api.requestPasswordReset({
-    body: { email, redirectTo: RESET_PASSWORD_PATH },
-  });
+  await auth.api.requestPasswordResetEmailOTP({ body: { email } });
 
   return success;
 }
 
 export async function resetPasswordAction(
-  token: string,
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
@@ -55,11 +53,19 @@ export async function resetPasswordAction(
     return input.state;
   }
 
+  const email = input.value.email.toLowerCase();
+  const limited = await checkRateLimits([rateLimitCheck('codeCheck', email)]);
+  if (limited) {
+    return { error: limited };
+  }
+
   try {
-    await auth.api.resetPassword({ body: { newPassword: input.value.password, token } });
+    await auth.api.resetPasswordEmailOTP({
+      body: { email, otp: input.value.code, password: input.value.password },
+    });
   } catch (error) {
     if (error instanceof APIError) {
-      return { error: 'This reset link is invalid or has expired. Ask for a new one.' };
+      return { fieldErrors: { code: [codeErrorMessage(error)] } };
     }
     throw error;
   }

@@ -13,7 +13,6 @@ const SCREENS: Screen[] = [
   { name: 'sign-in', persona: null, path: () => '/sign-in' },
   { name: 'sign-up', persona: null, path: () => '/sign-up' },
   { name: 'forgot-password', persona: null, path: () => '/forgot-password' },
-  { name: 'reset-password-expired', persona: null, path: () => '/reset-password' },
   { name: 'invitation-signed-out', persona: null, path: () => '/invitations/seed-token-1' },
   { name: 'home', persona: 'admin', path: () => '/' },
   { name: 'dashboard-admin', persona: 'admin', path: (ids) => `/workspaces/${ids.workspace}` },

@@ -56,7 +56,15 @@ test.describe('auth', () => {
     await page.getByLabel('Confirm password').fill(NEW_PASSWORD);
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Resend link' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send a new code' })).toBeVisible();
+
+    const code = page.getByLabel('Code from the email');
+    await code.fill('٤٨٢ ٩١٣');
+    await expect(code).toHaveValue('482913');
+    await page.getByRole('button', { name: 'Activate account' }).click();
+    await expect(
+      page.getByText('That code is not right. Check the latest email and try again.'),
+    ).toBeVisible();
     await page.goto('/');
     await expect(page).toHaveURL(/\/sign-in/);
   });
