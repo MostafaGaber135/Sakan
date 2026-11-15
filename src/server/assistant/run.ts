@@ -51,33 +51,6 @@ async function runToolCalls(viewer: AssistantViewer, calls: ToolUseBlock[]): Pro
   );
 }
 
-/**
- * TEMPORARY, to be removed once measured: when the model's events reach this server in one
- * round, logged without any content, to tell whether the answer text arrives here in a burst.
- */
-function roundTimer(round: number) {
-  const started = Date.now();
-  const marks = { firstEventMs: -1, firstTextMs: -1, lastTextMs: -1, textDeltas: 0 };
-  return {
-    sawEvent() {
-      if (marks.firstEventMs < 0) {
-        marks.firstEventMs = Date.now() - started;
-      }
-    },
-    sawText() {
-      const at = Date.now() - started;
-      if (marks.firstTextMs < 0) {
-        marks.firstTextMs = at;
-      }
-      marks.lastTextMs = at;
-      marks.textDeltas += 1;
-    },
-    report(stopReason: string | null) {
-      console.info(`[sakai-timing] ${JSON.stringify({ round, ...marks, stopReason })}`);
-    },
-  };
-}
-
 /** Answers the last question in `turns`, streaming the reply as it is written. */
 export async function* runAssistant({
   openStream,
@@ -100,11 +73,8 @@ export async function* runAssistant({
       fallbacks: 'default',
     });
     let lookingUp = false;
-    const timer = roundTimer(round);
     for await (const event of stream) {
-      timer.sawEvent();
       if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-        timer.sawText();
         yield { type: 'text', text: event.delta.text };
       }
       // Tell the person at once, not after the model finishes writing the whole request.
@@ -118,7 +88,6 @@ export async function* runAssistant({
       }
     }
     const message = await stream.finalMessage();
-    timer.report(message.stop_reason);
     messages.push({ role: 'assistant', content: message.content });
 
     switch (message.stop_reason) {
