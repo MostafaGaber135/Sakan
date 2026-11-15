@@ -35,7 +35,7 @@ export function EmailCard({ email, confirmed }: { email: string; confirmed: bool
       <CardHeader title={<span id="email-heading">{text.title}</span>} />
       <div className="flex flex-col gap-5 p-5">
         <p className="flex flex-wrap items-center gap-3">
-          <span className="font-medium">{email}</span>
+          <span className="latin-digits font-medium">{email}</span>
           {confirmed ? (
             <Pill tone="success" icon={Check}>
               {text.confirmed}

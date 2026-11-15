@@ -202,7 +202,8 @@ test.describe('admin workspace', () => {
     await row.getByRole('button', { name: 'Cancel' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Cancel it' }).click();
-    await expect(dialog.getByLabel('Reason')).toBeFocused();
+    // An empty reason is answered in the app's own words, not by the browser.
+    await expect(dialog.getByText('Say why it is being cancelled.')).toBeVisible();
     await dialog.getByLabel('Reason').fill('Recorded by mistake');
     await dialog.getByRole('button', { name: 'Cancel it' }).click();
     await expect(dialog).toBeHidden();
@@ -701,6 +702,20 @@ test.describe('platform', () => {
       const response = await request.get(path);
       expect(response.status(), path).toBe(200);
     }
+  });
+
+  test('in Arabic, numbers use Arabic digits but email addresses keep 0-9', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    await context.addCookies([{ name: 'sakan-locale', value: 'ar', url: page.url() }]);
+    await page.goto('/profile');
+    const fontOf = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((element) => getComputedStyle(element).fontFamily);
+    expect(await fontOf('body')).toMatch(/digits/i);
+    expect(await fontOf('#email-heading ~ * .latin-digits, .latin-digits')).not.toMatch(/digits/i);
+    await context.close();
   });
 
   test('an Arabic browser gets Arabic right to left, and the account menu switches language', async ({

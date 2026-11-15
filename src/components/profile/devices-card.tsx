@@ -38,12 +38,7 @@ function DeviceRow({ device }: { device: DeviceView }) {
   const { pending, run } = useSignOut();
   const text = useDictionary().profile.devices;
   const Icon = device.mobile ? Smartphone : Monitor;
-  const meta = [
-    device.current ? text.activeNow : text.lastActive(device.lastActive),
-    device.ipAddress,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const when = device.current ? text.activeNow : text.lastActive(device.lastActive);
 
   return (
     <li className="flex min-h-14 items-center gap-3 border-b border-border px-5 py-3 last:border-b-0">
@@ -53,7 +48,15 @@ function DeviceRow({ device }: { device: DeviceView }) {
           <span className="font-medium">{device.label}</span>
           {device.current && <Pill tone="accent">{text.thisDevice}</Pill>}
         </span>
-        <span className="text-xs text-text-3">{meta}</span>
+        <span className="text-xs text-text-3">
+          {when}
+          {device.ipAddress && (
+            <>
+              {' · '}
+              <span className="latin-digits">{device.ipAddress}</span>
+            </>
+          )}
+        </span>
       </div>
       {!device.current && (
         <Button

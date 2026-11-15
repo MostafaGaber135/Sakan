@@ -166,7 +166,7 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
                 <Avatar name={shell.user.name} src={shell.user.avatarUrl} size="xl" />
                 <div className="flex flex-col gap-0.5">
                   <span className="text-h2">{shell.user.name}</span>
-                  <span className="text-sm text-text-3">{shell.user.email}</span>
+                  <span className="latin-digits text-sm text-text-3">{shell.user.email}</span>
                   {shell.user.emailVerified && (
                     <Pill tone="success" icon={Check} className="mt-1.5 self-start">
                       {text.emailConfirmed}

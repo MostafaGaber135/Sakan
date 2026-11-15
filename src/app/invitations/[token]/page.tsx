@@ -101,7 +101,9 @@ function InvitationDetails({ invitation, email, dictionary, locale }: DetailsPro
       />
       <dl className="grid grid-cols-[110px_1fr] gap-x-4 gap-y-2 text-sm">
         <dt className="text-text-3">{text.invitedEmail}</dt>
-        <dd className="font-medium">{invitation.email}</dd>
+        <dd className="font-medium">
+          <span className="latin-digits">{invitation.email}</span>
+        </dd>
         <dt className="text-text-3">{text.expires}</dt>
         <dd>{formatCairoDateTime(invitation.expiresAt, locale)}</dd>
       </dl>

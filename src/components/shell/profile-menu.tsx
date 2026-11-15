@@ -55,7 +55,9 @@ export function ProfileMenu({
         <Avatar name={user.name} src={user.avatarUrl} />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{user.name}</p>
-          <p className="truncate text-xs text-text-3">{user.email}</p>
+          <p className="truncate text-xs text-text-3">
+            <span className="latin-digits">{user.email}</span>
+          </p>
         </div>
       </div>
       <MenuSeparator />
