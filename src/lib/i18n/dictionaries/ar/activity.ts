@@ -1,4 +1,7 @@
 import type { activity as englishActivity } from '../en/activity';
+import { arabicCount, UNITS_GENITIVE } from './plural';
+
+const ENTRIES = { one: 'قيد واحد', two: 'قيدين', few: 'قيود', many: 'قيدًا' };
 
 export const activity: typeof englishActivity = {
   title: 'سجل النشاط',
@@ -13,7 +16,7 @@ export const activity: typeof englishActivity = {
   emptyTitle: 'لا يوجد نشاط مسجل هنا',
   emptyBody: 'جرّب شخصًا آخر أو نوعًا آخر من النشاط.',
   cairoTime: 'بتوقيت القاهرة',
-  showing: (count, from) => `عرض ${count} قيد${from ? ` منذ ${from}` : ''}`,
+  showing: (count, from) => `عرض ${arabicCount(count, ENTRIES)}${from ? ` منذ ${from}` : ''}`,
   olderEntries: 'قيود أقدم',
   today: (date) => `اليوم · ${date}`,
   categories: {
@@ -39,8 +42,10 @@ export const activity: typeof englishActivity = {
     chargesGenerated: ['أصدر المستحقات الشهرية عن ', ''],
     planSet: ['غيّر خطة الرسوم'],
     paymentRecorded: ['سجّل دفعة للوحدة ', ''],
+    paymentVoided: ['ألغى دفعة للوحدة ', ''],
     receiptAttached: ['أرفق إيصال دفعة'],
     expenseRecorded: ['سجّل مصروفًا'],
+    expenseVoided: ['ألغى مصروفًا'],
     memberInvited: ['دعا ', ''],
     invitationRenewed: ['أعاد إرسال الدعوة إلى ', ' مرة أخرى'],
     invitationDeleted: ['ألغى دعوة'],
@@ -63,7 +68,7 @@ export const activity: typeof englishActivity = {
     pollClosed: ['أنهى التصويت ', ' مبكرًا'],
   },
   meta: {
-    unitsCharged: (count) => `صدرت مستحقات ${count} وحدة`,
+    unitsCharged: (count) => `صدرت مستحقات ${arabicCount(count, UNITS_GENITIVE)}`,
     alreadyCharged: (count) => `${count} صادرة من قبل`,
     perSqm: 'حسب المتر المربع',
     fixedPerUnit: 'مبلغ ثابت لكل وحدة',

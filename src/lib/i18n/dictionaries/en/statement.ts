@@ -55,6 +55,8 @@ export const statement = {
     perArea: (rate: string, area: number) => `EGP ${rate} × ${area} m²`,
     payment: 'Payment',
     sharedBill: 'Shared bill',
+    paymentCancelled: 'Payment cancelled',
+    chargeCancelled: 'Charge cancelled',
     ofBill: (prefix: string, amount: string) => `${prefix} of ${amount}`,
     byArea: (weight: number, total: string) => `Split by area · ${weight} of ${total} m²`,
     byOccupants: (weight: number, total: number) => `Split by occupants · ${weight} of ${total}`,

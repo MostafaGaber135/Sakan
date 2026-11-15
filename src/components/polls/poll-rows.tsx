@@ -50,6 +50,7 @@ function RowLink({ href, children }: { href: string; children: ReactNode }) {
     <li className="border-b border-border last:border-b-0">
       <Link
         href={href}
+        prefetch={false}
         className="flex items-center gap-4 px-5 py-[18px] text-text no-underline hover:bg-surface-2"
       >
         {children}

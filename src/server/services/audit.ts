@@ -1,3 +1,4 @@
+import { unitLabels } from '@/lib/unit-label';
 import 'server-only';
 import { prisma } from '@/server/db';
 import type { AuditAction, AuditDetails } from '@/lib/audit';
@@ -125,7 +126,7 @@ export async function loadAuditTargets(workspaceId: string, targets: AuditTarget
   const [units, requests, polls, people, members] = await Promise.all([
     prisma.unit.findMany({
       where: { workspaceId, id: { in: targets.unitIds } },
-      select: { id: true, number: true },
+      select: { id: true, number: true, building: { select: { name: true } } },
     }),
     prisma.maintenanceRequest.findMany({
       where: { workspaceId, id: { in: targets.requestIds } },
@@ -146,7 +147,7 @@ export async function loadAuditTargets(workspaceId: string, targets: AuditTarget
   ]);
   return {
     workspaceId,
-    units: new Map(units.map((unit) => [unit.id, unit.number])),
+    units: unitLabels(units),
     requests: new Map(requests.map((request) => [request.id, request.title])),
     polls: new Map(polls.map((poll) => [poll.id, poll.question])),
     people: new Map(people.map((person) => [person.id, person.name])),

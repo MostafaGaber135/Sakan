@@ -20,7 +20,7 @@ export async function Topbar({ user, workspace, workspaces = [], start, end }: T
   const dictionary = await getDictionary();
   return (
     <header className="sticky top-0 z-20 hidden h-14 items-center gap-3 border-b border-border bg-surface ps-4 pe-5 md:flex">
-      <Brand />
+      <Brand name={dictionary.common.brand} />
       {(workspace || start) && (
         <span aria-hidden className="text-text-3">
           /

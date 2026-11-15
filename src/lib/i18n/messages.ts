@@ -86,6 +86,11 @@ const ARABIC_MESSAGES: Record<string, string> = {
   'Fee plan saved.': 'تم حفظ خطة الرسوم.',
   'Payment recorded.': 'تم تسجيل الدفعة.',
   'Payment not found.': 'الدفعة غير موجودة.',
+  'Payment not found or already cancelled.': 'الدفعة غير موجودة أو ملغاة بالفعل.',
+  'Payment cancelled.': 'تم إلغاء الدفعة.',
+  'Expense not found or already cancelled.': 'المصروف غير موجود أو ملغى بالفعل.',
+  'Expense cancelled.': 'تم إلغاء المصروف.',
+  'Say why it is being cancelled.': 'اكتب سبب الإلغاء.',
   'Payment recorded, but the receipt could not be saved. Attach it from the statement.':
     'تم تسجيل الدفعة لكن تعذّر حفظ الإيصال. أرفقه من كشف الحساب.',
   'Receipt added.': 'تمت إضافة الإيصال.',

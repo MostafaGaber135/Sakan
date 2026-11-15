@@ -1,7 +1,9 @@
 import type { core as englishCore } from '../en/core';
+import { arabicCount, UNITS } from './plural';
 
 export const core: typeof englishCore = {
   common: {
+    brand: 'سكن',
     back: 'رجوع',
     backToWorkspaces: 'العودة إلى مساحات العمل',
     search: 'بحث',
@@ -33,6 +35,7 @@ export const core: typeof englishCore = {
     deletedUser: 'مستخدم محذوف',
   },
   ui: {
+    sizeUnits: { bytes: 'بايت', kilobytes: 'كيلوبايت', megabytes: 'ميجابايت' },
     yourPassword: 'كلمة المرور',
     typeToConfirm: (word) => `اكتب ${word} للتأكيد`,
     close: 'إغلاق',
@@ -76,6 +79,7 @@ export const core: typeof englishCore = {
     yourWorkspaces: 'مساحات العمل',
     notFoundTitle: 'الصفحة غير موجودة',
     notFoundBody: 'هذه الصفحة غير موجودة، أو ليست لديك صلاحية للوصول إليها.',
+    backToDashboard: 'العودة إلى لوحة التحكم',
     offlineTitle: 'أنت غير متصل بالإنترنت',
     offlineBody: 'يحتاج سكن إلى اتصال لعرض أحدث أرقام عقارك. تحقق من الإنترنت وحاول مرة أخرى.',
     sectionErrorTitle: 'تعذّر تحميل هذه الصفحة',
@@ -131,7 +135,7 @@ export const core: typeof englishCore = {
     signedInAs: (role) => `مسجّل بصفة ${role}`,
   },
   shell: {
-    unitCount: (count) => (count === 1 ? 'وحدة واحدة' : count === 2 ? 'وحدتان' : `${count} وحدة`),
+    unitCount: (count) => arabicCount(count, UNITS),
     unitNumbers: (numbers) => `وحدة ${numbers}`,
   },
   accountMenu: {

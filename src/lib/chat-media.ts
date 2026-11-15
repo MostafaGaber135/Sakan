@@ -116,14 +116,19 @@ export function mediaSummary(kind: MediaKind, fileName: string, labels: MediaLab
   }
 }
 
-export function formatFileSize(bytes: number) {
+export type SizeUnits = { bytes: string; kilobytes: string; megabytes: string };
+
+export const ENGLISH_SIZE_UNITS: SizeUnits = { bytes: 'B', kilobytes: 'KB', megabytes: 'MB' };
+
+/** Units come from the reader's dictionary; a Latin "KB" would flip to the front in Arabic. */
+export function formatFileSize(bytes: number, units: SizeUnits = ENGLISH_SIZE_UNITS) {
   if (bytes < 1024) {
-    return `${bytes} B`;
+    return `${bytes} ${units.bytes}`;
   }
   if (bytes < MEGABYTE) {
-    return `${Math.round(bytes / 1024)} KB`;
+    return `${Math.round(bytes / 1024)} ${units.kilobytes}`;
   }
-  return `${(bytes / MEGABYTE).toFixed(1)} MB`;
+  return `${(bytes / MEGABYTE).toFixed(1)} ${units.megabytes}`;
 }
 
 export function formatDuration(milliseconds: number) {

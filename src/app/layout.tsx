@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import { NONCE_HEADER } from '@/lib/csp';
 import { directionOf } from '@/lib/i18n';
-import { getLocale } from '@/server/i18n';
+import { getDictionary, getLocale } from '@/server/i18n';
 import { LocaleProvider } from '@/components/i18n/locale-provider';
 import localFont from 'next/font/local';
 import { getThemePreference } from '@/server/theme';
@@ -11,6 +11,7 @@ import { ThemeSync } from '@/components/shell/theme-sync';
 import { ToastProvider } from '@/components/ui/toast';
 import { MotionProvider } from '@/components/motion/motion-provider';
 import { ServiceWorker } from '@/components/shell/service-worker';
+import { DialogLinkInterceptor } from '@/components/shell/dialog-link-interceptor';
 import { BRAND_COLOR } from '@/lib/brand';
 import './globals.css';
 
@@ -34,6 +35,20 @@ const plexArabic = localFont({
   ],
 });
 
+// Holds only 0-9, drawn as ٠-٩ from IBM Plex Sans Arabic. Put first in Arabic, it shows every
+// number in Arabic digits while the text itself keeps 0-9 for copying, searching and typing.
+const arabicDigits = localFont({
+  variable: '--font-arabic-digits',
+  display: 'swap',
+  adjustFontFallback: false,
+  preload: false,
+  src: [
+    { path: './fonts/sakan-arabic-digits-400.woff2', weight: '400' },
+    { path: './fonts/sakan-arabic-digits-500.woff2', weight: '500' },
+    { path: './fonts/sakan-arabic-digits-600.woff2', weight: '600' },
+  ],
+});
+
 const plexMono = localFont({
   variable: '--font-plex-mono',
   display: 'swap',
@@ -43,12 +58,15 @@ const plexMono = localFont({
   ],
 });
 
-export const metadata: Metadata = {
-  title: 'Sakan',
-  description: 'Building & compound management platform',
-  applicationName: 'Sakan',
-  appleWebApp: { capable: true, title: 'Sakan', statusBarStyle: 'default' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = (await getDictionary()).common.brand;
+  return {
+    title: brand,
+    description: 'Building & compound management platform',
+    applicationName: brand,
+    appleWebApp: { capable: true, title: brand, statusBarStyle: 'default' },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: BRAND_COLOR,
@@ -57,7 +75,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const [theme, locale] = await Promise.all([getThemePreference(), getLocale()]);
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
-  const fontVariables = `${plexSans.variable} ${plexArabic.variable} ${plexMono.variable}`;
+  const fontVariables = `${plexSans.variable} ${plexArabic.variable} ${arabicDigits.variable} ${plexMono.variable}`;
 
   return (
     <html
@@ -73,6 +91,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="flex min-h-full flex-col">
         <ThemeSync preference={theme} />
         <ServiceWorker />
+        <DialogLinkInterceptor />
         <LocaleProvider locale={locale}>
           <MotionProvider>
             <ToastProvider>{children}</ToastProvider>

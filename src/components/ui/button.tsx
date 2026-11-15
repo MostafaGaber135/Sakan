@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ComponentProps } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cx } from '@/lib/class-names';
+import { DIALOG_PARAM } from '@/lib/dialogs';
 import { PressableButton, PressableLink } from '@/components/motion/pressable';
 import { Spinner } from './spinner';
 
@@ -104,9 +105,12 @@ export function ButtonLink({
   children,
   ...props
 }: ButtonLinkProps) {
+  // A dialog link opens in the browser, so fetching its page ahead would be wasted work.
+  const opensDialog = typeof props.href === 'string' && props.href.includes(`${DIALOG_PARAM}=`);
   return (
     <PressableLink
       className={cx(buttonClasses({ variant, size, iconOnly, block }), className)}
+      prefetch={opensDialog ? false : undefined}
       {...props}
     >
       <ButtonIcon icon={icon} size={size} />

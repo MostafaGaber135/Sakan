@@ -1,3 +1,4 @@
+import { withUnitLabels } from '@/lib/unit-label';
 import { PageReveal } from '@/components/motion/page-reveal';
 import { notFound } from 'next/navigation';
 import { Lock } from 'lucide-react';
@@ -170,9 +171,13 @@ export default async function PollPage({
         </div>
 
         <aside className="flex w-full flex-[1_1_320px] flex-col gap-4 lg:max-w-95">
-          <OutcomeCards tally={tally} />
+          <OutcomeCards tally={tally} isOpen={isOpen} />
           <UnitsVotedCard
-            units={units.map((unit) => ({ number: unit.number, voted: voteByUnit.has(unit.id) }))}
+            units={withUnitLabels(units).map((unit) => ({
+              id: unit.id,
+              label: unit.label,
+              voted: voteByUnit.has(unit.id),
+            }))}
           />
         </aside>
       </div>

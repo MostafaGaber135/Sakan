@@ -21,11 +21,9 @@ export type MessageHandlers = {
 type MessageMenuProps = {
   message: ThreadMessage;
   handlers: MessageHandlers;
-  /** Opens upwards near the bottom of the thread, so it is not cut off. */
-  openUp: boolean;
 };
 
-function QuickReactions({ message, handlers }: Omit<MessageMenuProps, 'openUp'>) {
+function QuickReactions({ message, handlers }: MessageMenuProps) {
   const text = useDictionary().chat.message;
   const current = myReaction(message.reactions);
   return (
@@ -49,7 +47,7 @@ function QuickReactions({ message, handlers }: Omit<MessageMenuProps, 'openUp'>)
   );
 }
 
-export function MessageMenu({ message, handlers, openUp }: MessageMenuProps) {
+export function MessageMenu({ message, handlers }: MessageMenuProps) {
   const dictionary = useDictionary();
   const text = dictionary.chat.message;
   const can = threadPermissions(message, new Date());
@@ -57,7 +55,7 @@ export function MessageMenu({ message, handlers, openUp }: MessageMenuProps) {
   return (
     <Menu
       align={message.mine ? 'end' : 'start'}
-      className={cx(openUp && 'top-auto bottom-[calc(100%+6px)]')}
+      floating
       trigger={(props) => (
         <button
           type="button"

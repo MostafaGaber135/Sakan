@@ -55,4 +55,10 @@ describe('formatting', () => {
     expect(formatFileSize(5 * 1024 * 1024)).toBe('5.0 MB');
     expect(formatDuration(65_400)).toBe('1:05');
   });
+
+  it('writes the size unit in the reader language, so Arabic reads «5 كيلوبايت»', () => {
+    const arabic = { bytes: 'بايت', kilobytes: 'كيلوبايت', megabytes: 'ميجابايت' };
+    expect(formatFileSize(5 * 1024, arabic)).toBe('5 كيلوبايت');
+    expect(formatFileSize(5 * 1024 * 1024, arabic)).toBe('5.0 ميجابايت');
+  });
 });

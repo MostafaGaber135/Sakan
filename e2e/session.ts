@@ -67,3 +67,15 @@ export async function firstLinkMatching(page: Page, path: string, pattern: RegEx
     .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
   return hrefs.find((href) => pattern.test(href)) ?? null;
 }
+
+/**
+ * Waits until a page has fully streamed in: its loading screen is gone and no streamed part is
+ * still parked, hidden, waiting to replace it. Until then a form can briefly exist twice.
+ */
+export async function waitForPage(page: Page) {
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('[aria-busy="true"][aria-label]') &&
+      !document.querySelector('div[hidden][id^="S:"]'),
+  );
+}

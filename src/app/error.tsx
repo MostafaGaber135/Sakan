@@ -14,6 +14,7 @@ export default function RootError({ error, retry }: { error: unknown; retry: () 
   return (
     <StatusScreen
       icon={AlertTriangle}
+      brand={dictionary.common.brand}
       title={text.errorTitle}
       body={text.errorBody}
       detail={reference && dictionary.ui.reference(reference)}

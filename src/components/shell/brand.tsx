@@ -10,14 +10,15 @@ export function BrandMark() {
   );
 }
 
-export function Brand() {
+/** The app's name comes from the caller, which knows the reader's language. */
+export function Brand({ name }: { name: string }) {
   return (
     <Link
       href={HOME_PATH}
       className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-text no-underline"
     >
       <BrandMark />
-      Sakan
+      {name}
     </Link>
   );
 }

@@ -111,7 +111,7 @@ export function FileUpload({ name, id, label, compact = false, disabled }: FileU
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{picked.name}</p>
             <p className="text-xs text-text-3">
-              {formatFileSize(picked.size)} · {text.checked(picked.type)}
+              {formatFileSize(picked.size, text.sizeUnits)} · {text.checked(picked.type)}
             </p>
           </div>
           <Button

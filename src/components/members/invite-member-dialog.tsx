@@ -26,13 +26,21 @@ export function InviteMemberDialog({ workspaceId }: { workspaceId: string }) {
   const [role, setRole] = useState<MemberRole>('RESIDENT');
   const showToast = useToast();
   const formRef = useRef<HTMLFormElement>(null);
-  const { formProps, errorFor } = useFormValidation(createInvitationSchema);
   const dictionary = useDictionary();
   const text = dictionary.members.inviteDialog;
   const [state, formAction, pending] = useActionState(
     createInvitationAction.bind(null, workspaceId),
     INITIAL_STATE,
   );
+  const { formProps, errorFor, formError, reset } = useFormValidation(
+    createInvitationSchema,
+    formAction,
+  );
+  const closeFresh = () => {
+    formRef.current?.reset();
+    reset();
+    close();
+  };
 
   useActionSuccess(state, (result) => {
     showToast({ tone: 'success', title: text.sent, body: result.message });
@@ -43,7 +51,7 @@ export function InviteMemberDialog({ workspaceId }: { workspaceId: string }) {
   return (
     <Modal
       open={open}
-      onClose={close}
+      onClose={closeFresh}
       title={text.title}
       description={text.description(INVITATION_TTL_DAYS)}
     >
@@ -70,13 +78,13 @@ export function InviteMemberDialog({ workspaceId }: { workspaceId: string }) {
             ))}
           </Select>
         </Field>
-        {state.error && (
+        {formError(state.error) && (
           <p className="text-sm text-danger-text">
-            <Message text={state.error} />
+            <Message text={formError(state.error) ?? ''} />
           </p>
         )}
         <div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-border bg-surface-2 px-6 py-3.5 sm:rounded-b-lg">
-          <Button variant="ghost" onClick={close}>
+          <Button variant="ghost" onClick={closeFresh}>
             {dictionary.common.cancel}
           </Button>
           <Button type="submit" variant="primary" loading={pending}>

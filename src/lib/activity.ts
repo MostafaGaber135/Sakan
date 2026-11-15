@@ -177,7 +177,25 @@ const DESCRIBERS: Record<string, Describer> = {
       meta: formatEGP(numberOf(details.amountPiasters)),
     };
   },
+  'payment.voided': (entry, context) => {
+    const details = detailsOf(entry);
+    return {
+      segments: sentence(context, 'paymentVoided', unitSegment(context, stringOf(details.unitId))),
+      meta: joinMeta(formatEGP(numberOf(details.amountPiasters)), stringOf(details.reason)),
+    };
+  },
   'payment.receipt_attached': only('receiptAttached'),
+  'expense.voided': (entry, context) => {
+    const details = detailsOf(entry);
+    return {
+      segments: sentence(context, 'expenseVoided'),
+      meta: joinMeta(
+        stringOf(details.description),
+        formatEGP(numberOf(details.amountPiasters)),
+        stringOf(details.reason),
+      ),
+    };
+  },
   'expense.recorded': (entry, context) => {
     const details = detailsOf(entry);
     const { labels, activity } = context.dictionary;

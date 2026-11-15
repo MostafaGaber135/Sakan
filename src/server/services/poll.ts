@@ -55,7 +55,7 @@ export async function getPollResults(workspaceId: string, pollId: string, now = 
     prisma.unit.findMany({
       where: { workspaceId },
       orderBy: [{ building: { createdAt: 'asc' } }, { number: 'asc' }],
-      select: { id: true, number: true },
+      select: { id: true, number: true, building: { select: { name: true } } },
     }),
   ]);
   if (!poll) {
@@ -208,4 +208,8 @@ export async function searchPolls(workspaceId: string, query: string, take: numb
     take,
     select: { id: true, question: true, closesAt: true, closedAt: true },
   });
+}
+
+export async function pollExists(workspaceId: string, pollId: string) {
+  return (await prisma.poll.count({ where: { id: pollId, workspaceId } })) > 0;
 }

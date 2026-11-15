@@ -8,6 +8,7 @@ import { createWorkspaceSchema } from '@/lib/validators/workspace';
 import { HOME_PATH, workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData } from '@/lib/action-result';
+import { getDictionary } from '@/server/i18n';
 
 export type WorkspaceFormState = FormState<{ name?: string; address?: string }>;
 
@@ -27,7 +28,8 @@ export async function createWorkspaceAction(
     return { ...input.state, values };
   }
 
-  const workspace = await createWorkspace(user.id, input.value);
+  const dictionary = await getDictionary();
+  const workspace = await createWorkspace(user.id, input.value, dictionary.units.mainBuilding);
   revalidatePath(HOME_PATH, 'layout');
   redirect(workspacePath(workspace.id, 'units'));
 }

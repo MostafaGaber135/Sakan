@@ -27,7 +27,19 @@ type StatementEntry = {
   createdAt: Date;
   period: string | null;
   expenseId: string | null;
+  reversesId: string | null;
+  reversal: { id: string } | null;
 };
+
+/** A cancelled entry and the entry cancelling it: both stay listed, neither counts. */
+export function isCancelled(entry: Pick<StatementEntry, 'reversesId' | 'reversal'>) {
+  return entry.reversesId !== null || entry.reversal !== null;
+}
+
+/** A reversal belongs with what it cancels, so its sign is read the other way round. */
+function direction(entry: StatementEntry) {
+  return entry.reversesId === null ? entry.amountPiasters : -entry.amountPiasters;
+}
 
 export function parseStatementQuery(params: SearchParams) {
   return {
@@ -51,10 +63,10 @@ export function widerRange(range: StatementRange): StatementRange | null {
 
 function matchesKind(entry: StatementEntry, kind: StatementKind) {
   if (kind === 'charges') {
-    return entry.amountPiasters > 0;
+    return direction(entry) > 0;
   }
   if (kind === 'payments') {
-    return entry.amountPiasters < 0;
+    return direction(entry) < 0;
   }
   return true;
 }
@@ -65,8 +77,9 @@ export function buildStatementView<Entry extends StatementEntry>(
 ) {
   const before = start ? entries.filter((entry) => entry.createdAt < start) : [];
   const inRange = start ? entries.filter((entry) => entry.createdAt >= start) : entries;
-  const charges = inRange.filter((entry) => entry.amountPiasters > 0);
-  const payments = inRange.filter((entry) => entry.amountPiasters < 0);
+  const counted = inRange.filter((entry) => !isCancelled(entry));
+  const charges = counted.filter((entry) => entry.amountPiasters > 0);
+  const payments = counted.filter((entry) => entry.amountPiasters < 0);
 
   return {
     entries: inRange.filter((entry) => matchesKind(entry, kind)).reverse(),

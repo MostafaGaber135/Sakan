@@ -9,6 +9,7 @@ const roles: Record<MemberRole, string> = {
 
 export const core = {
   common: {
+    brand: 'Sakan',
     back: 'Back',
     backToWorkspaces: 'Back to workspaces',
     search: 'Search',
@@ -40,6 +41,7 @@ export const core = {
     deletedUser: 'Deleted user',
   },
   ui: {
+    sizeUnits: { bytes: 'B', kilobytes: 'KB', megabytes: 'MB' },
     yourPassword: 'Your password',
     typeToConfirm: (word: string) => `Type ${word} to confirm`,
     close: 'Close',
@@ -83,6 +85,7 @@ export const core = {
     yourWorkspaces: 'Your workspaces',
     notFoundTitle: 'Page not found',
     notFoundBody: "This page doesn't exist, or you don't have access to it.",
+    backToDashboard: 'Back to the dashboard',
     offlineTitle: "You're offline",
     offlineBody:
       "Sakan needs a connection to show your building's latest numbers. Check your internet and try again.",

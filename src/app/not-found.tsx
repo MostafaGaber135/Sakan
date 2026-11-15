@@ -5,10 +5,12 @@ import { StatusScreen } from '@/components/ui/status-screen';
 import { getDictionary } from '@/server/i18n';
 
 export default async function NotFound() {
-  const text = (await getDictionary()).status;
+  const dictionary = await getDictionary();
+  const text = dictionary.status;
   return (
     <StatusScreen
       icon={SearchX}
+      brand={dictionary.common.brand}
       title={text.notFoundTitle}
       body={text.notFoundBody}
       action={

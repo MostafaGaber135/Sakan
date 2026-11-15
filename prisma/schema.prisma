@@ -244,6 +244,8 @@ model LedgerEntry {
   period         String?
   expenseId      String?
   description    String
+  /// Set on the entry that cancels another one; it carries the same type and the opposite amount.
+  reversesId     String?         @unique
   createdById    String?
   createdAt      DateTime        @default(now())
 
@@ -251,6 +253,8 @@ model LedgerEntry {
   unit        Unit         @relation(fields: [unitId], references: [id], onDelete: Restrict)
   expense     Expense?     @relation(fields: [expenseId], references: [id], onDelete: Restrict)
   createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  reverses    LedgerEntry? @relation("LedgerReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversal    LedgerEntry? @relation("LedgerReversal")
   attachments Attachment[]
 
   @@unique([unitId, type, period])
@@ -284,6 +288,9 @@ model Expense {
   description    String
   spentOn        DateTime        @db.Date
   splitMethod    SplitMethod?
+  /// A cancelled expense stays on record but no longer counts; its unit shares are reversed.
+  voidedAt       DateTime?
+  voidReason     String?
   createdById    String
   createdAt      DateTime        @default(now())
 

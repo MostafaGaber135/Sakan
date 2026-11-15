@@ -14,6 +14,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
         <title>حدث خطأ · Something went wrong · Sakan</title>
         <StatusScreen
           icon={AlertTriangle}
+          brand="سكن"
           title={
             <>
               واجه سكن مشكلة

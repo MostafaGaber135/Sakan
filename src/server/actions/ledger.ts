@@ -3,11 +3,16 @@
 import { revalidatePath } from 'next/cache';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit, withAudit } from '@/server/services/audit';
-import { feePlanSchema, paymentSchema } from '@/lib/validators/ledger';
+import { feePlanSchema, paymentSchema, voidSchema } from '@/lib/validators/ledger';
 import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
-import { generateMonthlyCharges, recordPayment, updateFeePlan } from '@/server/services/ledger';
+import {
+  generateMonthlyCharges,
+  recordPayment,
+  updateFeePlan,
+  voidPayment,
+} from '@/server/services/ledger';
 import { attachReceipt } from '@/server/services/attachment';
 import { readOptionalImage } from '@/server/image-upload';
 import type { MemberRole } from '@/generated/prisma/client';
@@ -160,4 +165,39 @@ async function attachPaymentReceipt(
     targetId: ledgerEntryId,
   });
   return true;
+}
+
+export async function voidPaymentAction(
+  workspaceId: string,
+  ledgerEntryId: string,
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { membership } = await requirePermission(workspaceId, 'payments:record');
+
+  const input = parseFormData(voidSchema, formData);
+  if (!input.ok) {
+    return input.state;
+  }
+  const { reason } = input.value;
+
+  const result = await tryDomainOperation(() =>
+    withAudit(
+      (transaction) =>
+        voidPayment(workspaceId, membership.userId, { ledgerEntryId, reason }, transaction),
+      (reversal) => ({
+        workspaceId,
+        actorId: membership.userId,
+        action: 'payment.voided',
+        targetId: ledgerEntryId,
+        details: { unitId: reversal.unitId, amountPiasters: reversal.amountPiasters, reason },
+      }),
+    ),
+  );
+  if (!result.ok) {
+    return result.state;
+  }
+
+  revalidatePath(workspacePath(workspaceId), 'layout');
+  return { success: true, message: 'Payment cancelled.' };
 }

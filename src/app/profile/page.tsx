@@ -65,7 +65,6 @@ export default async function ProfilePage({ searchParams }: PageProps<'/profile'
     ipAddress: item.ipAddress,
     current: item.id === session.session.id,
   }));
-  const blocking = soleAdminOf[0];
 
   return (
     <div className="min-h-dvh bg-bg">
@@ -110,11 +109,10 @@ export default async function ProfilePage({ searchParams }: PageProps<'/profile'
             />
             <DevicesCard devices={devices} />
             <DeleteAccountCard
-              blockingWorkspace={
-                blocking
-                  ? { name: blocking.name, membersHref: workspacePath(blocking.id, 'members') }
-                  : null
-              }
+              blockingWorkspaces={soleAdminOf.map((workspace) => ({
+                name: workspace.name,
+                membersHref: workspacePath(workspace.id, 'members'),
+              }))}
             />
           </div>
         </div>

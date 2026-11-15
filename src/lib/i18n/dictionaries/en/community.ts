@@ -124,6 +124,8 @@ export const community = {
       needed: (count: number) => `${count} needed`,
       majorityReached: (option: string, total: number) =>
         `${option} has more than half of all ${total} units.`,
+      majorityNotReached: (needed: number, total: number) =>
+        `No option got ${needed} of ${total} units. The poll closed without a majority.`,
       majorityMissing: (needed: number, total: number, more: number) =>
         `No option has ${needed} of ${total} units yet. ${more} more ${more === 1 ? 'unit is' : 'units are'} needed for the leading option.`,
       unitsThatVoted: 'Units that voted',

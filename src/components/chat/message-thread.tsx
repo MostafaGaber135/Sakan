@@ -10,8 +10,6 @@ import type { MessageHandlers } from './message-menu';
 
 /** How close to the bottom still counts as reading the latest messages. */
 const FOLLOW_THRESHOLD_PX = 120;
-/** The last few messages open their menu upwards so it stays inside the thread. */
-const MENU_FLIP_COUNT = 4;
 const MESSAGE_HASH_PREFIX = '#message-';
 
 /**
@@ -77,7 +75,6 @@ export function MessageThread({
 }: MessageThreadProps) {
   const text = useDictionary().chat;
   const { scrollerRef, onScroll } = useScrollAnchor(messages[0]?.id, messages.at(-1)?.id);
-  const flipFrom = messages.length - MENU_FLIP_COUNT;
 
   return (
     <div
@@ -98,7 +95,7 @@ export function MessageThread({
         <p className="grid h-full place-items-center text-sm text-text-3">{text.emptyThread}</p>
       ) : (
         <ol className="flex flex-col">
-          {messages.map((message, index) =>
+          {messages.map((message) =>
             message.kind === 'SYSTEM' ? (
               <SystemRow key={message.id} message={message} />
             ) : (
@@ -107,7 +104,6 @@ export function MessageThread({
                 message={message}
                 showAuthor={showAuthors}
                 handlers={handlers}
-                openMenuUp={index >= flipFrom && index > 2}
                 receipt={receiptOf(message)}
               />
             ),

@@ -29,7 +29,7 @@ import { Modal } from '@/components/ui/modal';
 import { expenseSchema } from '@/lib/validators/ledger';
 import { RECORD_EXPENSE_DIALOG } from '@/lib/dialogs';
 
-type SplitUnit = { id: string; number: string; areaSqm: number; occupants: number };
+type SplitUnit = { id: string; label: string; areaSqm: number; occupants: number };
 type SplitChoice = SplitMethod | 'NONE';
 type DialogText = Dictionary['expenses']['dialog'];
 
@@ -91,7 +91,7 @@ function SharePreview({
           <tbody>
             {units.map((unit, index) => (
               <tr key={unit.id}>
-                <Td className="py-2 font-medium">{unit.number}</Td>
+                <Td className="py-2 font-medium">{unit.label}</Td>
                 <Td className="py-2 text-text-3">{basisLabel(method, unit, total, text)}</Td>
                 <Td numeric className="py-2">
                   <FadeValue value={formatAmount(shares[index])} />
@@ -123,7 +123,6 @@ type RecordExpenseDialogProps = {
 
 export function RecordExpenseDialog({ workspaceId, units, today }: RecordExpenseDialogProps) {
   const { open, close } = useUrlDialog(RECORD_EXPENSE_DIALOG);
-  const { formProps, errorFor, reset } = useFormValidation(expenseSchema);
   const [method, setMethod] = useState<SplitChoice>('NONE');
   const [amount, setAmount] = useState('');
   const [formKey, setFormKey] = useState(0);
@@ -136,20 +135,33 @@ export function RecordExpenseDialog({ workspaceId, units, today }: RecordExpense
     recordExpenseAction.bind(null, workspaceId),
     INITIAL_STATE,
   );
-  useActionSuccess(state, () => {
-    showToast({ tone: 'success', title: text.recorded });
+  const { formProps, errorFor, formError, reset } = useFormValidation(expenseSchema, formAction);
+
+  // Closing, saved or not, starts the next opening from a blank form without old errors.
+  const closeFresh = () => {
     setFormKey((key) => key + 1);
     setAmount('');
     setMethod('NONE');
     reset();
     close();
+  };
+
+  useActionSuccess(state, () => {
+    showToast({ tone: 'success', title: text.recorded });
+    closeFresh();
   });
 
   const piasters = parseEgpToPiasters(amount);
   const descriptions = splitDescriptions(units, text);
 
   return (
-    <Modal open={open} onClose={close} size="lg" title={text.title} description={text.description}>
+    <Modal
+      open={open}
+      onClose={closeFresh}
+      size="lg"
+      title={text.title}
+      description={text.description}
+    >
       <div className="grid gap-6 lg:grid-cols-2">
         <form
           key={formKey}
@@ -198,9 +210,9 @@ export function RecordExpenseDialog({ workspaceId, units, today }: RecordExpense
               ))}
             </div>
           </fieldset>
-          {state.error && (
+          {formError(state.error) && (
             <p className="text-sm text-danger-text">
-              <Message text={state.error} />
+              <Message text={formError(state.error) ?? ''} />
             </p>
           )}
           <div>

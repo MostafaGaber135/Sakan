@@ -4,7 +4,8 @@ import { getDictionary } from '@/server/i18n';
 const STAT_COUNT = 4;
 const ROW_COUNT = 5;
 
-export default async function WorkspaceLoading() {
+/** The skeleton every workspace page shows while its data loads. */
+export async function WorkspaceSkeleton() {
   const text = (await getDictionary()).common;
   return (
     <div

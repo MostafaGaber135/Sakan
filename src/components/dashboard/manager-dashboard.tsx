@@ -98,7 +98,7 @@ export async function ManagerDashboard({ workspaceId, role, data, now }: Manager
           {
             label: text.fundBalance,
             value: <Money animated piasters={data.fund.balancePiasters} />,
-            meta: text.afterExpenses(previousMonth),
+            meta: text.fundAsOf(formatCairoDayMonth(now, locale)),
           },
           {
             label: text.owedByUnits,

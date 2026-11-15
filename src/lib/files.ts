@@ -69,11 +69,14 @@ export function describeRejectedFile(bytes: Uint8Array) {
   return match?.name ?? 'a file that is not an image';
 }
 
-export function formatFileSize(bytes: number) {
+export function formatFileSize(
+  bytes: number,
+  units: { kilobytes: string; megabytes: string } = { kilobytes: 'KB', megabytes: 'MB' },
+) {
   if (bytes >= BYTES_PER_MEGABYTE) {
-    return `${(bytes / BYTES_PER_MEGABYTE).toFixed(1)} MB`;
+    return `${(bytes / BYTES_PER_MEGABYTE).toFixed(1)} ${units.megabytes}`;
   }
-  return `${Math.max(1, Math.round(bytes / BYTES_PER_KILOBYTE))} KB`;
+  return `${Math.max(1, Math.round(bytes / BYTES_PER_KILOBYTE))} ${units.kilobytes}`;
 }
 
 export function imagePathname(folder: string, contentType: ImageType) {

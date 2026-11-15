@@ -5,6 +5,7 @@ import {
   getFundBalance,
   listExpenses,
   recordExpense,
+  voidExpense,
 } from '@/server/services/expense';
 import { getUnitBalance, recordPayment } from '@/server/services/ledger';
 import { createWorkspaceWithAdmin, resetDatabase } from '../helpers';
@@ -216,5 +217,56 @@ describe('getFundBalance', () => {
     const fund = await getFundBalance(mine.workspace.id);
 
     expect(fund.balancePiasters).toBe(0);
+  });
+});
+
+describe('voidExpense', () => {
+  it('keeps the expense marked, reverses every share and stops counting it', async () => {
+    const { workspace, admin } = await createWorkspaceWithAdmin();
+    const first = await createUnitIn(workspace.id, '101');
+    const second = await createUnitIn(workspace.id, '102');
+    await recordPayment(workspace.id, admin.id, {
+      unitId: first.id,
+      amountPiasters: 500000,
+      description: '',
+    });
+    const expense = await recordExpense(
+      workspace.id,
+      admin.id,
+      expenseInput({ splitMethod: 'EQUAL' }),
+    );
+
+    const voided = await voidExpense(workspace.id, admin.id, {
+      expenseId: expense.id,
+      reason: 'Entered twice',
+    });
+
+    expect(voided.voidedAt).not.toBeNull();
+    expect(voided.voidReason).toBe('Entered twice');
+    expect(await getUnitBalance(workspace.id, second.id)).toBe(0);
+    expect(await getUnitBalance(workspace.id, first.id)).toBe(-500000);
+    expect((await getFundBalance(workspace.id)).spentPiasters).toBe(0);
+    expect((await getExpenseSummary(workspace.id, '2026-11')).totalPiasters).toBe(0);
+    expect(await listExpenses(workspace.id, '2026-11')).toHaveLength(1);
+  });
+
+  it('refuses to cancel the same expense twice or one from another workspace', async () => {
+    const mine = await createWorkspaceWithAdmin();
+    const other = await createWorkspaceWithAdmin('other@test.com');
+    await createUnitIn(mine.workspace.id, '101');
+    const expense = await recordExpense(
+      mine.workspace.id,
+      mine.admin.id,
+      expenseInput({ splitMethod: 'EQUAL' }),
+    );
+
+    await expect(
+      voidExpense(other.workspace.id, other.admin.id, { expenseId: expense.id, reason: 'x' }),
+    ).rejects.toThrow('Expense not found or already cancelled.');
+    await voidExpense(mine.workspace.id, mine.admin.id, { expenseId: expense.id, reason: 'x' });
+    await expect(
+      voidExpense(mine.workspace.id, mine.admin.id, { expenseId: expense.id, reason: 'x' }),
+    ).rejects.toThrow('Expense not found or already cancelled.');
+    expect(await prisma.ledgerEntry.count({ where: { reversesId: { not: null } } })).toBe(1);
   });
 });

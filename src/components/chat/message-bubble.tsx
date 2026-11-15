@@ -191,17 +191,10 @@ type MessageBubbleProps = {
   message: ThreadMessage;
   showAuthor: boolean;
   handlers: MessageHandlers;
-  openMenuUp: boolean;
   receipt: ReceiptStatus | null;
 };
 
-export function MessageBubble({
-  message,
-  showAuthor,
-  handlers,
-  openMenuUp,
-  receipt,
-}: MessageBubbleProps) {
+export function MessageBubble({ message, showAuthor, handlers, receipt }: MessageBubbleProps) {
   return (
     <li
       id={messageElementId(message.id)}
@@ -238,9 +231,7 @@ export function MessageBubble({
           >
             <Body message={message} />
           </div>
-          {!message.sending && (
-            <MessageMenu message={message} handlers={handlers} openUp={openMenuUp} />
-          )}
+          {!message.sending && <MessageMenu message={message} handlers={handlers} />}
         </div>
         {message.reactions.length > 0 && <Reactions message={message} onReact={handlers.onReact} />}
         <Meta message={message} receipt={receipt} />

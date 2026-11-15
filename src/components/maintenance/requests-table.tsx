@@ -119,6 +119,7 @@ export async function RequestsTable({
                   <Td>
                     <Link
                       href={row.href}
+                      prefetch={false}
                       className={cx(
                         'no-underline hover:underline',
                         active ? 'font-medium text-text' : 'text-text-2',
@@ -172,6 +173,7 @@ function RequestItem({ row, text, locale }: { row: RequestRow; text: Text; local
     <li className="border-t border-border first:border-t-0">
       <Link
         href={row.href}
+        prefetch={false}
         className="flex min-h-14 items-center gap-3 px-4 py-3 text-text no-underline"
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">

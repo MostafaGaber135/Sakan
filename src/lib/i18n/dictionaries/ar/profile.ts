@@ -67,10 +67,11 @@ export const profile: typeof englishProfile = {
   deleteAccount: {
     title: 'حذف الحساب',
     body: 'سيتم حذف اسمك وبريدك وصورتك وجلساتك وعضوياتك نهائيًا. أما الدفعات والمصروفات والتعليقات التي سجّلتها فتبقى في حسابات كل عقار باسم «مستخدم محذوف»، حتى تظل الحسابات متطابقة.',
-    lastAdminTitle: (workspace) => `أنت آخر مدير في ${workspace}.`,
-    lastAdminBefore: 'يجب أن يكون لمساحة العمل مدير واحد على الأقل.',
-    lastAdminLink: 'اجعل عضوًا آخر مديرًا',
-    lastAdminAfter: 'أولًا، ثم عد إلى هنا.',
+    lastAdminTitle: (workspaces) =>
+      `أنت آخر مدير في ${new Intl.ListFormat('ar', { type: 'conjunction' }).format(workspaces)}.`,
+    lastAdminBefore:
+      'يجب أن يكون لكل مساحة عمل مدير واحد على الأقل. اجعل عضوًا آخر مديرًا في كل منها، ثم عد إلى هنا:',
+    lastAdminLink: (workspace) => `أعضاء ${workspace}`,
     button: 'حذف حسابي',
     confirmTitle: 'حذف حسابك؟',
     confirmBody: 'لا يمكن التراجع عن ذلك. ستغادر كل مساحات العمل وسيتم تسجيل خروجك من كل مكان.',

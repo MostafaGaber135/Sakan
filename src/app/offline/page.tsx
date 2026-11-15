@@ -5,13 +5,17 @@ import { ButtonLink } from '@/components/ui/button';
 import { StatusScreen } from '@/components/ui/status-screen';
 import { getDictionary } from '@/server/i18n';
 
-export const metadata: Metadata = { title: 'Offline · Sakan' };
+export async function generateMetadata(): Promise<Metadata> {
+  const dictionary = await getDictionary();
+  return { title: `${dictionary.status.offlineTitle} · ${dictionary.common.brand}` };
+}
 
 export default async function OfflinePage() {
   const dictionary = await getDictionary();
   return (
     <StatusScreen
       icon={WifiOff}
+      brand={dictionary.common.brand}
       title={dictionary.status.offlineTitle}
       body={dictionary.status.offlineBody}
       action={

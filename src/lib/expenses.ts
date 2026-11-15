@@ -7,6 +7,7 @@ type MonthExpense = {
   splitMethod: SplitMethod | null;
   spentOn: Date;
   createdAt: Date;
+  voidedAt: Date | null;
 };
 
 const EXPENSE_SORTS = ['date', 'amount'] as const;
@@ -33,7 +34,8 @@ export function sortExpenses<Expense extends MonthExpense>(
   });
 }
 
-export function expenseTotals(expenses: MonthExpense[]) {
+export function expenseTotals(listed: MonthExpense[]) {
+  const expenses = listed.filter((expense) => expense.voidedAt === null);
   const shared = expenses.filter((expense) => expense.splitMethod !== null);
   const sum = (items: MonthExpense[]) =>
     items.reduce((total, item) => total + item.amountPiasters, 0);

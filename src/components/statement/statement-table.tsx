@@ -4,8 +4,12 @@ import type { ReactNode } from 'react';
 import { Paperclip } from 'lucide-react';
 import { cx } from '@/lib/class-names';
 import { formatCairoDateTime } from '@/lib/format';
-import { formatAmount } from '@/lib/money';
+import { formatAmount, formatEGP } from '@/lib/money';
+import type { Dictionary } from '@/lib/i18n';
+import { voidPaymentAction } from '@/server/actions/ledger';
+import { CancelEntryButton } from '@/components/money/cancel-entry-button';
 import { Money } from '@/components/ui/money';
+import { Pill } from '@/components/ui/pill';
 import { Table, TableWrap, Td, Th, TotalRow } from '@/components/ui/table';
 import { balanceTextClass } from '@/components/money/balance-pill';
 import { AttachReceiptButton } from './attach-receipt-button';
@@ -22,10 +26,14 @@ export type StatementRow = {
   recordedBy: { name: string; avatarUrl: string | null } | null;
   receiptHref: string | null;
   canAttachReceipt: boolean;
+  /** The original of a cancelled entry; its reversal is named as such already. */
+  cancelled: boolean;
+  canCancel: boolean;
 };
 
 type StatementTableProps = {
   workspaceId: string;
+  unitNumber: string;
   rows: StatementRow[];
   deletedName: string;
   openingLabel: string;
@@ -35,19 +43,64 @@ type StatementTableProps = {
 
 const EMPTY = <span className="text-text-3">—</span>;
 
-function DescriptionCell({
+type CancelText = Dictionary['finance']['cancel'];
+
+function RowTitle({ row, text }: { row: StatementRow; text: CancelText }) {
+  return (
+    <p className="flex flex-wrap items-center gap-2 font-medium">
+      <span className={cx(row.cancelled && 'text-text-3 line-through')}>{row.title}</span>
+      {row.cancelled && <Pill tone="neutral">{text.cancelled}</Pill>}
+    </p>
+  );
+}
+
+function CancelPayment({
   row,
   workspaceId,
-  receiptLabel,
+  unitNumber,
+  text,
 }: {
   row: StatementRow;
   workspaceId: string;
+  unitNumber: string;
+  text: CancelText;
+}) {
+  if (!row.canCancel) {
+    return null;
+  }
+  return (
+    <CancelEntryButton
+      action={voidPaymentAction.bind(null, workspaceId, row.id)}
+      label={text.paymentButton}
+      title={text.paymentTitle}
+      body={text.paymentBody(formatEGP(-row.amountPiasters), unitNumber)}
+    />
+  );
+}
+
+function DescriptionCell({
+  row,
+  workspaceId,
+  unitNumber,
+  receiptLabel,
+  cancelText,
+}: {
+  row: StatementRow;
+  workspaceId: string;
+  unitNumber: string;
   receiptLabel: string;
+  cancelText: CancelText;
 }) {
   return (
-    <div>
-      <p className="font-medium">{row.title}</p>
+    <div className="flex flex-col items-start">
+      <RowTitle row={row} text={cancelText} />
       {row.detail && <p className="text-xs text-text-3">{row.detail}</p>}
+      <CancelPayment
+        row={row}
+        workspaceId={workspaceId}
+        unitNumber={unitNumber}
+        text={cancelText}
+      />
       {row.receiptHref && (
         <Link
           href={row.receiptHref}
@@ -67,6 +120,7 @@ function DescriptionCell({
 
 export async function StatementTable({
   workspaceId,
+  unitNumber,
   rows,
   deletedName,
   openingLabel,
@@ -97,7 +151,9 @@ export async function StatementTable({
                   <DescriptionCell
                     row={row}
                     workspaceId={workspaceId}
+                    unitNumber={unitNumber}
                     receiptLabel={text.table.receipt}
+                    cancelText={dictionary.finance.cancel}
                   />
                 </Td>
                 <Td>
@@ -135,17 +191,32 @@ export async function StatementTable({
   );
 }
 
-export async function StatementList({ rows }: { rows: StatementRow[] }) {
-  const locale = await getLocale();
+export async function StatementList({
+  workspaceId,
+  unitNumber,
+  rows,
+}: {
+  workspaceId: string;
+  unitNumber: string;
+  rows: StatementRow[];
+}) {
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
+  const cancelText = dictionary.finance.cancel;
   return (
     <ul className="-mx-4 border-y border-border bg-surface md:hidden">
       {rows.map((row) => (
         <li key={row.id} className="flex gap-3 border-b border-border px-4 py-3 last:border-b-0">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">{row.title}</p>
+          <div className="flex min-w-0 flex-1 flex-col items-start">
+            <RowTitle row={row} text={cancelText} />
             <p className="text-xs text-text-3">
               {row.detail ?? formatCairoDateTime(row.createdAt, locale)}
             </p>
+            <CancelPayment
+              row={row}
+              workspaceId={workspaceId}
+              unitNumber={unitNumber}
+              text={cancelText}
+            />
           </div>
           <div className="text-end text-sm tabular-nums">
             <p className={cx(row.amountPiasters < 0 && 'text-success-text')}>

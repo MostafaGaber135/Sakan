@@ -11,6 +11,7 @@ export const units: typeof englishUnits = {
   firstUnit: 'أضف أول وحدة',
   emptyBody: 'يمكن أن يضم المجمع عدة مبانٍ، وكل وحدة تتبع مبنى واحدًا.',
   allBuildings: 'كل المباني',
+  mainBuilding: 'المبنى الرئيسي',
   buildingsLabel: 'المباني',
   noun: 'وحدة',
   table: {

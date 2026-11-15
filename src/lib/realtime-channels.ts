@@ -36,7 +36,8 @@ export function parseChannel(name: string): ParsedChannel {
   ] as const;
   for (const [type, prefix] of kinds) {
     const id = name.startsWith(prefix) ? name.slice(prefix.length) : '';
-    if (/^[a-z0-9]{10,40}$/.test(id)) {
+    // Sign-in issues mixed-case user ids; the app's own records use lowercase ones.
+    if (/^[A-Za-z0-9]{10,40}$/.test(id)) {
       return { type, id };
     }
   }

@@ -73,6 +73,8 @@ export const finance: typeof englishFinance = {
     paidUp: (unit) => `${unit} · مسددة`,
     amount: 'المبلغ',
     paysInFull: 'يسدد الرصيد بالكامل. ادفع أكثر ليبقى رصيد دائن.',
+    leavesOwing: (amount) => `يتبقى على الوحدة ${amount}.`,
+    leavesCredit: (amount) => `يبقى ${amount} رصيدًا دائنًا يُخصم من المستحقات القادمة.`,
     decimals: 'حتى رقمين عشريين.',
     note: 'ملاحظة',
     noteHelper: 'تظهر في كشف حساب الوحدة.',
@@ -81,7 +83,25 @@ export const finance: typeof englishFinance = {
     recordFor: (amount, unit) => `تسجيل ${amount} للوحدة ${unit}`,
     recorded: 'تم تسجيل الدفعة',
     recordedBody: (amount, unit) => `${amount} للوحدة ${unit}`,
-    permanent: 'لا يمكن تعديل الدفعات أو حذفها، فالسجل المالي يحتفظ بكل قيد.',
+    permanent:
+      'لا يمكن تعديل الدفعات أو حذفها. يمكن إلغاء الدفعة الخاطئة من كشف حساب الوحدة، ويبقى القيدان في السجل.',
+  },
+  cancel: {
+    paymentButton: 'إلغاء',
+    paymentTitle: 'إلغاء هذه الدفعة؟',
+    paymentBody: (amount, unit) =>
+      `سيعود مبلغ ${amount} إلى رصيد الوحدة ${unit}. تبقى الدفعة في كشف الحساب بعلامة «ملغاة»، وبجانبها قيد يحمل سبب الإلغاء.`,
+    expenseButton: 'إلغاء',
+    expenseTitle: 'إلغاء هذا المصروف؟',
+    expenseBody: (amount) =>
+      `لن يُحسب مبلغ ${amount} في الصندوق ولا في الشهر، وإذا كان مقسمًا على الوحدات فسيُخصم نصيب كل وحدة من رصيدها.`,
+    reason: 'السبب',
+    reasonPlaceholder: 'مثال: سُجّلت مرتين',
+    keep: 'تراجع',
+    submit: 'تأكيد الإلغاء',
+    done: 'تم الإلغاء',
+    cancelled: 'ملغاة',
+    expenseCancelled: 'ملغى',
   },
   csv: {
     header: ['الوحدة', 'المبنى', 'ممثل الوحدة', 'آخر دفعة', 'الحالة', 'الرصيد (ج.م)'],
