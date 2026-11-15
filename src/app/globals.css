@@ -201,6 +201,11 @@
     font-family: var(--font-arabic-digits), var(--font-sans);
   }
 
+  /* An address, a password or a link is typed as written, so its digits stay 0-9. */
+  html:lang(ar) :is(input[type='email'], input[type='url'], input[type='password']) {
+    font-family: var(--font-sans);
+  }
+
   /* Chrome and Edge drop the ::-webkit-scrollbar styling below whenever these standard properties
      are set, and fall back to the default bar with arrows; so only browsers without it get them. */
   @supports not selector(::-webkit-scrollbar) {
@@ -277,6 +282,13 @@
       transition: none !important;
     }
   }
+}
+
+/* Emails, IP addresses and links: digits stay 0-9 and the text reads left to right in Arabic too. */
+@utility latin-digits {
+  font-family: var(--font-sans);
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 /* Still scrolls by swipe, wheel or keyboard; only the bar is hidden. */

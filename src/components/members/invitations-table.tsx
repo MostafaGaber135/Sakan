@@ -67,7 +67,9 @@ export async function InvitationsTable({
           <MotionRows>
             {invitations.map((invitation) => (
               <MotionTr key={invitation.id}>
-                <Td className="font-medium">{invitation.email}</Td>
+                <Td className="font-medium">
+                  <span className="latin-digits">{invitation.email}</span>
+                </Td>
                 <Td>{dictionary.roles[invitation.role]}</Td>
                 <Td className="whitespace-nowrap text-text-2">
                   {invitation.invitedBy.name} · {formatCairoDate(invitation.createdAt, locale)}

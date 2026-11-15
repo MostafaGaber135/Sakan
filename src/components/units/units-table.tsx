@@ -43,6 +43,8 @@ type UnitsTableProps = {
   sortHref: (column: UnitSortColumn) => string;
   sort: { column: UnitSortColumn; direction: SortDirection };
   totals: { count: number; areaSqm: number; occupants: number; owedPiasters: number };
+  /** Beside the unit panel: floor, occupants, residents and the status word (the balance colour says it) make room for the balance. */
+  compact?: boolean;
 };
 
 const MAX_AVATARS = 2;
@@ -78,6 +80,20 @@ function ResidentsCell({ unit, text }: { unit: UnitRow; text: TableText }) {
   );
 }
 
+/** The number on one line; the building, when another building repeats the number, small below it. */
+function UnitName({ unit, repeated }: { unit: UnitRow; repeated: boolean }) {
+  return (
+    <span className="flex flex-col">
+      <span className="whitespace-nowrap">{unit.number}</span>
+      {repeated && (
+        <span className="text-xs font-normal whitespace-nowrap text-text-3">
+          {unit.building.name}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export async function UnitsTable({
   rows,
   selectedUnitId,
@@ -86,6 +102,7 @@ export async function UnitsTable({
   sortHref,
   sort,
   totals,
+  compact = false,
 }: UnitsTableProps) {
   const text = (await getDictionary()).units.table;
   // Labelled within the rows shown, so one building's tab never repeats its own name.
@@ -99,18 +116,18 @@ export async function UnitsTable({
         <thead>
           <tr>
             <SortHeader label={text.unit} href={sortHref('unit')} direction={directionOf('unit')} />
-            <Th numeric>{text.floor}</Th>
+            {!compact && <Th numeric>{text.floor}</Th>}
             <SortHeader
               label={text.area}
               href={sortHref('area')}
               direction={directionOf('area')}
               align="end"
             />
-            <Th numeric>{text.occupants}</Th>
-            <Th>{text.residents}</Th>
+            {!compact && <Th numeric>{text.occupants}</Th>}
+            {!compact && <Th>{text.residents}</Th>}
             {showBalances && (
               <>
-                <Th aria-label={text.status} />
+                {!compact && <Th aria-label={text.status} />}
                 <SortHeader
                   label={text.balance}
                   href={sortHref('balance')}
@@ -132,20 +149,24 @@ export async function UnitsTable({
                     scroll={false}
                     className="text-text no-underline hover:underline"
                   >
-                    {labels.get(unit.id)}
+                    <UnitName unit={unit} repeated={labels.get(unit.id) !== unit.number} />
                   </Link>
                 </Td>
-                <Td numeric>{unit.floor}</Td>
+                {!compact && <Td numeric>{unit.floor}</Td>}
                 <Td numeric>{unit.areaSqm}</Td>
-                <Td numeric>{unit.occupants}</Td>
-                <Td>
-                  <ResidentsCell unit={unit} text={text} />
-                </Td>
+                {!compact && <Td numeric>{unit.occupants}</Td>}
+                {!compact && (
+                  <Td>
+                    <ResidentsCell unit={unit} text={text} />
+                  </Td>
+                )}
                 {showBalances && (
                   <>
-                    <Td align="end">
-                      <BalancePill balance={unit.balance} />
-                    </Td>
+                    {!compact && (
+                      <Td align="end">
+                        <BalancePill balance={unit.balance} />
+                      </Td>
+                    )}
                     <Td numeric className={balanceTextClass(unit.balance)}>
                       {formatAmount(Math.abs(unit.balance))}
                     </Td>
@@ -157,13 +178,13 @@ export async function UnitsTable({
         </tbody>
         <TotalRow>
           <Td>{text.totalUnits(totals.count)}</Td>
-          <Td />
+          {!compact && <Td />}
           <Td numeric>{totals.areaSqm.toLocaleString('en-US')}</Td>
-          <Td numeric>{totals.occupants}</Td>
-          <Td />
+          {!compact && <Td numeric>{totals.occupants}</Td>}
+          {!compact && <Td />}
           {showBalances && (
             <>
-              <Td />
+              {!compact && <Td />}
               <Td numeric>
                 <Money
                   piasters={totals.owedPiasters}

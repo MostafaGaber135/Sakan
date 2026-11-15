@@ -36,7 +36,7 @@ function ResultRow({
 }: {
   href: string;
   title: string;
-  meta?: string;
+  meta?: ReactNode;
   start?: ReactNode;
   end?: ReactNode;
 }) {
@@ -126,7 +126,12 @@ export default async function SearchPage({
               key={member.id}
               href={`${workspacePath(workspaceId, 'members')}?q=${encodeURIComponent(member.user.name)}`}
               title={member.user.name}
-              meta={`${dictionary.roles[member.role]} · ${member.user.email}`}
+              meta={
+                <>
+                  {dictionary.roles[member.role]} ·{' '}
+                  <span className="latin-digits">{member.user.email}</span>
+                </>
+              }
               start={<Avatar name={member.user.name} src={getAvatarUrl(member.user)} size="sm" />}
             />
           ))}

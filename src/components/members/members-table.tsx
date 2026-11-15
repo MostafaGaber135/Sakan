@@ -43,7 +43,11 @@ function NameCell({ row, showEmail, you }: { row: MemberRow; showEmail: boolean;
           {row.name}
           {row.isYou && <span className="text-sm text-text-3">{you}</span>}
         </p>
-        {showEmail && <p className="truncate text-sm text-text-3">{row.email}</p>}
+        {showEmail && (
+          <p className="truncate text-sm text-text-3">
+            <span className="latin-digits">{row.email}</span>
+          </p>
+        )}
       </div>
     </div>
   );

@@ -37,7 +37,7 @@ type StatementTableProps = {
   rows: StatementRow[];
   deletedName: string;
   openingLabel: string;
-  totals: { chargesPiasters: number; paymentsPiasters: number; closingBalance: number };
+  totals: { columnCharges: number; columnPayments: number; closingBalance: number };
   footer: ReactNode;
 };
 
@@ -177,9 +177,9 @@ export async function StatementTable({
         </tbody>
         <TotalRow>
           <Td colSpan={3}>{openingLabel}</Td>
-          <Td numeric>{formatAmount(totals.chargesPiasters)}</Td>
+          <Td numeric>{formatAmount(totals.columnCharges)}</Td>
           <Td numeric className="text-success-text">
-            {formatAmount(totals.paymentsPiasters)}
+            {formatAmount(totals.columnPayments)}
           </Td>
           <Td numeric className={balanceTextClass(totals.closingBalance)}>
             {formatAmount(Math.abs(totals.closingBalance))}

@@ -102,7 +102,7 @@ export const community: typeof englishCommunity = {
       closedEarlyBy: (when, name) => `أنهى ${name} التصويت مبكرًا في ${when}`,
       closedEarly: (when) => `انتهى التصويت مبكرًا في ${when}`,
       closeSummary: (votes, total, missing, due) =>
-        `صوّتت ${votes} من ${total} وحدة. لن تستطيع ${units(missing)} المتبقية التصويت بعد ذلك، وستصبح النتائج نهائية. كان موعد الانتهاء ${due}.`,
+        `صوّتت ${ofUnits(votes, total)}. لن تستطيع ${units(missing)} المتبقية التصويت بعد ذلك، وستصبح النتائج نهائية. كان موعد الانتهاء ${due}.`,
       votesFor: (name, unit) => `${name} يصوّت عن ${unit}`,
       noRepresentative: (unit) => `لا يوجد ممثل للوحدة ${unit} بعد`,
       representativeBody: 'لكل وحدة صوت واحد يدلي به ممثلها، ويمكنك متابعة النتائج هنا.',
@@ -115,7 +115,7 @@ export const community: typeof englishCommunity = {
       units,
       optionUnits: (option, count) => `${option}: ${units(count)}`,
       votedOf: (votes, total) => `${votes} من ${total}`,
-      unitsVoted: 'وحدة صوّتت',
+      unitsVoted: (total) => `${countedNoun(total, UNIT_NOUN)} صوّتت`,
       notVoted: (count) => `${count} لم تصوّت`,
       plurality: 'الأكثرية',
       mostVotes: 'أكبر عدد من الأصوات',

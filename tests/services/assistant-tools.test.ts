@@ -137,6 +137,48 @@ describe('polls', () => {
   });
 });
 
+describe('fund_balance', () => {
+  it('gives a resident the fund as collected minus spent', async () => {
+    const { workspace, admin, resident, mine } = await setup();
+    await prisma.ledgerEntry.create({
+      data: {
+        workspaceId: workspace.id,
+        unitId: mine.id,
+        type: 'PAYMENT',
+        amountPiasters: -30_000,
+        description: 'Payment',
+      },
+    });
+    await prisma.expense.create({
+      data: {
+        workspaceId: workspace.id,
+        category: 'WATER',
+        amountPiasters: 10_000,
+        description: 'Water',
+        spentOn: new Date(),
+        createdById: admin.id,
+      },
+    });
+
+    const { data } = await call(viewer(workspace.id, resident.id, 'RESIDENT'), 'fund_balance', {});
+
+    expect(data).toEqual({
+      balance: formatPiasters(20_000),
+      collected: formatPiasters(30_000),
+      spent: formatPiasters(10_000),
+    });
+  });
+
+  it('refuses staff, who do not see the fund', async () => {
+    const { workspace } = await setup();
+    const { user: staff } = await addMember(workspace.id, 'staff@test.com', 'STAFF');
+
+    const { data } = await call(viewer(workspace.id, staff.id, 'STAFF'), 'fund_balance', {});
+
+    expect(data).toEqual({ denied: expect.any(String) });
+  });
+});
+
 describe('runAssistantTool', () => {
   it('reports an input that does not match the tool', async () => {
     const { workspace, admin } = await setup();
