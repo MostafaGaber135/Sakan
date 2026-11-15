@@ -89,14 +89,17 @@ export function useFormValidation(schema: z.ZodType, submit?: (formData: FormDat
         showTouched(event.currentTarget);
       }
     },
+    // Capture runs even when a form brings its own onSubmit, so the next answer always shows.
+    onSubmitCapture() {
+      setEditedSinceSubmit(new Set());
+      setServerErrorsHidden(false);
+    },
     onSubmit(event: FormEvent<HTMLFormElement>) {
       const form = event.currentTarget;
       if (!validate(form)) {
         event.preventDefault();
         return;
       }
-      setEditedSinceSubmit(new Set());
-      setServerErrorsHidden(false);
       if (submit) {
         event.preventDefault();
         const submitter = (event.nativeEvent as SubmitEvent).submitter;
