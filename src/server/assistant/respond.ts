@@ -31,7 +31,10 @@ export function eventStreamResponse(events: AsyncGenerator<AssistantEvent>) {
   return new Response(body, {
     headers: {
       'Content-Type': 'application/x-ndjson; charset=utf-8',
-      'Cache-Control': 'no-store',
+      // no-transform and X-Accel-Buffering keep proxies from compressing or holding the stream,
+      // so each line reaches the browser as it is written.
+      'Cache-Control': 'no-store, no-transform',
+      'X-Accel-Buffering': 'no',
       'X-Content-Type-Options': 'nosniff',
     },
   });

@@ -72,9 +72,19 @@ export async function* runAssistant({
       betas: [SERVER_SIDE_FALLBACK_BETA],
       fallbacks: 'default',
     });
+    let lookingUp = false;
     for await (const event of stream) {
       if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
         yield { type: 'text', text: event.delta.text };
+      }
+      // Tell the person at once, not after the model finishes writing the whole request.
+      if (
+        !lookingUp &&
+        event.type === 'content_block_start' &&
+        event.content_block.type === 'tool_use'
+      ) {
+        lookingUp = true;
+        yield { type: 'lookup' };
       }
     }
     const message = await stream.finalMessage();
@@ -90,7 +100,9 @@ export async function* runAssistant({
       case 'pause_turn':
         continue;
       case 'tool_use': {
-        yield { type: 'lookup' };
+        if (!lookingUp) {
+          yield { type: 'lookup' };
+        }
         const calls = message.content.filter(
           (block): block is ToolUseBlock => block.type === 'tool_use',
         );
