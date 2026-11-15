@@ -14,7 +14,7 @@ describe('eventStreamResponse', () => {
     expect(response.headers.get('Content-Type')).toMatch(/^text\/event-stream/);
   });
 
-  it('opens at once with about 2 KB of blank padding, before the model has said anything', async () => {
+  it('sends a first empty line at once, before the model has said anything', async () => {
     let speak = () => {};
     async function* slowModel(): AsyncGenerator<AssistantEvent> {
       await new Promise<void>((resolve) => {
@@ -26,10 +26,7 @@ describe('eventStreamResponse', () => {
 
     const first = await reader.read();
 
-    const opening = new TextDecoder().decode(first.value);
-    expect(opening.length).toBeGreaterThanOrEqual(2048);
-    expect(opening.trim()).toBe('');
-    expect(opening.endsWith('\n')).toBe(true);
+    expect(new TextDecoder().decode(first.value)).toBe('\n');
     speak();
     expect(new TextDecoder().decode((await reader.read()).value)).toBe(
       '{"type":"text","text":"Hi"}\n',
