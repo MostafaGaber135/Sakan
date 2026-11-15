@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
+import { after } from 'next/server';
 import { HOME_PATH } from '@/lib/paths';
 import { LOCALE_COOKIE, parseLocale } from '@/lib/i18n';
 import { SECONDS_PER_DAY } from '@/lib/time';
@@ -19,9 +20,10 @@ export async function setLocaleAction(value: string) {
     sameSite: 'lax',
   });
 
+  // Saved for emails after the answer goes out, so the page in the new language is not held up.
   const session = await getSession();
   if (session) {
-    await rememberLocale(session.user.id, locale);
+    after(() => rememberLocale(session.user.id, locale));
   }
   revalidatePath(HOME_PATH, 'layout');
 }
