@@ -103,7 +103,7 @@ export const community = {
       units,
       optionUnits: (option: string, count: number) => `${option}: ${units(count)}`,
       votedOf: (votes: number, total: number) => `${votes} of ${total}`,
-      unitsVoted: 'units voted',
+      unitsVoted: (total: number): string => (total === 1 ? 'unit voted' : 'units voted'),
       notVoted: (count: number) => `${count} haven't voted`,
       plurality: 'Plurality',
       mostVotes: 'Most votes',

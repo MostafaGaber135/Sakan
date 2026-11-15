@@ -3,10 +3,18 @@ import { arabicCount, DAYS, PEOPLE } from './plural';
 
 const days = (count: number) => arabicCount(count, DAYS);
 
+/** «لشخصين», «لـ5 أشخاص»: who has access, after the preposition لـ. */
+function forPeople(count: number) {
+  if (count === 1) {
+    return 'لشخص واحد';
+  }
+  return count === 2 ? 'لشخصين' : `لـ${arabicCount(count, PEOPLE)}`;
+}
+
 export const members: typeof englishMembers = {
   title: 'الأعضاء',
   description: (count, place) =>
-    `لدى ${arabicCount(count, PEOPLE)} صلاحية الدخول إلى ${place}. يُربط السكان بوحداتهم من صفحة الوحدات.`,
+    `${forPeople(count)} صلاحية الدخول إلى ${place}. يُربط السكان بوحداتهم من صفحة الوحدات.`,
   invite: 'دعوة عضو',
   viewsLabel: 'عرض الأعضاء',
   membersTab: 'الأعضاء',

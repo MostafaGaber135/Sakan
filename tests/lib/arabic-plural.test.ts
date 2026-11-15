@@ -56,7 +56,8 @@ describe('Arabic counted phrases', () => {
     expect(core.shell.unitCount(5)).toBe('5 وحدات');
     expect(activity.meta.unitsCharged(5)).toBe('صدرت مستحقات 5 وحدات');
     expect(activity.meta.unitsCharged(2)).toBe('صدرت مستحقات وحدتين');
-    expect(members.description(2, 'العمارة')).toContain('لدى شخصان صلاحية');
+    expect(members.description(2, 'العمارة')).toContain('لشخصين صلاحية');
+    expect(members.description(5, 'العمارة')).toContain('لـ5 أشخاص صلاحية');
   });
 
   it('says how many more units the leading option needs', () => {
@@ -66,5 +67,13 @@ describe('Arabic counted phrases', () => {
   it('does not say "yet" about a poll that has closed', () => {
     const closed = community.polls.results.majorityNotReached(3, 5);
     expect(closed).toBe('لم يحصل أي خيار على 3 من 5 وحدات، وانتهى التصويت دون أغلبية.');
+  });
+});
+
+describe('poll turnout', () => {
+  it('agrees the voted-units word with the total', () => {
+    expect(
+      `${community.polls.results.votedOf(1, 5)} ${community.polls.results.unitsVoted(5)}`,
+    ).toBe('1 من 5 وحدات صوّتت');
   });
 });

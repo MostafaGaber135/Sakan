@@ -61,7 +61,7 @@ export async function ResultsCard({ tally, isOpen, myUnitsByOption }: ResultsCar
             <span className="font-semibold text-text tabular-nums">
               {text.votedOf(tally.totalVotes, tally.eligibleUnits)}
             </span>{' '}
-            {text.unitsVoted}
+            {text.unitsVoted(tally.eligibleUnits)}
           </span>
           <span className="text-text-3 tabular-nums">
             {text.notVoted(tally.eligibleUnits - tally.totalVotes)}
