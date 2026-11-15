@@ -65,7 +65,8 @@
       "Bash(node node_modules/prettier/bin/prettier.cjs --write e2e/regression.spec.ts tests)",
       "Bash(E2E_BASE_URL=http://localhost:3100 timeout 580 pnpm -s exec playwright test --config e2e/playwright.config.ts regression --reporter=line)",
       "Bash(node node_modules/prettier/bin/prettier.cjs --write next.config.ts)",
-      "Bash(node node_modules/prettier/bin/prettier.cjs --check src tests e2e next.config.ts)"
+      "Bash(node node_modules/prettier/bin/prettier.cjs --check src tests e2e next.config.ts)",
+      "PowerShell(pnpm exec vitest run --config e2e/vitest.seed.config.mts 2>&1 | Select-String \"Tests \"; $env:E2E_BASE_URL='http://localhost:3217'; pnpm exec playwright test --config e2e/playwright.config.ts regression -g \"message menu opens|refused unit|expense amount error|chat messages can be edited|dialog buttons|payment clears|expenses page has exactly\" --reporter=line 2>&1 | Select-String \"passed|failed|flaky|\\\\] ›|Error:|expect\\\\\\(\" | Select-Object -First 30)"
     ]
   }
 }
