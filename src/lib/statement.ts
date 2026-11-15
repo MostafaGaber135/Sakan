@@ -85,6 +85,9 @@ export function buildStatementView<Entry extends StatementEntry>(
     entries: inRange.filter((entry) => matchesKind(entry, kind)).reverse(),
     openingBalance: before.at(-1)?.balanceAfter ?? 0,
     closingBalance: entries.at(-1)?.balanceAfter ?? 0,
+    // The table's bottom row adds its columns as shown, so it matches the rows above it.
+    columnCharges: inRange.reduce((sum, entry) => sum + Math.max(entry.amountPiasters, 0), 0),
+    columnPayments: inRange.reduce((sum, entry) => sum + Math.max(-entry.amountPiasters, 0), 0),
     chargesPiasters: charges.reduce((sum, entry) => sum + entry.amountPiasters, 0),
     paymentsPiasters: payments.reduce((sum, entry) => sum - entry.amountPiasters, 0),
     monthlyFees: charges.filter((entry) => entry.period !== null).length,

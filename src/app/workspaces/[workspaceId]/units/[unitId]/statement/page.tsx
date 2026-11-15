@@ -72,7 +72,7 @@ export default async function StatementPage({
         ? { name: entry.createdBy.name, avatarUrl: getAvatarUrl(entry.createdBy) }
         : null,
       receiptHref: receipt ? attachmentPath(workspaceId, receipt.id) : null,
-      canAttachReceipt: isManager && entry.type === 'PAYMENT' && !entry.reversesId && !receipt,
+      canAttachReceipt: isManager && entry.type === 'PAYMENT' && !isCancelled(entry) && !receipt,
       cancelled: entry.reversal !== null,
       canCancel: isManager && entry.type === 'PAYMENT' && !isCancelled(entry),
     };

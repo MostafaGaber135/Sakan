@@ -109,4 +109,20 @@ describe('buildStatementView', () => {
     expect(view.closingBalance).toBe(156_250);
     expect(payments.map((item) => item.amountPiasters)).toEqual([-50_000, 100_000, -100_000]);
   });
+
+  it('adds up the charge and payment columns as shown, cancelled entries included', () => {
+    const ledger = withBalances([
+      entry(206_250, '2026-10-01T04:00:00Z', { period: '2026-10' }),
+      entry(-100_000, '2026-10-05T10:00:00Z', { reversed: true }),
+      entry(100_000, '2026-10-05T10:05:00Z', { reversesId: 'p1' }),
+    ]);
+
+    const view = buildStatementView(ledger, { start, kind: 'all' });
+
+    expect(view.columnCharges).toBe(306_250);
+    expect(view.columnPayments).toBe(100_000);
+    expect(view.columnCharges - view.columnPayments).toBe(
+      view.closingBalance - view.openingBalance,
+    );
+  });
 });

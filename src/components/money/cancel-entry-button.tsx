@@ -38,12 +38,7 @@ function CancelEntryForm({ action, onClose }: { action: CancelAction; onClose: (
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <Field label={text.reason} error={state.fieldErrors?.reason?.[0]}>
-        <Input
-          name="reason"
-          required
-          maxLength={REASON_MAX_LENGTH}
-          placeholder={text.reasonPlaceholder}
-        />
+        <Input name="reason" maxLength={REASON_MAX_LENGTH} placeholder={text.reasonPlaceholder} />
       </Field>
       {state.error && (
         <p role="alert" className="text-sm text-danger-text">
