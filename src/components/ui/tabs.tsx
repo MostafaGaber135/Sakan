@@ -30,6 +30,7 @@ export function Tabs({ items, label }: { items: NavOption[]; label: string }) {
         <Link
           key={item.href}
           href={item.href}
+          prefetch={false}
           aria-current={item.active ? 'page' : undefined}
           className={cx(
             'relative isolate inline-flex h-10 shrink-0 items-center gap-2 px-2.5 text-base font-medium whitespace-nowrap no-underline transition-colors duration-150',
@@ -62,6 +63,7 @@ export function SegmentedControl({ items, label }: { items: NavOption[]; label: 
         <Link
           key={item.href}
           href={item.href}
+          prefetch={false}
           aria-current={item.active ? 'page' : undefined}
           className={cx(SEGMENT_CLASSES, item.active && ACTIVE_SEGMENT_CLASSES)}
         >
@@ -83,6 +85,7 @@ export function FilterChips({ items, label }: { items: NavOption[]; label: strin
         <Link
           key={item.href}
           href={item.href}
+          prefetch={false}
           aria-current={item.active ? 'page' : undefined}
           className={cx(
             'relative isolate inline-flex h-7.5 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium whitespace-nowrap no-underline transition-colors duration-150',

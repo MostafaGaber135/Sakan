@@ -52,7 +52,7 @@ type TableText = Dictionary['units']['table'];
 function ResidentsCell({ unit, text }: { unit: UnitRow; text: TableText }) {
   const lead = unit.representative;
   if (!lead) {
-    return <span className="text-text-3">{text.noResidents}</span>;
+    return <span className="whitespace-nowrap text-text-3">{text.noResidents}</span>;
   }
   const others = unit.residents.length - 1;
   return (
@@ -128,6 +128,7 @@ export async function UnitsTable({
                 <Td className="font-medium">
                   <Link
                     href={unitHref(unit.id)}
+                    prefetch={false}
                     scroll={false}
                     className="text-text no-underline hover:underline"
                   >
@@ -195,6 +196,7 @@ export async function UnitsList({
         <li key={unit.id} className="border-b border-border last:border-b-0">
           <Link
             href={unitHref(unit.id)}
+            prefetch={false}
             className="flex min-h-14 items-center gap-3 px-4 py-3 text-text no-underline"
           >
             <span className="min-w-0 flex-1">

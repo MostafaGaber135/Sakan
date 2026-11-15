@@ -119,6 +119,7 @@ export function SortHeader({ label, href, direction, align }: SortHeaderProps) {
     <Th align={align} aria-sort={ariaSort}>
       <Link
         href={href}
+        prefetch={false}
         scroll={false}
         className={cx(
           'inline-flex items-center gap-1 no-underline',

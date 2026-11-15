@@ -31,6 +31,7 @@ export async function OwingUnitsCard({
         aside={
           <Link
             href={allHref}
+            prefetch={false}
             className="text-sm font-medium text-accent-text no-underline hover:underline"
           >
             {text.allBalances}
@@ -45,13 +46,16 @@ export async function OwingUnitsCard({
             <li key={unit.id} className="border-b border-border last:border-b-0">
               <Link
                 href={statementHref(unit.id)}
-                className="flex min-h-14 items-center gap-6 px-5 text-text no-underline hover:bg-surface-2"
+                prefetch={false}
+                className="flex min-h-14 items-center gap-3 px-5 text-text no-underline hover:bg-surface-2"
               >
-                <span className="w-12 font-medium">{unit.number}</span>
+                <span className="min-w-12 shrink-0 font-medium">{unit.number}</span>
                 <span className="min-w-0 flex-1 truncate text-text-2">
                   {unit.representative?.name ?? text.noResident}
                 </span>
-                <Money piasters={unit.balance} tone="auto" />
+                <span className="shrink-0">
+                  <Money piasters={unit.balance} tone="auto" />
+                </span>
               </Link>
             </li>
           ))}

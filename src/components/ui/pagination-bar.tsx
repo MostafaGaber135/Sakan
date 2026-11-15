@@ -40,6 +40,7 @@ function PageLink({
   return (
     <Link
       href={href}
+      prefetch={false}
       scroll={false}
       aria-label={label}
       className={cx(classes, 'hover:bg-surface-2')}

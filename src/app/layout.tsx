@@ -11,6 +11,7 @@ import { ThemeSync } from '@/components/shell/theme-sync';
 import { ToastProvider } from '@/components/ui/toast';
 import { MotionProvider } from '@/components/motion/motion-provider';
 import { ServiceWorker } from '@/components/shell/service-worker';
+import { DialogLinkInterceptor } from '@/components/shell/dialog-link-interceptor';
 import { BRAND_COLOR } from '@/lib/brand';
 import './globals.css';
 
@@ -90,6 +91,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="flex min-h-full flex-col">
         <ThemeSync preference={theme} />
         <ServiceWorker />
+        <DialogLinkInterceptor />
         <LocaleProvider locale={locale}>
           <MotionProvider>
             <ToastProvider>{children}</ToastProvider>

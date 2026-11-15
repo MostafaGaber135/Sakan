@@ -50,6 +50,7 @@ export function ActiveRequestsCard({
             <li key={item.id} className="border-b border-border last:border-b-0">
               <Link
                 href={item.href}
+                prefetch={false}
                 className="flex min-h-14 items-center gap-3 px-5 py-3 text-text no-underline hover:bg-surface-2"
               >
                 {showPriority && <PriorityPill priority={item.priority} />}

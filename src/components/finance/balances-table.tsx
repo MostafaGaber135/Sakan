@@ -91,6 +91,7 @@ export async function BalancesTable({
                 <Td align="end">
                   <Link
                     href={recordHref(row.id)}
+                    prefetch={false}
                     scroll={false}
                     className="text-sm font-medium text-text no-underline hover:underline"
                   >
@@ -138,6 +139,7 @@ export async function BalancesList({
         <li key={row.id} className="border-b border-border last:border-b-0">
           <Link
             href={statementHref(row.id)}
+            prefetch={false}
             className="flex min-h-14 items-center gap-3 px-4 py-3 text-text no-underline"
           >
             <span className="flex min-w-0 flex-1 flex-col">
