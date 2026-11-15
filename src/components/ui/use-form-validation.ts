@@ -1,18 +1,37 @@
 'use client';
 
-import { useCallback, useRef, useState, type FormEvent, type SyntheticEvent } from 'react';
+import {
+  startTransition,
+  useCallback,
+  useRef,
+  useState,
+  type FormEvent,
+  type SyntheticEvent,
+} from 'react';
 import { z } from 'zod';
 
 type FieldErrors = Record<string, string[] | undefined>;
 
+/** The field an event came from: its name, or `data-field` when a hidden input holds the value. */
 function fieldNameOf(event: SyntheticEvent<HTMLFormElement>) {
   const target = event.target as Partial<HTMLInputElement>;
-  return typeof target.name === 'string' && target.name ? target.name : null;
+  if (typeof target.name === 'string' && target.name) {
+    return target.name;
+  }
+  return target.dataset?.field || null;
 }
 
-export function useFormValidation(schema: z.ZodType) {
+/**
+ * Pass `submit` (the action from useActionState) to send the form without React's automatic
+ * reset, so a refused submission keeps what was typed. The form must then clear itself on success.
+ */
+export function useFormValidation(schema: z.ZodType, submit?: (formData: FormData) => void) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const touched = useRef(new Set<string>());
+  // The last server answer is about what was sent; once a field is edited, or the form is
+  // closed, its old server error no longer applies until the next submission.
+  const [editedSinceSubmit, setEditedSinceSubmit] = useState<ReadonlySet<string>>(new Set());
+  const [serverErrorsHidden, setServerErrorsHidden] = useState(false);
 
   const errorsOf = useCallback(
     (form: HTMLFormElement): FieldErrors => {
@@ -43,7 +62,14 @@ export function useFormValidation(schema: z.ZodType) {
   const reset = useCallback(() => {
     touched.current.clear();
     setErrors({});
+    setServerErrorsHidden(true);
   }, []);
+
+  const markEdited = (name: string) => {
+    if (!editedSinceSubmit.has(name)) {
+      setEditedSinceSubmit(new Set(editedSinceSubmit).add(name));
+    }
+  };
 
   const formProps = {
     noValidate: true,
@@ -56,20 +82,40 @@ export function useFormValidation(schema: z.ZodType) {
     },
     onChange(event: FormEvent<HTMLFormElement>) {
       const name = fieldNameOf(event);
+      if (name) {
+        markEdited(name);
+      }
       if (name && touched.current.has(name)) {
         showTouched(event.currentTarget);
       }
     },
     onSubmit(event: FormEvent<HTMLFormElement>) {
-      if (!validate(event.currentTarget)) {
+      const form = event.currentTarget;
+      if (!validate(form)) {
         event.preventDefault();
+        return;
+      }
+      setEditedSinceSubmit(new Set());
+      setServerErrorsHidden(false);
+      if (submit) {
+        event.preventDefault();
+        const submitter = (event.nativeEvent as SubmitEvent).submitter;
+        const formData = new FormData(form, submitter);
+        startTransition(() => submit(formData));
       }
     },
   };
 
   function errorFor(name: string, serverErrors?: FieldErrors) {
-    return errors[name]?.[0] ?? serverErrors?.[name]?.[0];
+    const serverError =
+      serverErrorsHidden || editedSinceSubmit.has(name) ? undefined : serverErrors?.[name]?.[0];
+    return errors[name]?.[0] ?? serverError;
   }
 
-  return { formProps, validate, reset, errorFor };
+  /** A server message about the whole form, hidden once the form is closed or edited. */
+  function formError(serverError?: string) {
+    return serverErrorsHidden || editedSinceSubmit.size > 0 ? undefined : serverError;
+  }
+
+  return { formProps, validate, reset, errorFor, formError };
 }

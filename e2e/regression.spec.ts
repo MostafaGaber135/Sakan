@@ -119,6 +119,66 @@ test.describe('admin workspace', () => {
     await context.close();
   });
 
+  test('a refused unit keeps what was typed, and an old error goes once fixed or closed', async ({
+    browser,
+  }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/units`);
+    await page.getByRole('link', { name: 'Add unit', exact: true }).last().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Building').selectOption({ label: 'Building A' });
+    await dialog.getByLabel('Unit number').fill('A-101');
+    await dialog.getByLabel('Area (m²)').fill('77');
+    await dialog.getByRole('button', { name: 'Add unit' }).click();
+    await expect(
+      dialog.getByText('This building already has a unit with this number.'),
+    ).toBeVisible();
+    await expect(dialog.getByLabel('Unit number')).toHaveValue('A-101');
+    await expect(dialog.getByLabel('Area (m²)')).toHaveValue('77');
+
+    await dialog.getByLabel('Unit number').fill('A-999');
+    await expect(
+      dialog.getByText('This building already has a unit with this number.'),
+    ).toBeHidden();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('link', { name: 'Add unit', exact: true }).last().click();
+    await expect(dialog.getByLabel('Unit number')).toHaveValue('');
+    await context.close();
+  });
+
+  test('an expense amount error clears once fixed and is gone after closing', async ({
+    browser,
+  }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/expenses`);
+    await page.getByRole('link', { name: 'Record expense' }).click();
+    const dialog = page.getByRole('dialog');
+    const amountError = dialog.getByText('Enter an amount like 350 or 350.50.');
+    await dialog.getByLabel('Description').fill('Stairs bulbs');
+    await dialog.getByLabel('Amount', { exact: true }).fill('100.005');
+    await dialog
+      .getByRole('button', { name: /^Record/ })
+      .last()
+      .click();
+    await expect(amountError).toBeVisible();
+
+    await dialog.getByLabel('Amount', { exact: true }).fill('100');
+    await expect(amountError).toBeHidden();
+    await dialog.getByLabel('Amount', { exact: true }).fill('100.005');
+    await dialog
+      .getByRole('button', { name: /^Record/ })
+      .last()
+      .click();
+    await expect(amountError).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('link', { name: 'Record expense' }).click();
+    await expect(amountError).toBeHidden();
+    await expect(dialog.getByLabel('Description')).toHaveValue('');
+    await context.close();
+  });
+
   test('a recorded payment clears the form, and a wrong one is cancelled from the statement', async ({
     browser,
   }) => {
@@ -301,6 +361,33 @@ test.describe('admin workspace', () => {
     await expect(admin.page.getByRole('log').getByText(reply)).toBeVisible({ timeout: 10_000 });
     await admin.context.close();
     await resident.context.close();
+  });
+
+  test('a message menu opens fully on screen on a laptop, above the composer', async ({
+    browser,
+  }) => {
+    const note = `Menu fits ${Date.now()}`;
+    const { context, page } = await signedInPage(browser, 'admin', 1280);
+    await page.setViewportSize({ width: 1280, height: 640 });
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/chat`);
+    await page.getByRole('button', { name: 'New message' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Laila Gaber' }).click();
+    await page.waitForURL(/\/chat\/[^/]+$/);
+    await page.getByLabel('Message', { exact: true }).fill(note);
+    await page.getByLabel('Message', { exact: true }).press('Enter');
+    const bubble = page.getByRole('log').locator('li').filter({ hasText: note }).last();
+    await expect(bubble.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
+
+    await bubble.hover();
+    await bubble.getByRole('button', { name: 'Message options' }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    // Nothing covers the last item: a trial click hits it rather than the composer.
+    await page.getByRole('menuitem', { name: 'Delete' }).click({ trial: true });
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await context.close();
   });
 
   test('chat messages can be edited, reacted to, starred, replied to and deleted', async ({

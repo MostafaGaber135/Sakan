@@ -50,7 +50,15 @@ export function AddBuildingDialog({ workspaceId }: { workspaceId: string }) {
     createBuildingAction.bind(null, workspaceId),
     INITIAL_STATE,
   );
-  const { formProps, errorFor } = useFormValidation(createBuildingSchema);
+  const { formProps, errorFor, formError, reset } = useFormValidation(
+    createBuildingSchema,
+    formAction,
+  );
+  const closeFresh = () => {
+    formRef.current?.reset();
+    reset();
+    close();
+  };
   const text = useDictionary().units.dialogs;
 
   useActionSuccess(state, () => {
@@ -62,15 +70,18 @@ export function AddBuildingDialog({ workspaceId }: { workspaceId: string }) {
   return (
     <Modal
       open={open}
-      onClose={close}
+      onClose={closeFresh}
       title={text.addBuildingTitle}
       description={text.addBuildingBody}
     >
       <form ref={formRef} action={formAction} {...formProps} className="flex flex-col gap-4">
-        <Field label={text.name} error={errorFor('name', state.fieldErrors) ?? state.error}>
+        <Field
+          label={text.name}
+          error={errorFor('name', state.fieldErrors) ?? formError(state.error)}
+        >
           <Input name="name" placeholder={text.buildingPlaceholder} required />
         </Field>
-        <DialogFooter onCancel={close} pending={pending} submitLabel={text.addBuildingTitle} />
+        <DialogFooter onCancel={closeFresh} pending={pending} submitLabel={text.addBuildingTitle} />
       </form>
     </Modal>
   );
@@ -99,7 +110,13 @@ export function UnitDialog({ workspaceId, buildings, unit }: UnitDialogProps) {
     ? updateUnitAction.bind(null, workspaceId, unit.id)
     : createUnitAction.bind(null, workspaceId);
   const [state, formAction, pending] = useActionState(action, INITIAL_STATE);
-  const { formProps, errorFor } = useFormValidation(unitSchema);
+  const { formProps, errorFor, formError, reset } = useFormValidation(unitSchema, formAction);
+  // Closing without saving puts the fields back to the unit as saved, without old errors.
+  const closeFresh = () => {
+    formRef.current?.reset();
+    reset();
+    close();
+  };
   const errors = state.fieldErrors;
   const text = useDictionary().units.dialogs;
 
@@ -114,7 +131,7 @@ export function UnitDialog({ workspaceId, buildings, unit }: UnitDialogProps) {
   return (
     <Modal
       open={open}
-      onClose={close}
+      onClose={closeFresh}
       title={editing ? text.editUnitTitle(unit.number) : text.addUnitTitle}
     >
       <form ref={formRef} action={formAction} {...formProps} className="flex flex-col gap-4">
@@ -169,13 +186,13 @@ export function UnitDialog({ workspaceId, buildings, unit }: UnitDialogProps) {
             />
           </Field>
         </div>
-        {state.error && (
+        {formError(state.error) && (
           <p className="text-sm text-danger-text">
-            <Message text={state.error} />
+            <Message text={formError(state.error) ?? ''} />
           </p>
         )}
         <DialogFooter
-          onCancel={close}
+          onCancel={closeFresh}
           pending={pending}
           submitLabel={editing ? text.saveUnit : text.addUnitTitle}
         />
