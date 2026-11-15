@@ -209,3 +209,7 @@ export async function searchPolls(workspaceId: string, query: string, take: numb
     select: { id: true, question: true, closesAt: true, closedAt: true },
   });
 }
+
+export async function pollExists(workspaceId: string, pollId: string) {
+  return (await prisma.poll.count({ where: { id: pollId, workspaceId } })) > 0;
+}

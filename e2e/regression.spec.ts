@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DEMO_PASSWORD, findWorkspaceId, signedInPage } from './session';
+import { DEMO_PASSWORD, findWorkspaceId, signedInPage, waitForPage } from './session';
 
 const MOBILE_WIDTH = 390;
 const NEW_PASSWORD = 'Nile-Tower-7';
@@ -114,6 +114,7 @@ test.describe('admin workspace', () => {
     const { context, page } = await signedInPage(browser, 'admin');
     const workspace = await findWorkspaceId(page, 'Nile Tower');
     await page.goto(`/workspaces/${workspace}/expenses?period=2026-12`);
+    await waitForPage(page);
     await expect(page.getByRole('link', { name: 'Record expense' })).toHaveCount(1);
     await expect(page.getByLabel('Description')).toBeHidden();
     await context.close();
@@ -125,6 +126,7 @@ test.describe('admin workspace', () => {
     const { context, page } = await signedInPage(browser, 'admin');
     const workspace = await findWorkspaceId(page, 'Nile Tower');
     await page.goto(`/workspaces/${workspace}/units`);
+    await waitForPage(page);
     await page.getByRole('link', { name: 'Add unit', exact: true }).last().click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Building').selectOption({ label: 'Building A' });
@@ -187,6 +189,7 @@ test.describe('admin workspace', () => {
     const workspace = await findWorkspaceId(page, 'Nile Tower');
     await page.goto(`/workspaces/${workspace}/finance#record-payment`);
     const card = page.locator('#record-payment');
+    await waitForPage(page);
     const unitId = await card.getByLabel('Unit').inputValue();
     await card.getByLabel('Amount').fill('12.34');
     await card.getByRole('button', { name: /^Record EGP 12\.34/ }).click();
@@ -272,6 +275,7 @@ test.describe('admin workspace', () => {
     const resident = await signedInPage(browser, 'resident');
     const workspace = await findWorkspaceId(resident.page, 'Nile Tower');
     await resident.page.goto(`/workspaces/${workspace}/maintenance?dialog=report`);
+    await waitForPage(resident.page);
     await resident.page.getByLabel("What's wrong?").fill(title);
     await resident.page
       .getByLabel('Details')
@@ -734,7 +738,12 @@ test.describe('platform', () => {
   }) => {
     const { context, page } = await signedInPage(browser, 'admin');
     const workspace = await findWorkspaceId(page, 'Nile Tower');
-    await page.goto(`/workspaces/${workspace}/units/xyz/statement`);
+    for (const missing of ['maintenance/xyz', 'polls/xyz', 'chat/xyz']) {
+      const response = await page.goto(`/workspaces/${workspace}/${missing}`);
+      expect(response?.status(), missing).toBe(404);
+    }
+    const response = await page.goto(`/workspaces/${workspace}/units/xyz/statement`);
+    expect(response?.status()).toBe(404);
     await expect(page.getByText('Page not found')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Units' }).first()).toBeVisible();
     await page.getByRole('link', { name: 'Back to the dashboard' }).click();
