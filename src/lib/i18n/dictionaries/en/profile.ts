@@ -64,10 +64,11 @@ export const profile = {
   deleteAccount: {
     title: 'Delete account',
     body: 'Your name, email, photo, sessions and memberships are removed for good. Payments, expenses and comments you recorded stay in each building’s books under “Deleted user”, so the ledger still adds up.',
-    lastAdminTitle: (workspace: string) => `You're the last admin of ${workspace}.`,
-    lastAdminBefore: 'A workspace needs at least one admin.',
-    lastAdminLink: 'Make someone else an admin',
-    lastAdminAfter: 'first, then come back.',
+    lastAdminTitle: (workspaces: string[]) =>
+      `You're the last admin of ${new Intl.ListFormat('en', { type: 'conjunction' }).format(workspaces)}.`,
+    lastAdminBefore:
+      'A workspace needs at least one admin. Make someone else an admin in each, then come back:',
+    lastAdminLink: (workspace: string) => `Members of ${workspace}`,
     button: 'Delete my account',
     confirmTitle: 'Delete your account?',
     confirmBody: "This can't be undone. You leave every workspace and are signed out everywhere.",

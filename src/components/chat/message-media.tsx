@@ -60,7 +60,8 @@ function Photo({ media }: { media: ThreadMedia }) {
 }
 
 function FileCard({ media, mine }: { media: ThreadMedia; mine: boolean }) {
-  const text = useDictionary().chat.media;
+  const dictionary = useDictionary();
+  const text = dictionary.chat.media;
   const linkClass = cx(
     'inline-flex items-center gap-1 text-sm font-medium underline-offset-2 hover:underline',
     mine ? 'text-on-accent' : 'text-accent-text',
@@ -79,7 +80,9 @@ function FileCard({ media, mine }: { media: ThreadMedia; mine: boolean }) {
         <span dir="auto" className="truncate font-medium">
           {media.fileName}
         </span>
-        <span className="text-xs opacity-80">{formatFileSize(media.sizeBytes)}</span>
+        <span className="text-xs opacity-80">
+          {formatFileSize(media.sizeBytes, dictionary.ui.sizeUnits)}
+        </span>
         <span className="mt-1 flex gap-3">
           {servesInline(media.contentType) && (
             <a href={media.url} target="_blank" rel="noopener" className={linkClass}>

@@ -10,7 +10,8 @@ export function arabicCount(value: number, forms: Forms) {
   if (value === 2) {
     return forms.two;
   }
-  return `${value} ${value >= 3 && value <= FEW_MAX ? forms.few : forms.many}`;
+  // Zero takes the plural: «0 وحدات».
+  return `${value} ${value <= FEW_MAX ? forms.few : forms.many}`;
 }
 
 export const UNITS: Forms = { one: 'وحدة واحدة', two: 'وحدتان', few: 'وحدات', many: 'وحدة' };
@@ -25,3 +26,21 @@ export const PAST_RESIDENTS: Forms = {
   few: 'سكان سابقين',
   many: 'ساكنًا سابقًا',
 };
+
+/** After a preposition or a noun the dual changes: «إلى وحدتين», «مستحقات وحدتين». */
+export const UNITS_GENITIVE: Forms = {
+  one: 'وحدة واحدة',
+  two: 'وحدتين',
+  few: 'وحدات',
+  many: 'وحدة',
+};
+export const PEOPLE: Forms = { one: 'شخص واحد', two: 'شخصان', few: 'أشخاص', many: 'شخصًا' };
+
+type NounForms = { singular: string; plural: string };
+
+export const UNIT_NOUN: NounForms = { singular: 'وحدة', plural: 'وحدات' };
+
+/** The noun after a written number, as in «4 من 5 وحدات»: plural for 0 and 2–10, else singular. */
+export function countedNoun(value: number, forms: NounForms) {
+  return value === 1 || value > FEW_MAX ? forms.singular : forms.plural;
+}

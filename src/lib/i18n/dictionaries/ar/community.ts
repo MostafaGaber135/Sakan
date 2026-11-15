@@ -1,7 +1,16 @@
 import type { community as englishCommunity } from '../en/community';
-import { arabicCount, UNITS, VOTES } from './plural';
+import { arabicCount, countedNoun, UNIT_NOUN, UNITS, VOTES } from './plural';
 
 const units = (count: number) => arabicCount(count, UNITS);
+const ofUnits = (part: number, total: number) =>
+  `${part} من ${total} ${countedNoun(total, UNIT_NOUN)}`;
+/** «إلى وحدتين أخريين»: how many more units, after a preposition. */
+const moreUnits = (count: number) => {
+  if (count === 1) {
+    return 'وحدة واحدة أخرى';
+  }
+  return count === 2 ? 'وحدتين أخريين' : `${count} ${countedNoun(count, UNIT_NOUN)} أخرى`;
+};
 const PINNED = {
   one: 'إعلان مثبت واحد',
   two: 'إعلانان مثبتان',
@@ -62,16 +71,16 @@ export const community: typeof englishCommunity = {
     noClosed: 'لا توجد تصويتات منتهية بعد',
     noun: 'تصويت',
     explainer: (eligible) =>
-      `الأغلبية = اختاره أكثر من نصف الوحدات (${eligible} وحدة). الأكثرية = حصل على أكبر عدد من الأصوات لكن دون نصف الوحدات.`,
+      `الأغلبية = اختاره أكثر من نصف الوحدات (${eligible} ${countedNoun(eligible, UNIT_NOUN)}). الأكثرية = حصل على أكبر عدد من الأصوات لكن دون نصف الوحدات.`,
     row: {
       closes: (when, by) => `ينتهي ${when} · بواسطة ${by}`,
       unitsVoted: 'الوحدات التي صوّتت',
-      mobileMeta: (votes, total, closes) => `${votes} من ${total} وحدة · ينتهي ${closes}`,
-      votedOf: (votes, total) => `صوّتت ${votes} من ${total} وحدة`,
+      mobileMeta: (votes, total, closes) => `${ofUnits(votes, total)} · ينتهي ${closes}`,
+      votedOf: (votes, total) => `صوّتت ${ofUnits(votes, total)}`,
       leading: 'المتصدّر',
       turnout: 'المشاركة',
       result: 'النتيجة',
-      unitsOf: (votes, total) => `${votes} من ${total} وحدة`,
+      unitsOf: (votes, total) => ofUnits(votes, total),
       voteNeeded: 'مطلوب تصويتك',
       youVoted: 'صوّتّ',
       noVotesYet: 'لا أصوات بعد',
@@ -120,12 +129,14 @@ export const community: typeof englishCommunity = {
       moreThanHalf: 'أكثر من نصف الوحدات',
       reached: 'تحققت',
       notReached: 'لم تتحقق',
-      barLabel: (votes, total, needed) => `${votes} من ${total} وحدة، والمطلوب ${needed}`,
-      unitsOf: (votes, total) => `${votes} من ${total} وحدة`,
+      barLabel: (votes, total, needed) => `${ofUnits(votes, total)}، والمطلوب ${needed}`,
+      unitsOf: (votes, total) => ofUnits(votes, total),
       needed: (count) => `المطلوب ${count}`,
       majorityReached: (option, total) => `«${option}» حصل على أكثر من نصف الوحدات (${total}).`,
+      majorityNotReached: (needed, total) =>
+        `لم يحصل أي خيار على ${ofUnits(needed, total)}، وانتهى التصويت دون أغلبية.`,
       majorityMissing: (needed, total, more) =>
-        `لم يحصل أي خيار على ${needed} من ${total} وحدة بعد. يحتاج الخيار المتصدّر إلى ${units(more)} إضافية.`,
+        `لم يحصل أي خيار على ${ofUnits(needed, total)} بعد. يحتاج الخيار المتصدّر إلى ${moreUnits(more)}.`,
       unitsThatVoted: 'الوحدات التي صوّتت',
       votedPrefix: 'صوّتت: ',
       notVotedPrefix: 'لم تصوّت: ',

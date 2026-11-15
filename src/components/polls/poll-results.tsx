@@ -91,16 +91,19 @@ function pluralityText(tally: PollTally, text: ResultsText) {
   };
 }
 
-function majorityText(tally: PollTally, text: ResultsText) {
+function majorityText(tally: PollTally, isOpen: boolean, text: ResultsText) {
   const outcome = pollOutcome(tally);
   if (outcome.kind === 'majority') {
     return text.majorityReached(outcome.leader?.label ?? '', tally.eligibleUnits);
   }
   const needed = majorityThreshold(tally.eligibleUnits);
-  return text.majorityMissing(needed, tally.eligibleUnits, outcome.unitsShort);
+  // A closed poll can no longer gain votes, so it only says the majority was not reached.
+  return isOpen
+    ? text.majorityMissing(needed, tally.eligibleUnits, outcome.unitsShort)
+    : text.majorityNotReached(needed, tally.eligibleUnits);
 }
 
-export async function OutcomeCards({ tally }: { tally: PollTally }) {
+export async function OutcomeCards({ tally, isOpen }: { tally: PollTally; isOpen: boolean }) {
   const text = (await getDictionary()).community.polls.results;
   const outcome = pollOutcome(tally);
   const plurality = pluralityText(tally, text);
@@ -138,7 +141,7 @@ export async function OutcomeCards({ tally }: { tally: PollTally }) {
             <span>{text.unitsOf(outcome.topVotes, tally.eligibleUnits)}</span>
             <span>{text.needed(needed)}</span>
           </div>
-          <p className="text-sm text-text-2">{majorityText(tally, text)}</p>
+          <p className="text-sm text-text-2">{majorityText(tally, isOpen, text)}</p>
         </CardBody>
       </Card>
     </>

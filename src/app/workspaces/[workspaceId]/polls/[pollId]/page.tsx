@@ -171,7 +171,7 @@ export default async function PollPage({
         </div>
 
         <aside className="flex w-full flex-[1_1_320px] flex-col gap-4 lg:max-w-95">
-          <OutcomeCards tally={tally} />
+          <OutcomeCards tally={tally} isOpen={isOpen} />
           <UnitsVotedCard
             units={withUnitLabels(units).map((unit) => ({
               id: unit.id,

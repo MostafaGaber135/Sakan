@@ -3,7 +3,7 @@ export const dashboard = {
   recordExpense: 'Record expense',
   recordPayment: 'Record payment',
   fundBalance: 'Fund balance',
-  afterExpenses: (month: string) => `After ${month} expenses`,
+  fundAsOf: (date: string) => `Collected minus spent, as of ${date}`,
   owedByUnits: 'Owed by units',
   owingMeta: (owing: number, total: number, month: string) =>
     `${owing} of ${total} units · incl. ${month}`,

@@ -1,16 +1,27 @@
 import type { dashboard as englishDashboard } from '../en/dashboard';
+import { countedNoun, UNIT_NOUN } from './plural';
+
+const ofUnits = (part: number, total: number) =>
+  `${part} من ${total} ${countedNoun(total, UNIT_NOUN)}`;
 
 export const dashboard: typeof englishDashboard = {
   greeting: (greeting, name) => `${greeting} يا ${name}`,
   recordExpense: 'تسجيل مصروف',
   recordPayment: 'تسجيل دفعة',
   fundBalance: 'رصيد الصندوق',
-  afterExpenses: (month) => `بعد مصروفات ${month}`,
+  fundAsOf: (date) => `المحصّل ناقص المصروف حتى ${date}`,
   owedByUnits: 'المستحق على الوحدات',
-  owingMeta: (owing, total, month) => `${owing} من ${total} وحدة · يشمل ${month}`,
+  owingMeta: (owing, total, month) => `${ofUnits(owing, total)} · يشمل ${month}`,
   expensesIn: (month) => `المصروفات · ${month}`,
   collectedIn: (month) => `المحصَّل · ${month}`,
-  fromPayments: (count) => (count === 1 ? 'من دفعة واحدة' : `من ${count} دفعات`),
+  fromPayments: (count) => {
+    if (count === 1) {
+      return 'من دفعة واحدة';
+    }
+    return count === 2
+      ? 'من دفعتين'
+      : `من ${count} ${countedNoun(count, { singular: 'دفعة', plural: 'دفعات' })}`;
+  },
   sameAs: (month) => `مثل ${month}`,
   moreThan: (amount, month) => `أكثر من ${month} بمبلغ ${amount}`,
   lessThan: (amount, month) => `أقل من ${month} بمبلغ ${amount}`,
@@ -45,7 +56,7 @@ export const dashboard: typeof englishDashboard = {
   resident: {
     noUnitTitle: 'لم تُربط بوحدة بعد',
     noUnitBody: 'يربطك المدير بوحدتك من صفحة الوحدات، وبعدها يظهر هنا رصيدك وكشف حسابك.',
-    pollMeta: (closes, votes, units) => `ينتهي ${closes} · صوّتت ${votes} من ${units} وحدة`,
+    pollMeta: (closes, votes, units) => `ينتهي ${closes} · صوّتت ${ofUnits(votes, units)}`,
     yourRequests: 'طلباتك',
     all: 'الكل',
     requestMeta: (assignee, updated) => `${assignee} · آخر تحديث ${updated}`,

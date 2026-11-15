@@ -103,3 +103,21 @@ export function greetingFor(date: Date, locale: Locale = DEFAULT_FORMAT_LOCALE) 
   }
   return hour < AFTERNOON_ENDS_AT ? greetings.afternoon : greetings.evening;
 }
+
+const spreadsheetFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: CAIRO_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Cairo time as "2026-11-14 16:16", which Excel and Sheets read as a date they can sort by. */
+export function formatCairoSpreadsheetDateTime(date: Date) {
+  const parts = Object.fromEntries(
+    spreadsheetFormatter.formatToParts(date).map((part) => [part.type, part.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
+}

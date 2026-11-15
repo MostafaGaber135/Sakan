@@ -8,6 +8,7 @@ import {
   formatCairoTime,
   formatPeriod,
   formatPeriodMonth,
+  formatCairoSpreadsheetDateTime,
   greetingFor,
 } from '@/lib/format';
 import { formatAmount, formatEGP, formatPiasters } from '@/lib/money';
@@ -63,5 +64,16 @@ describe('parseThemePreference', () => {
     expect(parseThemePreference('neon')).toBe('light');
     expect(parseThemePreference(undefined)).toBe('light');
     expect(parseThemePreference('system')).toBe('system');
+  });
+});
+
+describe('formatCairoSpreadsheetDateTime', () => {
+  it('writes Cairo time in a form spreadsheets read as a date, in any language', () => {
+    expect(formatCairoSpreadsheetDateTime(new Date('2026-11-14T14:16:00Z'))).toBe(
+      '2026-11-14 16:16',
+    );
+    expect(formatCairoSpreadsheetDateTime(new Date('2026-01-01T22:05:00Z'))).toBe(
+      '2026-01-02 00:05',
+    );
   });
 });

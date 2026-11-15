@@ -1,12 +1,12 @@
 import type { members as englishMembers } from '../en/members';
-import { arabicCount, DAYS } from './plural';
+import { arabicCount, DAYS, PEOPLE } from './plural';
 
 const days = (count: number) => arabicCount(count, DAYS);
 
 export const members: typeof englishMembers = {
   title: 'الأعضاء',
   description: (count, place) =>
-    `لدى ${count} ${count === 1 ? 'شخص' : 'أشخاص'} صلاحية الدخول إلى ${place}. يُربط السكان بوحداتهم من صفحة الوحدات.`,
+    `لدى ${arabicCount(count, PEOPLE)} صلاحية الدخول إلى ${place}. يُربط السكان بوحداتهم من صفحة الوحدات.`,
   invite: 'دعوة عضو',
   viewsLabel: 'عرض الأعضاء',
   membersTab: 'الأعضاء',

@@ -14,10 +14,12 @@ const INITIAL_STATE: FormState = {};
 const CONFIRM_WORD = 'DELETE';
 
 type DeleteAccountCardProps = {
-  blockingWorkspace: { name: string; membersHref: string } | null;
+  /** Every workspace where this person is the only admin; each needs another admin first. */
+  blockingWorkspaces: { name: string; membersHref: string }[];
 };
 
-export function DeleteAccountCard({ blockingWorkspace }: DeleteAccountCardProps) {
+export function DeleteAccountCard({ blockingWorkspaces }: DeleteAccountCardProps) {
+  const blocked = blockingWorkspaces.length > 0;
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(deleteAccountAction, INITIAL_STATE);
   const text = useDictionary().profile.deleteAccount;
@@ -38,15 +40,20 @@ export function DeleteAccountCard({ blockingWorkspace }: DeleteAccountCardProps)
       />
       <div className="flex flex-col gap-4 p-5">
         <p className="max-w-160 text-sm text-text-2">{text.body}</p>
-        {blockingWorkspace && (
+        {blocked && (
           <Alert
             tone="warning"
-            title={text.lastAdminTitle(blockingWorkspace.name)}
+            title={text.lastAdminTitle(blockingWorkspaces.map((workspace) => workspace.name))}
             body={
               <>
-                {text.lastAdminBefore}{' '}
-                <Link href={blockingWorkspace.membersHref}>{text.lastAdminLink}</Link>{' '}
-                {text.lastAdminAfter}
+                {text.lastAdminBefore}
+                <ul className="mt-1 list-disc ps-5">
+                  {blockingWorkspaces.map((workspace) => (
+                    <li key={workspace.membersHref}>
+                      <Link href={workspace.membersHref}>{text.lastAdminLink(workspace.name)}</Link>
+                    </li>
+                  ))}
+                </ul>
               </>
             }
           />
@@ -54,7 +61,7 @@ export function DeleteAccountCard({ blockingWorkspace }: DeleteAccountCardProps)
         <Button
           variant="destructive-soft"
           className="self-start"
-          disabled={Boolean(blockingWorkspace)}
+          disabled={blocked}
           onClick={() => setOpen(true)}
         >
           {text.button}

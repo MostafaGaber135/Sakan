@@ -11,9 +11,9 @@ import {
 import { toCsv } from '@/lib/csv';
 import { cairoToday } from '@/lib/dates';
 import { toIsoDate } from '@/lib/calendar';
-import { formatCairoDateTime } from '@/lib/format';
+import { formatCairoSpreadsheetDateTime } from '@/lib/format';
 import { can } from '@/lib/permissions';
-import { getDictionary, getLocale } from '@/server/i18n';
+import { getDictionary } from '@/server/i18n';
 
 type RouteContext = { params: Promise<{ workspaceId: string }> };
 
@@ -29,16 +29,15 @@ export async function GET(request: Request, { params }: RouteContext) {
     actor: query.actor,
     actionPrefixes: categoryPrefixes(query.category),
   });
-  const [lookups, dictionary, locale] = await Promise.all([
+  const [lookups, dictionary] = await Promise.all([
     loadAuditTargets(workspaceId, collectTargets(entries)),
     getDictionary(),
-    getLocale(),
   ]);
 
   const rows = entries.map((entry) => {
     const description = describeActivity(entry, lookups, dictionary);
     return [
-      formatCairoDateTime(entry.createdAt, locale),
+      formatCairoSpreadsheetDateTime(entry.createdAt),
       entry.actor?.name ?? dictionary.activity.system,
       plainText(description.segments),
       description.meta,

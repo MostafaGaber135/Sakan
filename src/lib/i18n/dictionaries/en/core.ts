@@ -41,6 +41,7 @@ export const core = {
     deletedUser: 'Deleted user',
   },
   ui: {
+    sizeUnits: { bytes: 'B', kilobytes: 'KB', megabytes: 'MB' },
     yourPassword: 'Your password',
     typeToConfirm: (word: string) => `Type ${word} to confirm`,
     close: 'Close',

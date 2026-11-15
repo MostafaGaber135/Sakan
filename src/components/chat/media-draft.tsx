@@ -41,7 +41,9 @@ type MediaDraftBarProps = {
 };
 
 export function MediaDraftBar({ draft, progress, onRemove }: MediaDraftBarProps) {
-  const text = useDictionary().chat.media;
+  const dictionary = useDictionary();
+  const text = dictionary.chat.media;
+  const sizeUnits = dictionary.ui.sizeUnits;
   const previewUrl = usePreviewUrl(draft);
   const Icon = draft.kind === 'VIDEO' ? Film : FileText;
 
@@ -61,7 +63,7 @@ export function MediaDraftBar({ draft, progress, onRemove }: MediaDraftBarProps)
           {draft.file.name}
         </p>
         <p className="text-xs text-text-3" aria-live="polite">
-          {progress ? progressLabel(progress, text) : formatFileSize(draft.file.size)}
+          {progress ? progressLabel(progress, text) : formatFileSize(draft.file.size, sizeUnits)}
         </p>
         {progress && (
           <div className="mt-1 h-1 overflow-hidden rounded-full bg-surface">
