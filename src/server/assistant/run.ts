@@ -107,6 +107,7 @@ export async function* runAssistant({
           (block): block is ToolUseBlock => block.type === 'tool_use',
         );
         messages.push({ role: 'user', content: await runToolCalls(viewer, calls) });
+        yield { type: 'writing' };
         continue;
       }
       default:

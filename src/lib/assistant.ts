@@ -53,6 +53,7 @@ export type AssistantFailure = 'refused' | 'too-long' | 'busy' | 'failed';
 export type AssistantEvent =
   | { type: 'text'; text: string }
   | { type: 'lookup' }
+  | { type: 'writing' }
   | { type: 'done'; truncated: boolean }
   | { type: 'error'; reason: AssistantFailure };
 
