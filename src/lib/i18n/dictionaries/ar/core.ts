@@ -79,6 +79,7 @@ export const core: typeof englishCore = {
     yourWorkspaces: 'مساحات العمل',
     notFoundTitle: 'الصفحة غير موجودة',
     notFoundBody: 'هذه الصفحة غير موجودة، أو ليست لديك صلاحية للوصول إليها.',
+    backToDashboard: 'العودة إلى لوحة التحكم',
     offlineTitle: 'أنت غير متصل بالإنترنت',
     offlineBody: 'يحتاج سكن إلى اتصال لعرض أحدث أرقام عقارك. تحقق من الإنترنت وحاول مرة أخرى.',
     sectionErrorTitle: 'تعذّر تحميل هذه الصفحة',

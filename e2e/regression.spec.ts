@@ -729,6 +729,19 @@ test.describe('platform', () => {
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   });
 
+  test('a missing unit shows "not found" inside the app, with the sidebar and a way back', async ({
+    browser,
+  }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/units/xyz/statement`);
+    await expect(page.getByText('Page not found')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Units' }).first()).toBeVisible();
+    await page.getByRole('link', { name: 'Back to the dashboard' }).click();
+    await page.waitForURL(new RegExp(`/workspaces/${workspace}$`));
+    await context.close();
+  });
+
   test('seeded accounts still sign in with the demo password', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByLabel('Email').fill('mariam.adel@gmail.com');
