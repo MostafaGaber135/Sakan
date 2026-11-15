@@ -8,8 +8,12 @@ function encode(event: AssistantEvent) {
   return encoder.encode(`${JSON.stringify(event)}\n`);
 }
 
-/** An empty line the reader skips; sent first so the response starts flowing straight away. */
-const OPENING = encoder.encode('\n');
+/**
+ * A blank line the reader skips, sent first so the response starts flowing straight away. It is
+ * padded to about 2 KB because the host holds back the first few hundred bytes of a stream.
+ */
+const OPENING_PADDING_BYTES = 2048;
+const OPENING = encoder.encode(`${' '.repeat(OPENING_PADDING_BYTES)}\n`);
 
 /**
  * Streams the events as newline-separated JSON; a failure mid-way becomes a last error line.
