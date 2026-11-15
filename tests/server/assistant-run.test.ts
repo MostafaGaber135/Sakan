@@ -141,8 +141,10 @@ describe('runAssistant', () => {
 
     const events = await collect(openStream);
 
+    // Once the lookups are back, the person is told the answer is being written.
     expect(events).toEqual([
       { type: 'lookup' },
+      { type: 'writing' },
       { type: 'text', text: 'You owe 500 EGP.' },
       { type: 'done', truncated: false },
     ]);

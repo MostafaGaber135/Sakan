@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { turnsForQuestion, type AssistantTurn } from '@/lib/assistant';
 import { requestAnswer, type SakaiFailure } from './request-answer';
 
-export type SakaiStatus = 'idle' | 'thinking' | 'looking-up' | 'answering';
+export type SakaiStatus = 'idle' | 'thinking' | 'looking-up' | 'writing' | 'answering';
 
 const PARAGRAPH_BREAK = '\n\n';
 
@@ -64,6 +64,8 @@ export function useSakai(workspaceId: string) {
         } else if (event.type === 'lookup') {
           breakBeforeNextText = true;
           setStatus('looking-up');
+        } else if (event.type === 'writing') {
+          setStatus('writing');
         } else {
           setTruncated(event.truncated);
         }

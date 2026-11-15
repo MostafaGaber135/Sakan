@@ -33,6 +33,7 @@ export const assistant = {
   newConversation: 'New conversation',
   thinking: 'Thinking…',
   lookingUp: 'Looking it up…',
+  writing: 'Writing the answer…',
   truncated: 'The answer was cut short. Ask a narrower question.',
   failures: {
     refused: 'Sakai can’t help with that one.',

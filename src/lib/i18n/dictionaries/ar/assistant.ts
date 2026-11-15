@@ -34,6 +34,7 @@ export const assistant: typeof englishAssistant = {
   newConversation: 'محادثة جديدة',
   thinking: 'يفكر…',
   lookingUp: 'يبحث في البيانات…',
+  writing: 'يكتب الرد…',
   truncated: 'انقطع الرد. جرّب سؤالًا أكثر تحديدًا.',
   failures: {
     refused: 'لا يستطيع ساكاي المساعدة في هذا الطلب.',
