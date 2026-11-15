@@ -75,6 +75,12 @@ describe('turnsForQuestion', () => {
 });
 
 describe('splitEventLines', () => {
+  it('skips the blank padding line the answer opens with', () => {
+    const { events } = splitEventLines(`${' '.repeat(2048)}\n{"type":"lookup"}\n`);
+
+    expect(events).toEqual([{ type: 'lookup' }]);
+  });
+
   it('returns whole lines and keeps the unfinished tail', () => {
     const { events, rest } = splitEventLines(
       '{"type":"text","text":"Hi"}\n{"type":"lookup"}\n{"type":"do',
