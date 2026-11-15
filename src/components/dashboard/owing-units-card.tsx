@@ -5,7 +5,8 @@ import { getDictionary } from '@/server/i18n';
 
 type OwingUnit = {
   id: string;
-  number: string;
+  /** The number, plus the building when another building repeats it. */
+  label: string;
   balance: number;
   representative: { name: string } | null;
 };
@@ -49,7 +50,9 @@ export async function OwingUnitsCard({
                 prefetch={false}
                 className="flex min-h-14 items-center gap-3 px-5 text-text no-underline hover:bg-surface-2"
               >
-                <span className="min-w-12 shrink-0 font-medium">{unit.number}</span>
+                <span className="min-w-12 shrink-0 font-medium whitespace-nowrap">
+                  {unit.label}
+                </span>
                 <span className="min-w-0 flex-1 truncate text-text-2">
                   {unit.representative?.name ?? text.noResident}
                 </span>

@@ -237,6 +237,7 @@ export default async function UnitsPage({
                     return link({ sort: next.sort, dir: next.direction });
                   }}
                   totals={unitTotals(sorted)}
+                  compact={Boolean(panel)}
                 />
               </div>
               <Pagination
