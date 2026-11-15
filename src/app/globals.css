@@ -201,6 +201,18 @@
     font-family: var(--font-arabic-digits), var(--font-sans);
   }
 
+  /* Between picking a language and its text arriving from the server, the page shows it is
+     switching instead of seeming to ignore the click. */
+  html[data-switching] body {
+    cursor: progress;
+  }
+
+  html[data-switching] main {
+    opacity: 0.5;
+    pointer-events: none;
+    transition: opacity 120ms ease-out;
+  }
+
   /* An address, a password or a link is typed as written, so its digits stay 0-9. */
   html:lang(ar) :is(input[type='email'], input[type='url'], input[type='password']) {
     font-family: var(--font-sans);

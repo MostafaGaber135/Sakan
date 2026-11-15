@@ -4,14 +4,23 @@ import { useTransition } from 'react';
 import { Check, Languages, LogOut, Monitor, Moon, Sun, User, type LucideIcon } from 'lucide-react';
 import { PROFILE_PATH } from '@/lib/paths';
 import { THEME_PREFERENCES, type ThemePreference } from '@/lib/theme';
-import { LOCALE_NAMES, LOCALES } from '@/lib/i18n';
+import { LOCALE_NAMES, LOCALES, type Locale } from '@/lib/i18n';
 import { signOutAction } from '@/server/actions/auth';
-import { setThemeAction } from '@/server/actions/theme';
 import { setLocaleAction } from '@/server/actions/locale';
+import { pickTheme, useThemePreference } from './theme-store';
 import { useDictionary, useLocale } from '@/components/i18n/locale-provider';
 import { Avatar } from '@/components/ui/avatar';
 import { Menu, MenuButton, MenuLabel, MenuLink, MenuSeparator } from '@/components/ui/menu';
 import type { ShellUser } from './types';
+
+/** Dims the page while a language switch waits for the server (see globals.css). */
+function showSwitching(on: boolean) {
+  if (on) {
+    document.documentElement.dataset.switching = 'language';
+  } else {
+    delete document.documentElement.dataset.switching;
+  }
+}
 
 const THEME_ICONS: Record<ThemePreference, LucideIcon> = {
   light: Sun,
@@ -35,6 +44,22 @@ export function ProfileMenu({
   const [, startTransition] = useTransition();
   const dictionary = useDictionary();
   const currentLocale = useLocale();
+  const currentTheme = useThemePreference(user.theme);
+
+  // The new text has to come from the server; until it does, the page shows it is switching.
+  const switchLanguage = (locale: Locale) => {
+    if (locale === currentLocale) {
+      return;
+    }
+    showSwitching(true);
+    startTransition(async () => {
+      try {
+        await setLocaleAction(locale);
+      } finally {
+        showSwitching(false);
+      }
+    });
+  };
 
   return (
     <Menu
@@ -70,12 +95,14 @@ export function ProfileMenu({
         <MenuButton
           key={theme}
           icon={THEME_ICONS[theme]}
-          aria-checked={user.theme === theme}
+          aria-checked={currentTheme === theme}
           role="menuitemradio"
-          onClick={() => startTransition(() => setThemeAction(theme))}
+          onClick={() => {
+            pickTheme(theme);
+          }}
         >
           <span className="flex-1">{dictionary.theme[theme]}</span>
-          <SelectedMark selected={user.theme === theme} />
+          <SelectedMark selected={currentTheme === theme} />
         </MenuButton>
       ))}
       <MenuSeparator />
@@ -87,7 +114,7 @@ export function ProfileMenu({
           aria-checked={currentLocale === locale}
           role="menuitemradio"
           lang={locale}
-          onClick={() => startTransition(() => setLocaleAction(locale))}
+          onClick={() => switchLanguage(locale)}
         >
           <span className="flex-1">{LOCALE_NAMES[locale]}</span>
           <SelectedMark selected={currentLocale === locale} />

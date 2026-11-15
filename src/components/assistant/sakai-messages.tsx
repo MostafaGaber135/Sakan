@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { MemberRole } from '@/generated/prisma/client';
 import type { AssistantTurn } from '@/lib/assistant';
 import { cx } from '@/lib/class-names';
+import { splitEmphasis } from '@/lib/emphasis';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { SakaiLogo } from './sakai-logo';
 import { SakaiSuggestions } from './sakai-suggestions';
@@ -21,6 +22,13 @@ type SakaiMessagesProps = {
   onSuggestion: (question: string) => void;
 };
 
+/** Sakai's **bold**, if it writes any, shown as bold rather than as asterisks. */
+function Emphasised({ text }: { text: string }) {
+  return splitEmphasis(text).map((part, index) =>
+    part.bold ? <strong key={index}>{part.text}</strong> : part.text,
+  );
+}
+
 function Bubble({ turn }: { turn: AssistantTurn }) {
   const mine = turn.role === 'user';
   return (
@@ -33,7 +41,7 @@ function Bubble({ turn }: { turn: AssistantTurn }) {
           mine ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text',
         )}
       >
-        {turn.text}
+        {mine ? turn.text : <Emphasised text={turn.text} />}
       </p>
     </li>
   );

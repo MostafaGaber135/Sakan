@@ -225,6 +225,9 @@ test.describe('admin workspace', () => {
       await expect(page.getByRole('menuitemradio', { name: theme })).toBeVisible();
     }
     await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+    // The theme applies in the browser at once, with no wait for the server.
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark', { timeout: 300 });
+    await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.getByRole('button', { name: 'Account menu' }).click();
     await page.getByRole('menuitemradio', { name: 'Light' }).click();
