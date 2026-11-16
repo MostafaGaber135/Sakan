@@ -131,6 +131,7 @@ export const chat = {
     yours: 'Your current location',
     accuracy: (meters: number) => `Accurate to about ${meters} m`,
     openInMaps: 'Open in Google Maps',
+    showMap: 'Show on the map',
     picked: 'The place you picked',
     pickTitle: 'Share a location',
     pickHint: 'Choose a governorate, use your location, or tap the map to drop the pin.',
@@ -142,7 +143,8 @@ export const chat = {
     useThis: 'Use this location',
     mapLabel: 'Map: tap to place the pin',
     blocked: 'Allow location access to share where you are.',
-    unavailable: 'Your location could not be found. Try again outside or near a window.',
+    unavailable:
+      "Your location could not be found. Turn on location in your device's settings, or tap the place on the map.",
   },
   media: {
     photo: 'Photo',

@@ -144,6 +144,7 @@ export const chat: typeof englishChat = {
     yours: 'موقعك الحالي',
     accuracy: (meters) => `بدقة نحو ${meters} م`,
     openInMaps: 'فتح في خرائط جوجل',
+    showMap: 'عرض على الخريطة',
     picked: 'المكان الذي اخترته',
     pickTitle: 'مشاركة موقع',
     pickHint: 'اختر المحافظة، أو استخدم موقعك، أو المس الخريطة لوضع الدبوس.',
@@ -155,7 +156,8 @@ export const chat: typeof englishChat = {
     useThis: 'استخدم هذا الموقع',
     mapLabel: 'خريطة: المس لوضع الدبوس',
     blocked: 'اسمح بالوصول إلى الموقع لمشاركة مكانك.',
-    unavailable: 'تعذّر تحديد موقعك. حاول مرة أخرى في مكان مفتوح أو قرب نافذة.',
+    unavailable:
+      'تعذّر تحديد موقعك. شغّل خدمة الموقع من إعدادات جهازك، أو المس المكان على الخريطة.',
   },
   media: {
     photo: 'صورة',

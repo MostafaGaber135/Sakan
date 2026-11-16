@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Ban, Check, CheckCheck, Forward, Star } from 'lucide-react';
 import type { ReceiptStatus } from '@/lib/chat-receipts';
 import { cx } from '@/lib/class-names';
@@ -12,6 +13,7 @@ import {
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { Avatar } from '@/components/ui/avatar';
 import { LocationMap } from './location-map';
+import { LocationViewer } from './location-viewer';
 import { MessageMedia } from './message-media';
 import { MessageMenu, type MessageHandlers } from './message-menu';
 
@@ -122,18 +124,36 @@ const LOCATION_MAP = { width: 240, height: 140 };
 
 function SharedLocation({ location }: { location: NonNullable<ThreadMessage['location']> }) {
   const text = useDictionary().chat.location;
+  // The interactive map loads on the first tap, then stays for the next one.
+  const [opened, setOpened] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  function show() {
+    setOpened(true);
+    setOpen(true);
+  }
+
   return (
-    <a
-      href={location.mapUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={text.openInMaps}
-      title={text.openInMaps}
-      className="block text-inherit no-underline"
-    >
-      <LocationMap point={location} {...LOCATION_MAP} />
-      <span className="mt-1 block text-sm font-medium">{text.label}</span>
-    </a>
+    <>
+      <button
+        type="button"
+        onClick={show}
+        aria-label={text.showMap}
+        title={text.showMap}
+        className="block text-start text-inherit"
+      >
+        <LocationMap point={location} {...LOCATION_MAP} />
+        <span className="mt-1 block text-sm font-medium">{text.label}</span>
+      </button>
+      {opened && (
+        <LocationViewer
+          open={open}
+          onClose={() => setOpen(false)}
+          point={location}
+          mapUrl={location.mapUrl}
+        />
+      )}
+    </>
   );
 }
 

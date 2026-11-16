@@ -15,7 +15,8 @@ const PIN_SVG = `<svg viewBox="0 0 24 24" width="${PIN_SIZE}" height="${PIN_SIZE
 type PickerMapProps = {
   view: MapView;
   point: Coordinates | null;
-  onPick: (point: Coordinates) => void;
+  /** Leave it out to only show the point. */
+  onPick?: (point: Coordinates) => void;
   label: string;
 };
 
@@ -72,21 +73,22 @@ export function PickerMap({ view, point, onPick, label }: PickerMapProps) {
   const loaded = useLeafletMap(container, view);
   const marker = useRef<Marker | null>(null);
   const latestOnPick = useRef(onPick);
+  const picking = onPick !== undefined;
 
   useEffect(() => {
     latestOnPick.current = onPick;
   });
 
   useEffect(() => {
-    if (!loaded) {
+    if (!loaded || !picking) {
       return;
     }
-    const pick = (event: LeafletMouseEvent) => latestOnPick.current(toCoordinates(event.latlng));
+    const pick = (event: LeafletMouseEvent) => latestOnPick.current?.(toCoordinates(event.latlng));
     loaded.map.on('click', pick);
     return () => {
       loaded.map.off('click', pick);
     };
-  }, [loaded]);
+  }, [loaded, picking]);
 
   useEffect(() => {
     loaded?.map.flyTo([view.latitude, view.longitude], view.zoom);
@@ -107,10 +109,10 @@ export function PickerMap({ view, point, onPick, label }: PickerMapProps) {
       return;
     }
     marker.current = loaded.leaflet
-      .marker(at, { icon: pinIcon(loaded.leaflet), draggable: true })
-      .on('dragend', (event) => latestOnPick.current(toCoordinates(event.target.getLatLng())))
+      .marker(at, { icon: pinIcon(loaded.leaflet), draggable: picking })
+      .on('dragend', (event) => latestOnPick.current?.(toCoordinates(event.target.getLatLng())))
       .addTo(loaded.map);
-  }, [loaded, point]);
+  }, [loaded, point, picking]);
 
   return (
     <div
