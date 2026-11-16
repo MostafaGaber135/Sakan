@@ -4,7 +4,13 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { APIError } from 'better-auth/api';
 import { auth } from '@/server/auth/auth';
-import { requestPasswordResetSchema, signInSchema, signUpSchema } from '@/lib/validators/auth';
+import { codeErrorMessage } from '@/server/auth/otp-errors';
+import {
+  requestPasswordResetSchema,
+  signInSchema,
+  signUpSchema,
+  verifyEmailCodeSchema,
+} from '@/lib/validators/auth';
 import { SIGN_IN_PATH } from '@/lib/paths';
 import { NEXT_PARAM, safeNextPath } from '@/lib/auth-ui';
 import { rateLimitCheck } from '@/lib/rate-limits';
@@ -34,12 +40,9 @@ function isUnverified(error: APIError) {
   return error.body?.code === EMAIL_NOT_VERIFIED_CODE;
 }
 
-async function sendVerificationLink(email: string, callbackURL: string) {
+async function sendVerificationCode(email: string) {
   try {
-    await auth.api.sendVerificationEmail({
-      body: { email, callbackURL },
-      headers: await headers(),
-    });
+    await auth.api.sendVerificationOTP({ body: { email, type: 'email-verification' } });
   } catch (error) {
     if (!(error instanceof APIError)) {
       throw error;
@@ -48,13 +51,13 @@ async function sendVerificationLink(email: string, callbackURL: string) {
 }
 
 /**
- * Signing up again with an email that was never confirmed sends a fresh link. The answer looks
+ * Signing up again with an email that was never confirmed sends a fresh code. The answer looks
  * the same as a new sign-up, so it does not reveal which emails have accounts.
  */
-async function resendToUnconfirmedAccount(email: string, callbackURL: string) {
+async function resendToUnconfirmedAccount(email: string) {
   const limited = await checkRateLimits([rateLimitCheck('verificationEmail', email.toLowerCase())]);
   if (!limited) {
-    await sendVerificationLink(email, callbackURL);
+    await sendVerificationCode(email);
   }
 }
 
@@ -78,7 +81,7 @@ export async function signUpAction(
   }
 
   if (await isAwaitingVerification(input.value.email)) {
-    await resendToUnconfirmedAccount(input.value.email, nextPathOf(formData));
+    await resendToUnconfirmedAccount(input.value.email);
     return { verifyEmail: input.value.email, values };
   }
 
@@ -88,7 +91,6 @@ export async function signUpAction(
         name: input.value.name,
         email: input.value.email,
         password: input.value.password,
-        callbackURL: nextPathOf(formData),
       },
       headers: await headers(),
     });
@@ -152,15 +154,49 @@ export async function resendVerificationAction(
     return input.state;
   }
 
-  const limited = await checkRateLimits([
-    rateLimitCheck('verificationEmail', input.value.email.toLowerCase()),
-  ]);
+  const email = input.value.email.toLowerCase();
+  const limited = await checkRateLimits([rateLimitCheck('verificationEmail', email)]);
   if (limited) {
     return { error: limited };
   }
 
-  await sendVerificationLink(input.value.email, nextPathOf(formData));
-  return { success: true, message: 'If the account still needs it, a new link is on its way.' };
+  if (await isAwaitingVerification(email)) {
+    await sendVerificationCode(email);
+  }
+  return { success: true, message: 'If the account still needs it, a new code is on its way.' };
+}
+
+export async function verifyEmailCodeAction(
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const input = parseFormData(verifyEmailCodeSchema, formData);
+  if (!input.ok) {
+    return input.state;
+  }
+
+  const email = input.value.email.toLowerCase();
+  const limited = await checkRateLimits([rateLimitCheck('codeCheck', email)]);
+  if (limited) {
+    return { error: limited };
+  }
+
+  let userId: string;
+  try {
+    const { user } = await auth.api.verifyEmailOTP({
+      body: { email, otp: input.value.code },
+      headers: await headers(),
+    });
+    userId = user.id;
+  } catch (error) {
+    if (error instanceof APIError) {
+      return { fieldErrors: { code: [codeErrorMessage(error)] } };
+    }
+    throw error;
+  }
+
+  await rememberLocale(userId, await getLocale());
+  redirect(nextPathOf(formData));
 }
 
 export async function signOutAction() {

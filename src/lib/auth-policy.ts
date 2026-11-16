@@ -1,7 +1,9 @@
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
-export const PASSWORD_RESET_TTL_HOURS = 1;
-export const VERIFICATION_TTL_HOURS = 24;
+/** One-time codes for confirming an email, resetting a password and changing the email. */
+export const OTP_LENGTH = 6;
+export const OTP_TTL_MINUTES = 10;
+export const OTP_ALLOWED_ATTEMPTS = 5;
 
 export type PasswordRule = {
   id: string;

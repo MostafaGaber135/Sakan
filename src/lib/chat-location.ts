@@ -5,6 +5,10 @@ const TILE_SIZE = 256;
 const TILE_URL = 'https://tile.openstreetmap.org';
 export const MAP_ATTRIBUTION = '© OpenStreetMap';
 export const MAP_TILE_ORIGIN = TILE_URL;
+/** The same tiles for the interactive map, in Leaflet's URL template. */
+export const MAP_TILE_TEMPLATE = `${TILE_URL}/{z}/{x}/{y}.png`;
+export const MAP_ATTRIBUTION_HTML =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 export type Coordinates = { latitude: number; longitude: number };
 

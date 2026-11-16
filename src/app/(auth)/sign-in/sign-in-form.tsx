@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { startTransition, useActionState, type FormEvent } from 'react';
-import { Lock, MailCheck } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { NEXT_PARAM } from '@/lib/auth-ui';
 import { signInSchema } from '@/lib/validators/auth';
 import { signInAction, type AuthFormState } from '@/server/actions/auth';
@@ -14,6 +14,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useFormValidation } from '@/components/ui/use-form-validation';
+import { VerifyEmailNotice } from '@/components/auth/verify-email-notice';
 
 const INITIAL_STATE: AuthFormState = {};
 
@@ -31,6 +32,10 @@ export function SignInForm({ next }: { next: string }) {
     startTransition(() => formAction(new FormData(form)));
   }
 
+  if (state.verifyEmail) {
+    return <VerifyEmailNotice email={state.verifyEmail} next={next} reason="unverified" />;
+  }
+
   return (
     <form {...formProps} onSubmit={handleSubmit} className="flex flex-col gap-6">
       {state.error && (
@@ -39,14 +44,6 @@ export function SignInForm({ next }: { next: string }) {
           icon={Lock}
           title={<Message text={state.error} />}
           body={text.signIn.pausedBody}
-        />
-      )}
-      {state.verifyEmail && (
-        <Alert
-          tone="info"
-          icon={MailCheck}
-          title={text.signIn.confirmFirstTitle}
-          body={text.signIn.confirmFirstBody(state.verifyEmail)}
         />
       )}
       <input type="hidden" name={NEXT_PARAM} value={next} />

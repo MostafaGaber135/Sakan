@@ -15,9 +15,10 @@ import { checkRateLimits } from '@/server/rate-limit';
 import { sendEmailAfterResponse } from '@/server/email';
 import { requesterEmailLanguage } from '@/server/email-language';
 import { passwordChangedEmail } from '@/lib/emails';
-import { absoluteUrl } from '@/lib/app-url';
+import { changeEmailErrorMessage } from '@/server/auth/otp-errors';
 import {
   changeEmailSchema,
+  confirmEmailChangeSchema,
   changePasswordSchema,
   deleteAccountSchema,
   nameSchema,
@@ -115,10 +116,7 @@ export async function changePasswordAction(
 
   sendEmailAfterResponse({
     to: user.email,
-    ...passwordChangedEmail(
-      { name: user.name, link: absoluteUrl(SIGN_IN_PATH) },
-      await requesterEmailLanguage(user.id),
-    ),
+    ...passwordChangedEmail({ name: user.name }, await requesterEmailLanguage(user.id)),
   });
 
   revalidatePath(PROFILE_PATH);
@@ -142,8 +140,8 @@ export async function changeEmailAction(
   }
 
   try {
-    await auth.api.changeEmail({
-      body: { newEmail: input.value.newEmail.toLowerCase(), callbackURL: PROFILE_PATH },
+    await auth.api.requestEmailChangeEmailOTP({
+      body: { newEmail: input.value.newEmail.toLowerCase() },
       headers: await headers(),
     });
   } catch (error) {
@@ -155,8 +153,40 @@ export async function changeEmailAction(
 
   return {
     success: true,
-    message: 'Check your inbox. The change happens after you confirm it by email.',
+    message: 'We sent a code to the new email. Enter it below to finish the change.',
   };
+}
+
+export async function confirmEmailChangeAction(
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+
+  const input = parseFormData(confirmEmailChangeSchema, formData);
+  if (!input.ok) {
+    return input.state;
+  }
+
+  const limited = await checkRateLimits([rateLimitCheck('codeCheck', user.email.toLowerCase())]);
+  if (limited) {
+    return { error: limited };
+  }
+
+  try {
+    await auth.api.changeEmailEmailOTP({
+      body: { newEmail: input.value.newEmail.toLowerCase(), otp: input.value.code },
+      headers: await headers(),
+    });
+  } catch (error) {
+    if (error instanceof APIError) {
+      return { fieldErrors: { code: [changeEmailErrorMessage(error)] } };
+    }
+    throw error;
+  }
+
+  revalidatePath(HOME_PATH, 'layout');
+  return { success: true, message: 'Email changed. Sign in with the new one from now on.' };
 }
 
 export async function revokeSessionAction(sessionId: string): Promise<FormState> {

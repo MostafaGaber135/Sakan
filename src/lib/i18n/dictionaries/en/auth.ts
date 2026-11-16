@@ -1,4 +1,4 @@
-const hours = (count: number) => (count === 1 ? '1 hour' : `${count} hours`);
+const minutes = (count: number) => (count === 1 ? '1 minute' : `${count} minutes`);
 
 export const auth = {
   email: 'Email',
@@ -6,8 +6,9 @@ export const auth = {
   showPassword: 'Show password',
   hidePassword: 'Hide password',
   backToSignIn: 'Back to sign in',
-  resendLink: 'Resend link',
-  linkSent: 'Link sent',
+  code: 'Code from the email',
+  resendCode: 'Send a new code',
+  codeSent: 'Code sent',
   signIn: {
     title: 'Sign in to Sakan',
     description: 'Use the email your building invited.',
@@ -21,9 +22,6 @@ export const auth = {
     deletedTitle: 'Account deleted',
     deletedBody:
       'Your personal details are gone. Payments and expenses you recorded stay in the books as “Deleted user”.',
-    confirmFirstTitle: 'Confirm your email first',
-    confirmFirstBody: (email: string) =>
-      `Your account isn't activated yet. We just sent a new activation link to ${email} — open it, then you're in.`,
   },
   signUp: {
     title: 'Create your account',
@@ -36,34 +34,30 @@ export const auth = {
   },
   verify: {
     signedUpTitle: 'Check your inbox',
-    signedUpLead: 'We sent an activation link to',
+    signedUpLead: 'We sent a 6-digit code to',
     unverifiedTitle: 'Confirm your email first',
-    unverifiedLead: 'Your account is not activated yet. We just sent a new link to',
-    openIt: (validFor: number) =>
-      `Open it to activate your account — the link works for ${hours(validFor)}.`,
+    unverifiedLead: 'Your account is not activated yet. We just sent a new code to',
+    enterIt: (validFor: number) =>
+      `Enter it below to activate your account. It works for ${minutes(validFor)}.`,
+    submit: 'Activate account',
     cantFind: (email: string) =>
       `Can't find it? Check your spam folder, or make sure ${email} is spelled right.`,
   },
   forgot: {
     title: 'Reset your password',
-    description: "Enter your email and we'll send you a link to set a new one.",
-    submit: 'Send reset link',
+    description: "Enter your email and we'll send you a code to set a new one.",
+    submit: 'Send code',
     sentTitle: 'Check your inbox',
     sentBefore: 'If an account exists for',
     sentAfter: (validFor: number) =>
-      `, a reset link is on its way. The link works for ${hours(validFor)}.`,
+      `, a code is on its way. Enter it below with your new password. It works for ${minutes(validFor)}.`,
     resendIn: (countdown: string) => `Resend in ${countdown}`,
   },
   reset: {
-    title: 'Choose a new password',
     newPassword: 'New password',
     repeatPassword: 'Repeat new password',
     signOutEverywhere: "You'll be signed out on every other device.",
     submit: 'Set new password',
-    expiredTitle: 'This link has expired',
-    expiredBody: (validFor: number) =>
-      `Reset links work for ${hours(validFor)} and only once. Ask for a new one and use the latest email.`,
-    sendNewLink: 'Send a new link',
   },
   strength: {
     mustHave: 'Your password must have:',

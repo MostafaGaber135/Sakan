@@ -4,12 +4,19 @@ import { BRAND_BACKGROUND, BRAND_COLOR } from '@/lib/brand';
 const LOGO_PATH = '/icon/192';
 const LOGO_SIZE = 32;
 
+/** Where the logo is online; single emails swap it for an inline copy (see server/email.ts). */
+export function emailLogoUrl() {
+  return absoluteUrl(LOGO_PATH);
+}
+
 export type EmailParts = {
   subject: string;
   heading?: string;
   greeting?: string;
   paragraphs: string[];
   action?: { label: string; url: string };
+  /** A one-time code, shown large and left to right; account emails carry this instead of a link. */
+  code?: string;
   footnote?: string;
 };
 
@@ -58,10 +65,15 @@ function actionHtml(action: NonNullable<EmailParts['action']>, chrome: EmailChro
   ].join('');
 }
 
+function codeHtml(code: string) {
+  return `<p dir="ltr" style="margin:8px 0 24px;text-align:center;"><span style="display:inline-block;padding:12px 20px;border-radius:8px;background:${PAGE_COLOR};border:1px solid ${BORDER_COLOR};font-family:Consolas,Menlo,monospace;font-size:30px;font-weight:600;letter-spacing:8px;color:${TEXT_COLOR};">${escapeHtml(code)}</span></p>`;
+}
+
 function toText(parts: EmailParts) {
   const blocks = [
     parts.greeting,
     ...parts.paragraphs,
+    parts.code,
     parts.action && `${parts.action.label}: ${parts.action.url}`,
     parts.footnote,
   ];
@@ -73,13 +85,14 @@ function toHtml(parts: EmailParts, chrome: EmailChrome) {
   const content = [
     parts.greeting && paragraphHtml(parts.greeting),
     ...parts.paragraphs.map((paragraph) => paragraphHtml(paragraph)),
+    parts.code && codeHtml(parts.code),
     parts.action && actionHtml(parts.action, chrome),
     parts.footnote && paragraphHtml(parts.footnote, MUTED_COLOR, 13),
   ].join('');
 
   const heading = escapeHtml(parts.heading ?? parts.subject);
   const logo = `<table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td style="vertical-align:middle;"><img src="${escapeHtml(absoluteUrl(LOGO_PATH))}" width="${LOGO_SIZE}" height="${LOGO_SIZE}" alt="${escapeHtml(chrome.brand)}" style="display:block;width:${LOGO_SIZE}px;height:${LOGO_SIZE}px;border:0;border-radius:8px;"></td>
+<td style="vertical-align:middle;"><img src="${escapeHtml(emailLogoUrl())}" width="${LOGO_SIZE}" height="${LOGO_SIZE}" alt="${escapeHtml(chrome.brand)}" style="display:block;width:${LOGO_SIZE}px;height:${LOGO_SIZE}px;border:0;border-radius:8px;"></td>
 <td style="padding-${start}:10px;font-size:17px;font-weight:600;color:${TEXT_COLOR};vertical-align:middle;">${escapeHtml(chrome.brand)}</td>
 </tr></table>`;
 

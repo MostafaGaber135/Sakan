@@ -1,4 +1,4 @@
-import { PASSWORD_RESET_TTL_HOURS } from '@/lib/auth-policy';
+import { OTP_TTL_MINUTES } from '@/lib/auth-policy';
 import { INVITATION_TTL_DAYS } from '@/lib/invitations';
 import { toSingleLine } from '@/lib/text';
 import { composeEmail, type EmailContent } from '@/lib/email-layout';
@@ -45,7 +45,7 @@ export function invitationEmail(
 }
 
 export function passwordResetEmail(
-  input: { name: string; link: string },
+  input: { name: string; code: string },
   language: Language = ENGLISH,
 ): EmailContent {
   const text = language.dictionary.emails.passwordReset;
@@ -55,15 +55,15 @@ export function passwordResetEmail(
       heading: text.heading,
       greeting: greet(language, input.name),
       paragraphs: [text.body],
-      action: { label: text.action, url: input.link },
-      footnote: text.footnote(PASSWORD_RESET_TTL_HOURS),
+      code: input.code,
+      footnote: text.footnote(OTP_TTL_MINUTES),
     },
     chromeOf(language),
   );
 }
 
 export function emailVerificationEmail(
-  input: { name: string; link: string },
+  input: { name: string; code: string },
   language: Language = ENGLISH,
 ): EmailContent {
   const text = language.dictionary.emails.verification;
@@ -73,7 +73,8 @@ export function emailVerificationEmail(
       heading: text.heading,
       greeting: greet(language, input.name),
       paragraphs: [text.body],
-      action: { label: text.action, url: input.link },
+      code: input.code,
+      footnote: text.footnote(OTP_TTL_MINUTES),
     },
     chromeOf(language),
   );
@@ -98,7 +99,7 @@ export function paymentReminderEmail(
 }
 
 export function changeEmailConfirmationEmail(
-  input: { name: string; newEmail: string; link: string },
+  input: { code: string },
   language: Language = ENGLISH,
 ): EmailContent {
   const text = language.dictionary.emails.changeEmail;
@@ -106,10 +107,9 @@ export function changeEmailConfirmationEmail(
     {
       subject: text.subject,
       heading: text.heading,
-      greeting: greet(language, input.name),
-      paragraphs: [text.body(toSingleLine(input.newEmail))],
-      action: { label: text.action, url: input.link },
-      footnote: text.footnote,
+      paragraphs: [text.body],
+      code: input.code,
+      footnote: text.footnote(OTP_TTL_MINUTES),
     },
     chromeOf(language),
   );
@@ -140,7 +140,7 @@ export function announcementEmail(
 }
 
 export function passwordChangedEmail(
-  input: { name: string; link: string },
+  input: { name: string },
   language: Language = ENGLISH,
 ): EmailContent {
   const text = language.dictionary.emails.passwordChanged;
@@ -150,7 +150,6 @@ export function passwordChangedEmail(
       heading: text.heading,
       greeting: greet(language, input.name),
       paragraphs: [text.body],
-      action: { label: text.action, url: input.link },
       footnote: text.footnote,
     },
     chromeOf(language),

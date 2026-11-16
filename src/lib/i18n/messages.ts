@@ -20,14 +20,19 @@ const ARABIC_MESSAGES: Record<string, string> = {
   'Name is required': 'الاسم مطلوب.',
   'Your current password is not correct.': 'كلمة المرور الحالية غير صحيحة.',
   'Your password is not correct.': 'كلمة المرور غير صحيحة.',
-  'If an account uses this email, a reset link is on its way. Check your inbox.':
-    'إذا كان هناك حساب بهذا البريد، فقد أرسلنا إليه رابط إعادة التعيين. راجع بريدك.',
-  'If the account still needs it, a new link is on its way.':
-    'إذا كان الحساب ما زال يحتاج إلى التفعيل، فقد أرسلنا رابطًا جديدًا.',
-  'This reset link is invalid or has expired. Ask for a new one.':
-    'رابط إعادة التعيين غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.',
-  'Check your inbox. The change happens after you confirm it by email.':
-    'راجع بريدك. سيتم التغيير بعد تأكيده من البريد.',
+  'If an account uses this email, a code is on its way. Check your inbox.':
+    'إذا كان هناك حساب بهذا البريد، فقد أرسلنا إليه كودًا. راجع بريدك.',
+  'If the account still needs it, a new code is on its way.':
+    'إذا كان الحساب ما زال يحتاج إلى التفعيل، فقد أرسلنا كودًا جديدًا.',
+  'Enter the 6-digit code from the email.': 'أدخل الكود المكوّن من 6 أرقام الموجود في الرسالة.',
+  'That code is not right. Check the latest email and try again.':
+    'الكود غير صحيح. راجع أحدث رسالة وحاول مرة أخرى.',
+  'This code no longer works. Ask for a new one.': 'هذا الكود لم يعد صالحًا. اطلب كودًا جديدًا.',
+  'Another account already uses this email.': 'هذا البريد مستخدم في حساب آخر.',
+  'We sent a code to the new email. Enter it below to finish the change.':
+    'أرسلنا كودًا إلى البريد الجديد. أدخله بالأسفل لإتمام التغيير.',
+  'Email changed. Sign in with the new one from now on.':
+    'تم تغيير البريد. سجّل الدخول بالبريد الجديد من الآن.',
   'Password changed. You were signed out on every other device.':
     'تم تغيير كلمة المرور، وتم تسجيل خروجك من كل الأجهزة الأخرى.',
   'Signed out on every other device.': 'تم تسجيل الخروج من كل الأجهزة الأخرى.',
