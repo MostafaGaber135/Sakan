@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import type { Coordinates } from '@/lib/chat-location';
 import { useDictionary } from '@/components/i18n/locale-provider';
-import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 import { LocationMap } from './location-map';
 
@@ -16,45 +15,60 @@ const POSITION_OPTIONS: PositionOptions = {
 
 export type FoundLocation = Coordinates & { accuracyMeters?: number };
 
-type LocationState =
-  { status: 'idle' } | { status: 'finding' } | { status: 'ready'; location: FoundLocation };
+type LocationState = { status: 'idle' } | { status: 'ready'; location: FoundLocation };
 
-/** Asks the browser where the device is, for sharing it in a chat. */
-export function useCurrentLocation() {
-  const text = useDictionary().chat.location;
-  const showToast = useToast();
-  const [state, setState] = useState<LocationState>({ status: 'idle' });
-
-  function fail(error?: GeolocationPositionError) {
-    setState({ status: 'idle' });
-    const blocked = error?.code === error?.PERMISSION_DENIED;
-    showToast({ tone: 'danger', title: blocked ? text.blocked : text.unavailable });
-  }
-
-  function find() {
+function readPosition(): Promise<FoundLocation> {
+  return new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) {
-      fail();
+      reject(undefined);
       return;
     }
-    setState({ status: 'finding' });
     navigator.geolocation.getCurrentPosition(
       ({ coords }) =>
-        setState({
-          status: 'ready',
-          location: {
-            latitude: coords.latitude,
-            longitude: coords.longitude,
-            accuracyMeters: Number.isFinite(coords.accuracy)
-              ? Math.round(coords.accuracy)
-              : undefined,
-          },
+        resolve({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracyMeters: Number.isFinite(coords.accuracy)
+            ? Math.round(coords.accuracy)
+            : undefined,
         }),
-      fail,
+      reject,
       POSITION_OPTIONS,
     );
+  });
+}
+
+/** Asks the browser where the device is; tells the person when it cannot. */
+export function useDevicePosition() {
+  const text = useDictionary().chat.location;
+  const showToast = useToast();
+  const [finding, setFinding] = useState(false);
+
+  async function find(): Promise<FoundLocation | null> {
+    setFinding(true);
+    try {
+      return await readPosition();
+    } catch (error) {
+      const failure = error as GeolocationPositionError | undefined;
+      const blocked = failure?.code === failure?.PERMISSION_DENIED;
+      showToast({ tone: 'danger', title: blocked ? text.blocked : text.unavailable });
+      return null;
+    } finally {
+      setFinding(false);
+    }
   }
 
-  return { state, find, clear: () => setState({ status: 'idle' }) };
+  return { finding, find };
+}
+
+/** The location waiting to be sent in a chat. */
+export function useChosenLocation() {
+  const [state, setState] = useState<LocationState>({ status: 'idle' });
+  return {
+    state,
+    choose: (location: FoundLocation) => setState({ status: 'ready', location }),
+    clear: () => setState({ status: 'idle' }),
+  };
 }
 
 /** The size of the map shown before a location is sent. */
@@ -72,23 +86,14 @@ export function LocationDraftBar({
   if (state.status === 'idle') {
     return null;
   }
-  if (state.status === 'finding') {
-    return (
-      <p
-        className="flex items-center gap-2 rounded-md bg-surface-2 p-2 text-sm text-text-2"
-        role="status"
-      >
-        <Spinner />
-        {text.finding}
-      </p>
-    );
-  }
   const { location } = state;
   return (
     <div className="flex items-center gap-3 rounded-md bg-surface-2 p-2">
       <LocationMap point={location} {...DRAFT_MAP} />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">{text.yours}</p>
+        <p className="text-sm font-medium">
+          {location.accuracyMeters === undefined ? text.picked : text.yours}
+        </p>
         {location.accuracyMeters !== undefined && (
           <p className="text-xs text-text-3">{text.accuracy(location.accuracyMeters)}</p>
         )}

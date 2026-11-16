@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { useDragControls, type PanInfo } from 'motion/react';
 import * as m from 'motion/react-m';
 import { X } from 'lucide-react';
@@ -42,6 +42,7 @@ export function Modal({
   size = 'md',
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   const { y, opacity, scale } = useDialogMotion(dialogRef, open);
   const dragControls = useDragControls();
@@ -56,6 +57,7 @@ export function Modal({
   return (
     <m.dialog
       ref={dialogRef}
+      aria-labelledby={titleId}
       style={{ y, opacity, scale }}
       drag="y"
       dragControls={dragControls}
@@ -87,7 +89,9 @@ export function Modal({
       </div>
       <header className="flex items-start gap-3 px-6 pt-5 pb-1">
         <div className="min-w-0 flex-1">
-          <h2 className="text-h2">{title}</h2>
+          <h2 id={titleId} className="text-h2">
+            {title}
+          </h2>
           {description && <p className="mt-1 text-sm text-text-3">{description}</p>}
         </div>
         {showClose && (

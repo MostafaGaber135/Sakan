@@ -30,7 +30,8 @@ import { useActionSuccess } from '@/components/ui/use-action-success';
 import { useToast } from '@/components/ui/toast';
 import { kindForFile } from '@/lib/media-prep';
 import { AttachButton } from './attach-button';
-import { LocationDraftBar, useCurrentLocation } from './location-draft';
+import { LocationDraftBar, useChosenLocation, type FoundLocation } from './location-draft';
+import { LocationPicker } from './location-picker';
 import { MediaDraftBar, type MediaDraft } from './media-draft';
 import { useMediaSender } from './use-media-sender';
 import { VoiceRecorder, type VoiceNote } from './voice-recorder';
@@ -94,7 +95,10 @@ export function ChatComposer({
   const [draft, setDraft] = useState<MediaDraft | null>(null);
   const [hasText, setHasText] = useState(false);
   const [recording, setRecording] = useState(false);
-  const currentLocation = useCurrentLocation();
+  const currentLocation = useChosenLocation();
+  // The map loads the first time the picker opens, then stays for the next time.
+  const [pickerOpened, setPickerOpened] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const realtime = useRealtime();
   const lastTypingSent = useRef(0);
   const [sendingLocation, setSendingLocation] = useState(false);
@@ -182,7 +186,14 @@ export function ChatComposer({
 
   function shareLocation() {
     setDraft(null);
-    currentLocation.find();
+    setPickerOpened(true);
+    setPickerOpen(true);
+  }
+
+  function chooseLocation(location: FoundLocation) {
+    currentLocation.choose(location);
+    setPickerOpen(false);
+    bodyRef.current?.focus();
   }
 
   function tellOthersTyping() {
@@ -255,85 +266,94 @@ export function ChatComposer({
   const canSend = editing || hasText || draft !== null || locationReady;
 
   return (
-    <form
-      ref={formRef}
-      action={formAction}
-      onSubmit={onSubmit}
-      className="flex flex-col gap-1.5 border-t border-border px-3 py-2"
-    >
-      {mode && <ModeBanner mode={mode} onCancel={cancelMode} />}
-      <LocationDraftBar state={currentLocation.state} onRemove={currentLocation.clear} />
-      {draft && (
-        <MediaDraftBar draft={draft} progress={media.progress} onRemove={() => setDraft(null)} />
-      )}
-      {!draft && media.progress && (
-        <p className="text-xs text-text-3" aria-live="polite">
-          {dictionary.chat.media.uploading(media.progress.percent)}
-        </p>
-      )}
-      {mode?.type === 'reply' && <input type="hidden" name="replyToId" value={mode.message.id} />}
-      <div className="flex items-end gap-2">
-        <div className={recording ? 'hidden' : 'flex items-end gap-1'}>
-          <EmojiPicker
-            emojis={COMPOSER_EMOJIS}
-            side="above"
-            label={dictionary.comments.addEmoji}
-            onPick={addEmoji}
+    <>
+      <form
+        ref={formRef}
+        action={formAction}
+        onSubmit={onSubmit}
+        className="flex flex-col gap-1.5 border-t border-border px-3 py-2"
+      >
+        {mode && <ModeBanner mode={mode} onCancel={cancelMode} />}
+        <LocationDraftBar state={currentLocation.state} onRemove={currentLocation.clear} />
+        {draft && (
+          <MediaDraftBar draft={draft} progress={media.progress} onRemove={() => setDraft(null)} />
+        )}
+        {!draft && media.progress && (
+          <p className="text-xs text-text-3" aria-live="polite">
+            {dictionary.chat.media.uploading(media.progress.percent)}
+          </p>
+        )}
+        {mode?.type === 'reply' && <input type="hidden" name="replyToId" value={mode.message.id} />}
+        <div className="flex items-end gap-2">
+          <div className={recording ? 'hidden' : 'flex items-end gap-1'}>
+            <EmojiPicker
+              emojis={COMPOSER_EMOJIS}
+              side="above"
+              label={dictionary.comments.addEmoji}
+              onPick={addEmoji}
+            />
+            {!editing && (
+              <AttachButton disabled={busy} onPick={onPick} onShareLocation={shareLocation} />
+            )}
+          </div>
+          <label htmlFor="chat-message" className="sr-only">
+            {text.label}
+          </label>
+          <Textarea
+            id="chat-message"
+            ref={bodyRef}
+            name="body"
+            dir="auto"
+            rows={1}
+            required={!draft && !locationReady}
+            autoComplete="off"
+            maxLength={MESSAGE_MAX_LENGTH}
+            placeholder={draft ? dictionary.chat.media.captionPlaceholder : text.placeholder}
+            onInput={(event) => {
+              setHasText(event.currentTarget.value.trim() !== '');
+              tellOthersTyping();
+            }}
+            hidden={recording}
+            aria-describedby="chat-message-hint"
+            invalid={Boolean(error)}
+            onKeyDown={onKeyDown}
+            className="max-h-32 min-h-10! flex-1 resize-none!"
           />
-          {!editing && (
-            <AttachButton disabled={busy} onPick={onPick} onShareLocation={shareLocation} />
+          {canSend ? (
+            <Button
+              type="submit"
+              variant="primary"
+              icon={editing ? Check : SendHorizontal}
+              iconOnly
+              disabled={busy}
+              loading={(pending && editing) || busy}
+              aria-label={editing ? dictionary.chat.composerModes.save : text.send}
+              className={editing ? undefined : 'icon-flip'}
+            />
+          ) : (
+            <VoiceRecorder
+              disabled={busy}
+              onRecorded={onVoiceNote}
+              onRecordingChange={setRecording}
+            />
           )}
         </div>
-        <label htmlFor="chat-message" className="sr-only">
-          {text.label}
-        </label>
-        <Textarea
-          id="chat-message"
-          ref={bodyRef}
-          name="body"
-          dir="auto"
-          rows={1}
-          required={!draft && !locationReady}
-          autoComplete="off"
-          maxLength={MESSAGE_MAX_LENGTH}
-          placeholder={draft ? dictionary.chat.media.captionPlaceholder : text.placeholder}
-          onInput={(event) => {
-            setHasText(event.currentTarget.value.trim() !== '');
-            tellOthersTyping();
-          }}
-          hidden={recording}
-          aria-describedby="chat-message-hint"
-          invalid={Boolean(error)}
-          onKeyDown={onKeyDown}
-          className="max-h-32 min-h-10! flex-1 resize-none!"
-        />
-        {canSend ? (
-          <Button
-            type="submit"
-            variant="primary"
-            icon={editing ? Check : SendHorizontal}
-            iconOnly
-            disabled={busy}
-            loading={(pending && editing) || busy}
-            aria-label={editing ? dictionary.chat.composerModes.save : text.send}
-            className={editing ? undefined : 'icon-flip'}
-          />
-        ) : (
-          <VoiceRecorder
-            disabled={busy}
-            onRecorded={onVoiceNote}
-            onRecordingChange={setRecording}
-          />
+        <p id="chat-message-hint" className="hidden text-xs text-text-3 md:block">
+          {text.hint}
+        </p>
+        {error && (
+          <FieldError>
+            <Message text={error} />
+          </FieldError>
         )}
-      </div>
-      <p id="chat-message-hint" className="hidden text-xs text-text-3 md:block">
-        {text.hint}
-      </p>
-      {error && (
-        <FieldError>
-          <Message text={error} />
-        </FieldError>
+      </form>
+      {pickerOpened && (
+        <LocationPicker
+          open={pickerOpen}
+          onClose={() => setPickerOpen(false)}
+          onChoose={chooseLocation}
+        />
       )}
-    </form>
+    </>
   );
 }

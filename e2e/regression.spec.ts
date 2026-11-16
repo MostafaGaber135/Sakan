@@ -541,12 +541,38 @@ test.describe('admin workspace', () => {
 
     await page.getByRole('button', { name: 'Attach' }).click();
     await page.getByRole('menuitem', { name: 'Location' }).click();
+    const picker = page.getByRole('dialog', { name: 'Share a location' });
+    await picker.getByRole('button', { name: 'Use my location' }).click();
+    await picker.getByRole('button', { name: 'Use this location' }).click();
     await expect(page.getByText('Your current location')).toBeVisible();
     await page.getByRole('button', { name: 'Send' }).click();
 
     const map = page.getByRole('log').getByRole('link', { name: 'Open in Google Maps' }).last();
     await expect(map).toHaveAttribute('href', 'https://www.google.com/maps?q=30.0459,31.2243');
     await expect(page.getByText('Your current location')).toHaveCount(0);
+    await context.close();
+  });
+
+  test('a member picks a place on the map after jumping to a governorate', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/chat`);
+    await page.getByRole('button', { name: 'New message' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Laila Gaber' }).click();
+    await page.waitForURL(/\/chat\/[^/]+$/);
+
+    await page.getByRole('button', { name: 'Attach' }).click();
+    await page.getByRole('menuitem', { name: 'Location' }).click();
+    const picker = page.getByRole('dialog', { name: 'Share a location' });
+    await expect(picker.getByRole('button', { name: 'Use this location' })).toBeDisabled();
+    const mapArea = picker.getByRole('application', { name: 'Map: tap to place the pin' });
+    await expect(mapArea).toHaveClass(/leaflet-container/);
+    await picker.getByLabel('Governorate').selectOption({ label: 'Alexandria' });
+    await mapArea.click();
+    await picker.getByRole('button', { name: 'Use this location' }).click();
+
+    await expect(page.getByText('The place you picked')).toBeVisible();
+    await expect(picker).toBeHidden();
     await context.close();
   });
 
