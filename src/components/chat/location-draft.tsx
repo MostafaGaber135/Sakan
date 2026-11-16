@@ -7,17 +7,39 @@ import { useDictionary } from '@/components/i18n/locale-provider';
 import { useToast } from '@/components/ui/toast';
 import { LocationMap } from './location-map';
 
-const POSITION_OPTIONS: PositionOptions = {
+/** GPS first; a computer without one answers from Wi-Fi and the network instead. */
+const PRECISE_POSITION: PositionOptions = {
   enableHighAccuracy: true,
-  timeout: 15_000,
+  timeout: 10_000,
   maximumAge: 60_000,
 };
+const ROUGH_POSITION: PositionOptions = {
+  enableHighAccuracy: false,
+  timeout: 15_000,
+  maximumAge: 5 * 60_000,
+};
+const PERMISSION_DENIED = 1;
 
 export type FoundLocation = Coordinates & { accuracyMeters?: number };
 
 type LocationState = { status: 'idle' } | { status: 'ready'; location: FoundLocation };
 
-function readPosition(): Promise<FoundLocation> {
+function isBlocked(error: unknown) {
+  return (error as GeolocationPositionError | undefined)?.code === PERMISSION_DENIED;
+}
+
+async function readPosition(): Promise<FoundLocation> {
+  try {
+    return await readPositionWith(PRECISE_POSITION);
+  } catch (error) {
+    if (isBlocked(error)) {
+      throw error;
+    }
+    return readPositionWith(ROUGH_POSITION);
+  }
+}
+
+function readPositionWith(options: PositionOptions): Promise<FoundLocation> {
   return new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) {
       reject(undefined);
@@ -33,7 +55,7 @@ function readPosition(): Promise<FoundLocation> {
             : undefined,
         }),
       reject,
-      POSITION_OPTIONS,
+      options,
     );
   });
 }
@@ -49,9 +71,7 @@ export function useDevicePosition() {
     try {
       return await readPosition();
     } catch (error) {
-      const failure = error as GeolocationPositionError | undefined;
-      const blocked = failure?.code === failure?.PERMISSION_DENIED;
-      showToast({ tone: 'danger', title: blocked ? text.blocked : text.unavailable });
+      showToast({ tone: 'danger', title: isBlocked(error) ? text.blocked : text.unavailable });
       return null;
     } finally {
       setFinding(false);

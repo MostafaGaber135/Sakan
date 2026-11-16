@@ -547,8 +547,16 @@ test.describe('admin workspace', () => {
     await expect(page.getByText('Your current location')).toBeVisible();
     await page.getByRole('button', { name: 'Send' }).click();
 
-    const map = page.getByRole('log').getByRole('link', { name: 'Open in Google Maps' }).last();
-    await expect(map).toHaveAttribute('href', 'https://www.google.com/maps?q=30.0459,31.2243');
+    await page.getByRole('log').getByRole('button', { name: 'Show on the map' }).last().click();
+    const viewer = page.getByRole('dialog', { name: 'Location' });
+    await expect(viewer.getByRole('application', { name: 'Location' })).toHaveClass(
+      /leaflet-container/,
+    );
+    await expect(viewer.getByRole('link', { name: 'Open in Google Maps' })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps?q=30.0459,31.2243',
+    );
+    await viewer.getByRole('button', { name: 'Close' }).last().click();
     await expect(page.getByText('Your current location')).toHaveCount(0);
     await context.close();
   });
