@@ -1,5 +1,6 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
+import { cache } from 'react';
 import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { invitationExpiry, isInvitationUsable } from '@/lib/invitations';
@@ -79,15 +80,18 @@ export async function renewInvitation(workspaceId: string, invitationId: string)
   return prisma.invitation.findFirstOrThrow({ where: { id: invitationId, workspaceId } });
 }
 
-export async function getInvitationByToken(token: string) {
-  return prisma.invitation.findUnique({
+// Cached per request: the page and its link preview both read it.
+export const getInvitationByToken = cache(async (token: string) =>
+  prisma.invitation.findUnique({
     where: { token },
     include: {
       workspace: { select: { name: true, address: true } },
-      invitedBy: { select: { id: true, name: true, avatarPathname: true, updatedAt: true } },
+      invitedBy: {
+        select: { id: true, name: true, avatarPathname: true, updatedAt: true, locale: true },
+      },
     },
-  });
-}
+  }),
+);
 
 export async function acceptInvitation(token: string, user: { id: string; email: string }) {
   return prisma.$transaction(async (transaction) => {

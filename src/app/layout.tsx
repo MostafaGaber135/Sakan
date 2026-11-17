@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import { NONCE_HEADER } from '@/lib/csp';
-import { directionOf } from '@/lib/i18n';
+import { dictionaryFor, directionOf } from '@/lib/i18n';
+import { appUrl } from '@/lib/app-url';
+import { shareMetadata } from '@/lib/share-metadata';
 import { getDictionary, getLocale } from '@/server/i18n';
 import { LocaleProvider } from '@/components/i18n/locale-provider';
 import localFont from 'next/font/local';
@@ -58,13 +60,26 @@ const plexMono = localFont({
   ],
 });
 
+// Link previews are fetched by WhatsApp and the like, which don't say their language,
+// so the shared card is always Arabic.
+const SHARE_LOCALE = 'ar';
+
 export async function generateMetadata(): Promise<Metadata> {
-  const brand = (await getDictionary()).common.brand;
+  const dictionary = await getDictionary();
+  const brand = dictionary.common.brand;
+  const card = dictionaryFor(SHARE_LOCALE);
   return {
+    metadataBase: new URL(appUrl()),
     title: brand,
-    description: 'Building & compound management platform',
+    description: dictionary.share.description,
     applicationName: brand,
     appleWebApp: { capable: true, title: brand, statusBarStyle: 'default' },
+    ...shareMetadata({
+      title: card.share.title,
+      description: card.share.description,
+      siteName: card.common.brand,
+      locale: SHARE_LOCALE,
+    }),
   };
 }
 

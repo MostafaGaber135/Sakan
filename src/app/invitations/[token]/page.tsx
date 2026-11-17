@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import { ArrowRight, Mail } from 'lucide-react';
+import { invitationShareMetadata } from '@/lib/share-metadata';
 import { getSession } from '@/server/auth/session';
 import { getDictionary, getLocale } from '@/server/i18n';
 import { getAvatarUrl } from '@/server/services/profile';
@@ -17,6 +19,22 @@ import { WorkspaceMark } from '@/components/shell/brand';
 import { AcceptInvitationActions } from '@/components/invitations/accept-invitation-card';
 
 type Invitation = NonNullable<Awaited<ReturnType<typeof getInvitationByToken>>>;
+
+// The link preview names the building and the inviter; an expired invitation keeps the
+// plain Sakan card.
+export async function generateMetadata({
+  params,
+}: PageProps<'/invitations/[token]'>): Promise<Metadata> {
+  const invitation = await getInvitationByToken((await params).token);
+  if (!invitation || !isInvitationUsable(invitation)) {
+    return {};
+  }
+  return invitationShareMetadata({
+    inviterName: invitation.invitedBy.name,
+    inviterLocale: invitation.invitedBy.locale,
+    workspaceName: invitation.workspace.name,
+  });
+}
 type Text = Dictionary['workspaces']['invitation'];
 
 function firstName(name: string) {
