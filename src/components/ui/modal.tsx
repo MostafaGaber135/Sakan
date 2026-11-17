@@ -6,7 +6,7 @@ import * as m from 'motion/react-m';
 import { X } from 'lucide-react';
 import { cx } from '@/lib/class-names';
 import { SHEET_DISMISS_OFFSET_PX, SHEET_DISMISS_VELOCITY } from '@/lib/motion';
-import { useDialogMotion } from '@/components/motion/use-dialog-motion';
+import { useDialogMotion, wasClosedByAnimation } from '@/components/motion/use-dialog-motion';
 import { Button } from './button';
 import { useDictionary } from '@/components/i18n/locale-provider';
 
@@ -69,7 +69,13 @@ export function Modal({
         event.preventDefault();
         onClose();
       }}
-      onClose={onClose}
+      onClose={(event) => {
+        // After the closing animation the app closes the dialog itself; by the time that event
+        // arrives the person may have opened it again, so it must not close it a second time.
+        if (!wasClosedByAnimation(event.currentTarget)) {
+          onClose();
+        }
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();

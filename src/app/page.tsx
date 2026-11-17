@@ -132,7 +132,8 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
               icon={Building2}
               title={text.emptyTitle}
               body={text.emptyBody(shell.user.email)}
-              action={createButton}
+              // On a computer the page header already has this button.
+              action={<span className="md:hidden">{createButton}</span>}
             />
           </Card>
         ) : (

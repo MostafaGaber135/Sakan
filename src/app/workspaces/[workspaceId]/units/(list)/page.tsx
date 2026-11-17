@@ -196,17 +196,21 @@ export default async function UnitsPage({
             title={buildings.length === 0 ? text.firstBuilding : text.firstUnit}
             body={text.emptyBody}
             action={
+              // On a computer the page header already has this button; phones only get a "+".
               canManageUnits && (
-                <ButtonLink
-                  href={link({
-                    [DIALOG_PARAM]: buildings.length === 0 ? ADD_BUILDING_DIALOG : ADD_UNIT_DIALOG,
-                  })}
-                  variant="primary"
-                  size="sm"
-                  icon={Plus}
-                >
-                  {buildings.length === 0 ? text.addBuilding : text.addUnit}
-                </ButtonLink>
+                <span className="md:hidden">
+                  <ButtonLink
+                    href={link({
+                      [DIALOG_PARAM]:
+                        buildings.length === 0 ? ADD_BUILDING_DIALOG : ADD_UNIT_DIALOG,
+                    })}
+                    variant="primary"
+                    size="sm"
+                    icon={Plus}
+                  >
+                    {buildings.length === 0 ? text.addBuilding : text.addUnit}
+                  </ButtonLink>
+                </span>
               )
             }
           />
