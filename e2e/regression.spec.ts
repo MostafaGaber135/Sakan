@@ -183,7 +183,9 @@ test.describe('admin workspace', () => {
       .click();
     await expect(amountError).toBeVisible();
     await page.keyboard.press('Escape');
+    await expect(page).not.toHaveURL(/dialog=/);
     await page.getByRole('link', { name: 'Record expense' }).click();
+    await expect(dialog).toBeVisible();
     await expect(amountError).toBeHidden();
     await expect(dialog.getByLabel('Description')).toHaveValue('');
     await context.close();

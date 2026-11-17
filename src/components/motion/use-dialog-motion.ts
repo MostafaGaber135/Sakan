@@ -7,6 +7,14 @@ import { DIALOG_START_SCALE, ENTER, EXIT, SPRING } from '@/lib/motion';
 const SHEET_QUERY = '(max-width: 639px)';
 const CLOSING_ATTRIBUTE = 'data-closing';
 
+/** Dialogs this hook closed itself, so their "close" event is not taken as the user closing. */
+const closedHere = new WeakSet<HTMLDialogElement>();
+
+/** True once for a close this hook made after its animation; the event arrives later. */
+export function wasClosedByAnimation(dialog: HTMLDialogElement) {
+  return closedHere.delete(dialog);
+}
+
 type DialogValues = {
   y: MotionValue<number>;
   opacity: MotionValue<number>;
@@ -58,9 +66,13 @@ export function useDialogMotion(dialogRef: RefObject<HTMLDialogElement | null>, 
       return;
     }
     const values = { y, opacity, scale };
-    if (open && !dialog.open) {
+    if (open) {
+      // Opened again while it was still animating closed: it is still open, so bring it back
+      // instead of leaving it faded out where nobody can see it.
       dialog.removeAttribute(CLOSING_ATTRIBUTE);
-      dialog.showModal();
+      if (!dialog.open) {
+        dialog.showModal();
+      }
       const controls = enter(dialog, values, reduced);
       return () => controls.forEach((control) => control.stop());
     }
@@ -70,6 +82,7 @@ export function useDialogMotion(dialogRef: RefObject<HTMLDialogElement | null>, 
       const controls = leave(dialog, values, reduced);
       Promise.all(controls).then(() => {
         if (!cancelled) {
+          closedHere.add(dialog);
           dialog.close();
           dialog.removeAttribute(CLOSING_ATTRIBUTE);
         }

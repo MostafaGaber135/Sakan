@@ -270,12 +270,8 @@ export default async function MaintenancePage({
             icon={Wrench}
             title={filtered ? emptyListTitle(query, text.empty) : text.noOpenTitle}
             body={filtered ? text.filteredBody : text.allWorking(shortPlaceName(workspace.name))}
-            action={
-              <div className="flex flex-wrap justify-center gap-2">
-                {filtered && <ButtonLink href={basePath}>{text.clearFilters}</ButtonLink>}
-                {reportButton}
-              </div>
-            }
+            // Reporting is already in the page header, and in the floating button on phones.
+            action={filtered && <ButtonLink href={basePath}>{text.clearFilters}</ButtonLink>}
           />
         </Card>
       ) : (
