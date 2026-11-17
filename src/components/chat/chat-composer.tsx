@@ -44,13 +44,11 @@ type ChatComposerProps = {
   chatId: string;
   mode: ComposerMode;
   onCancelMode: () => void;
-  /** Shows the message in the thread straight away, before the server confirms it. */
   onSending: (body: string, replyTo: ThreadMessage | null) => void;
 };
 
 const INITIAL_STATE: FormState = {};
 
-/** Others hear "is typing" at most this often while someone keeps typing. */
 const TYPING_EVERY_MS = 3000;
 
 function ModeBanner({ mode, onCancel }: { mode: NonNullable<ComposerMode>; onCancel: () => void }) {
@@ -96,7 +94,7 @@ export function ChatComposer({
   const [hasText, setHasText] = useState(false);
   const [recording, setRecording] = useState(false);
   const currentLocation = useChosenLocation();
-  // The map loads the first time the picker opens, then stays for the next time.
+  // The map loads the first time, then stays mounted.
   const [pickerOpened, setPickerOpened] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const realtime = useRealtime();

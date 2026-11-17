@@ -1,7 +1,7 @@
 import { canDeleteForEveryone, canEditMessage } from '@/lib/chat-messages';
 import type { MediaKind } from '@/lib/chat-media';
 
-/** A message as the chat page shows it; built on the server, read by client components. */
+/** Built on the server, read by client components. */
 export type ThreadReaction = { emoji: string; count: number; mine: boolean; names: string[] };
 
 export type ThreadQuote = { id: string; authorName: string; text: string; deleted: boolean };
@@ -45,7 +45,6 @@ export type ThreadMessage = {
   media: ThreadMedia | null;
   location: ThreadLocation | null;
   reactions: ThreadReaction[];
-  /** The sentence a SYSTEM message reads as. */
   systemText: string | null;
   /** Shown before the server has confirmed it. */
   sending?: boolean;
@@ -55,7 +54,6 @@ export type ThreadPage = { messages: ThreadMessage[]; hasOlder: boolean };
 
 type ReactionRow = { emoji: string; userId: string; userName: string };
 
-/** Groups a message's reactions by emoji, in the order they were first used. */
 export function summarizeChatReactions(rows: ReactionRow[], viewerId: string): ThreadReaction[] {
   const byEmoji = new Map<string, ThreadReaction>();
   for (const row of rows) {
@@ -68,7 +66,6 @@ export function summarizeChatReactions(rows: ReactionRow[], viewerId: string): T
   return [...byEmoji.values()];
 }
 
-/** The reaction the viewer currently has on a message, if any. */
 export function myReaction(reactions: ThreadReaction[]) {
   return reactions.find((reaction) => reaction.mine)?.emoji ?? null;
 }
@@ -76,7 +73,7 @@ export function myReaction(reactions: ThreadReaction[]) {
 const VIEWER = 'viewer';
 const OTHER = 'other';
 
-/** What the viewer may still do with a message right now; the server checks again. */
+/** What the viewer can still do right now; the server checks again anyway. */
 export function threadPermissions(message: ThreadMessage, now: Date) {
   const sent = {
     kind: message.kind,
@@ -95,7 +92,6 @@ export function threadPermissions(message: ThreadMessage, now: Date) {
   };
 }
 
-/** The element id a message renders with, so links and quotes can jump to it. */
 export function messageElementId(messageId: string) {
   return `message-${messageId}`;
 }

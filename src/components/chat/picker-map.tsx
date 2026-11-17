@@ -15,7 +15,7 @@ const PIN_SVG = `<svg viewBox="0 0 24 24" width="${PIN_SIZE}" height="${PIN_SIZE
 type PickerMapProps = {
   view: MapView;
   point: Coordinates | null;
-  /** Leave it out to only show the point. */
+  /** Leave it out to just show the point. */
   onPick?: (point: Coordinates) => void;
   label: string;
 };
@@ -33,7 +33,7 @@ function toCoordinates({ lat, lng }: { lat: number; lng: number }): Coordinates 
   return { latitude: lat, longitude: lng };
 }
 
-/** Builds the Leaflet map once; Leaflet loads in the browser only. */
+/** Leaflet only works in the browser, so it's loaded there. */
 function useLeafletMap(container: React.RefObject<HTMLDivElement | null>, initialView: MapView) {
   const [map, setMap] = useState<{ leaflet: Leaflet; map: LeafletMap } | null>(null);
   const firstView = useRef(initialView);

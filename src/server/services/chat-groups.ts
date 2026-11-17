@@ -18,7 +18,6 @@ const REMOVE_YOURSELF = 'Use "Leave group" to leave it yourself.';
 
 type Client = Prisma.TransactionClient;
 
-/** Writes a group event into the chat as a system message, like "Sara added Omar". */
 async function recordEvent(client: Client, chatId: string, actorId: string, event: ChatEvent) {
   const message = await client.chatMessage.create({
     data: { conversationId: chatId, authorId: actorId, kind: 'SYSTEM', body: '', event },
@@ -46,7 +45,6 @@ function isAdmin(group: Group, userId: string) {
   return group.participants.some((person) => person.userId === userId && person.role === 'ADMIN');
 }
 
-/** The group, when this member is one of its admins. */
 async function findGroupAsAdmin(workspaceId: string, chatId: string, userId: string) {
   const group = await findGroup(workspaceId, chatId, userId);
   if (!isAdmin(group, userId)) {
@@ -256,7 +254,6 @@ export async function removeGroupPhoto(workspaceId: string, chatId: string, acto
   }
 }
 
-/** The stored photo of a group this member is in, or null. */
 export async function getViewableGroupPhoto(workspaceId: string, chatId: string, userId: string) {
   const chat = await findChatForMember(workspaceId, chatId, userId);
   return chat?.kind === 'GROUP' ? chat.photoPathname : null;

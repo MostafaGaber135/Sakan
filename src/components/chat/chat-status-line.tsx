@@ -6,14 +6,11 @@ import { chatChannel, TYPING_EVENT } from '@/lib/realtime-channels';
 import { useDictionary, useLocale } from '@/components/i18n/locale-provider';
 import { useRealtime } from './realtime';
 
-/** How long "is typing" stays up after the last keystroke the others heard about. */
 const TYPING_SHOWN_MS = 4000;
 
 type ChatStatusLineProps = {
   chatId: string;
-  /** What shows when nothing live is known, such as the member count. */
   fallback: string | null;
-  /** The other person in a direct chat. */
   other?: { id: string; lastSeenAt: string | null };
   viewerId: string;
 };

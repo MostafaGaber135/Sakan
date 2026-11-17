@@ -65,7 +65,6 @@ function olderThan(cursor: Cursor['before']): Prisma.ChatMessageWhereInput {
   };
 }
 
-/** A page of messages, oldest first: the newest page, or the one just before a cursor. */
 export async function listMessages(chatId: string, viewerId: string, cursor: Cursor = {}) {
   const newestFirst = await prisma.chatMessage.findMany({
     where: {
@@ -81,12 +80,11 @@ export async function listMessages(chatId: string, viewerId: string, cursor: Cur
   return { messages: newestFirst.slice(0, MESSAGE_PAGE_SIZE).reverse(), hasOlder };
 }
 
-/** Text and media messages that still exist; not group events or deleted ones. */
 function isLiveMessage(message: { kind: string; deletedAt: Date | null }) {
   return message.kind !== 'SYSTEM' && !message.deletedAt;
 }
 
-/** Deletes a stored file once no message (forwarded copies included) points at it any more. */
+/** Only once no message (forwarded copies included) points at it. */
 async function releaseMediaFile(pathname: string) {
   const stillUsed = await prisma.chatMedia.count({ where: { pathname } });
   if (stillUsed === 0) {
@@ -239,7 +237,6 @@ export async function deleteMessageForEveryone(
   }
 }
 
-/** Hides a message from this person only; anyone may do it to any message they can see. */
 export async function deleteMessageForMe(chatId: string, messageId: string, userId: string) {
   await findMessage(chatId, messageId);
   await prisma.$transaction([
@@ -252,7 +249,6 @@ export async function deleteMessageForMe(chatId: string, messageId: string, user
   ]);
 }
 
-/** Sets this person's one reaction on a message, replaces it, or removes it with null. */
 export async function reactToMessage(
   chatId: string,
   messageId: string,
@@ -278,7 +274,6 @@ export async function reactToMessage(
   await prisma.$transaction([change, touchChat(prisma, chatId)]);
 }
 
-/** Stars or unstars a message for this person; says whether it is starred now. */
 export async function toggleStar(chatId: string, messageId: string, userId: string) {
   const message = await findMessage(chatId, messageId);
   if (!isLiveMessage(message)) {
@@ -351,7 +346,6 @@ export async function forwardMessage(
   });
 }
 
-/** This person's starred messages in chats they can still see, newest star first. */
 export async function listStarredMessages(workspaceId: string, userId: string) {
   const stars = await prisma.chatMessageStar.findMany({
     where: {

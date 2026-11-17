@@ -13,7 +13,6 @@ export function useLocale() {
   return use(LocaleContext);
 }
 
-/** The strings for the person's language, for client components. */
 export function useDictionary() {
   return dictionaryFor(useLocale());
 }

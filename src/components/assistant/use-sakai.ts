@@ -8,7 +8,7 @@ export type SakaiStatus = 'idle' | 'thinking' | 'looking-up' | 'writing' | 'answ
 
 const PARAGRAPH_BREAK = '\n\n';
 
-/** One conversation with Sakai, kept only in memory: it is gone when the page reloads. */
+/** The conversation lives only in memory, so a reload clears it. */
 export function useSakai(workspaceId: string) {
   const [turns, setTurns] = useState<AssistantTurn[]>([]);
   const [question, setQuestion] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function useSakai(workspaceId: string) {
     return true;
   }
 
-  /** Sends a question; resolves false when no answer came back, so the box can keep the text. */
+  /** Returns false when no answer came back, so the box keeps the text. */
   async function ask(text: string) {
     const asked = text.trim();
     if (asked.length === 0 || status !== 'idle') {

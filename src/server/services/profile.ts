@@ -34,12 +34,12 @@ async function deleteStoredFile(pathname: string | null) {
   }
 }
 
-/** Remembers the language this person reads, for emails and notifications sent to them later. */
+/** Used for emails and notifications sent to them later. */
 export async function rememberLocale(userId: string, locale: Locale) {
   await prisma.user.updateMany({ where: { id: userId, NOT: { locale } }, data: { locale } });
 }
 
-/** Sets the language of a just-created account; never overwrites one already known. */
+/** Never overwrites a language we already know. */
 export async function rememberLocaleForNewAccount(email: string, locale: Locale) {
   await prisma.user.updateMany({
     where: { email: email.toLowerCase(), locale: null },
@@ -47,7 +47,6 @@ export async function rememberLocaleForNewAccount(email: string, locale: Locale)
   });
 }
 
-/** An account exists for this email and its owner has not confirmed it yet. */
 export async function isAwaitingVerification(email: string) {
   const user = await prisma.user.findUnique({
     where: { email: email.toLowerCase() },

@@ -8,7 +8,7 @@ import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 
-/** Something inside a workspace is missing: say so inside the app, with the sidebar still there. */
+/** Show the not-found message inside the app, so the sidebar stays. */
 export default function WorkspaceNotFound() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const text = useDictionary().status;

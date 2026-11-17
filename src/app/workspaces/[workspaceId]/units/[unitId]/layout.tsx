@@ -1,6 +1,6 @@
 import { requireVisibleUnit } from '@/server/route-guards';
 
-/** Answers 404 for a missing record before the loading screen starts the response. */
+/** Return a real 404 before the loading screen starts streaming. */
 export default async function UnitLayout({
   children,
   params,

@@ -15,7 +15,6 @@ import { useActionSuccess } from '@/components/ui/use-action-success';
 type CancelAction = (state: FormState, formData: FormData) => Promise<FormState>;
 
 type CancelEntryButtonProps = {
-  /** The server action, already bound to the workspace and the entry. */
   action: CancelAction;
   label: string;
   title: string;
@@ -57,7 +56,6 @@ function CancelEntryForm({ action, onClose }: { action: CancelAction; onClose: (
   );
 }
 
-/** Asks why, then cancels a payment or an expense with an opposite entry. */
 export function CancelEntryButton({ action, label, title, body }: CancelEntryButtonProps) {
   const [open, setOpen] = useState(false);
   // A new key per opening gives a fresh form, without the last reason or error.

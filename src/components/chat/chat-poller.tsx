@@ -5,14 +5,12 @@ import { useRouter } from 'next/navigation';
 import { CHATS_CHANGED_EVENT, userChannel } from '@/lib/realtime-channels';
 import { useRealtime } from './realtime';
 
-/** With a live connection, polling is only a safety net for a missed event. */
+/** With a live connection, polling is just a safety net. */
 const SAFETY_POLL_MS = 30_000;
 
 type ChatPollerProps = {
   activityUrl: string;
-  /** The latest activity the current render already shows. */
   latest: string | null;
-  /** How often to check when there is no live connection. */
   intervalMs: number;
   userId: string;
 };
@@ -26,11 +24,7 @@ async function fetchLatest(url: string) {
   return body.latest;
 }
 
-/**
- * Asks a cheap endpoint whether anything changed and re-renders only then, one refresh at a
- * time. A live "chats changed" event asks straight away; a check that arrives during a refresh
- * runs once that refresh is done, so nothing is missed.
- */
+/** Checks a cheap endpoint and only refreshes when something changed, one refresh at a time. */
 export function ChatPoller({ activityUrl, latest, intervalMs, userId }: ChatPollerProps) {
   const router = useRouter();
   const realtime = useRealtime();

@@ -1,8 +1,8 @@
 import type { Locale } from './locales';
 
 /**
- * Messages the server and the validators produce are written in English and translated where
- * they are shown, so services stay free of presentation concerns. The English text is the key.
+ * Server and validation messages are written in English and translated where they're shown. The
+ * English text is the key.
  */
 const ARABIC_MESSAGES: Record<string, string> = {
   // Accounts and sign-in
@@ -264,7 +264,7 @@ function translateToArabic(message: string) {
   return message;
 }
 
-/** The message in the reader's language; unknown messages are shown as they are. */
+/** Unknown messages are shown as they are. */
 export function translateMessage(message: string, locale: Locale) {
   return locale === 'ar' ? translateToArabic(message) : message;
 }

@@ -12,7 +12,7 @@ type SakaiComposerProps = {
   onAsk: (question: string) => Promise<boolean>;
 };
 
-/** The question box; it keeps the question when no answer came back, so it can be sent again. */
+/** Keeps the question if no answer came back, so it can be sent again. */
 export function SakaiComposer({ busy, onAsk }: SakaiComposerProps) {
   const text = useDictionary().assistant;
   const [question, setQuestion] = useState('');
@@ -55,7 +55,7 @@ export function SakaiComposer({ busy, onAsk }: SakaiComposerProps) {
         value={question}
         onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={onKeyDown}
-        // Grows with the question, one line to five, then scrolls.
+        // Grows from one line to five, then scrolls.
         className="field-sizing-content max-h-32 min-h-10! flex-1 resize-none!"
       />
       <Button

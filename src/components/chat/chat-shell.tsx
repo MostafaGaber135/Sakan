@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import { cx } from '@/lib/class-names';
 
-/** Side by side on wide screens; on a phone either the list or the open chat. */
 export function ChatShell({ list, children }: { list: ReactNode; children: ReactNode }) {
   const chatOpen = useSelectedLayoutSegment() !== null;
 

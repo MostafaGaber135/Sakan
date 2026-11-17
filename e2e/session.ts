@@ -22,7 +22,7 @@ export async function signIn(page: Page, persona: Persona) {
 
 type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
 
-// Sign-in is rate limited per IP, so each persona signs in once per run and later tests reuse it.
+// Sign-in is rate limited per IP, so each persona signs in once and the rest reuse it.
 const savedSessions = new Map<Persona, StorageState>();
 
 type SignedInOptions = { width?: number; fresh?: boolean };
@@ -68,10 +68,7 @@ export async function firstLinkMatching(page: Page, path: string, pattern: RegEx
   return hrefs.find((href) => pattern.test(href)) ?? null;
 }
 
-/**
- * Waits until a page has fully streamed in: its loading screen is gone and no streamed part is
- * still parked, hidden, waiting to replace it. Until then a form can briefly exist twice.
- */
+/** Waits until the page has fully streamed in, so a form isn't briefly on the page twice. */
 export async function waitForPage(page: Page) {
   await page.waitForFunction(
     () =>

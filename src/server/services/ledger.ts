@@ -54,10 +54,9 @@ export async function recordPayment(
   });
 }
 
-/** A payment counts until it is cancelled; the cancelling entry carries the reason. */
 const LIVE_PAYMENT = { type: 'PAYMENT', reversesId: null, reversal: { is: null } } as const;
 
-/** Cancels a payment with an opposite entry, so the statement keeps both and the balance is right. */
+/** Uses an opposite entry, so the statement keeps both. */
 export async function voidPayment(
   workspaceId: string,
   voidedById: string,

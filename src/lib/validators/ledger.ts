@@ -42,7 +42,7 @@ export const expenseSchema = z.object({
 
 export type ExpenseInput = z.infer<typeof expenseSchema>;
 
-/** Why a payment or expense is being cancelled; it stays on the record next to it. */
+/** The reason stays on the record next to it. */
 export const voidSchema = z.object({
   reason: z.string().trim().min(1, 'Say why it is being cancelled.').max(200),
 });

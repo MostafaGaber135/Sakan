@@ -5,7 +5,6 @@ import { getDictionary } from '@/server/i18n';
 
 type OwingUnit = {
   id: string;
-  /** The number, plus the building when another building repeats it. */
   label: string;
   balance: number;
   representative: { name: string } | null;

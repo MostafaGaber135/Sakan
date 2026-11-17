@@ -10,14 +10,14 @@ import { getLocale } from '@/server/i18n';
 import { checkRateLimits } from '@/server/rate-limit';
 import { getMembership } from '@/server/services/workspace';
 
-/** A question that needs a couple of lookups can take a while to write out. */
+/** Questions that need lookups can take a while. */
 export const maxDuration = 60;
 
 type RouteContext = {
   params: Promise<{ workspaceId: string }>;
 };
 
-/** Sakai answers one question, reading only what this member may see in this building. */
+/** Sakai only reads what this member is allowed to see. */
 export async function POST(request: Request, { params }: RouteContext) {
   if (!assistantEnabled()) {
     return notFoundResponse();

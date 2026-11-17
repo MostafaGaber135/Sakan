@@ -212,7 +212,7 @@ test.describe('admin workspace', () => {
     await row.getByRole('button', { name: 'Cancel' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Cancel it' }).click();
-    // An empty reason is answered in the app's own words, not by the browser.
+    // The app shows its own message for an empty reason, not the browser's.
     await expect(dialog.getByText('Say why it is being cancelled.')).toBeVisible();
     await dialog.getByLabel('Reason').fill('Recorded by mistake');
     await dialog.getByRole('button', { name: 'Cancel it' }).click();
@@ -235,7 +235,7 @@ test.describe('admin workspace', () => {
       await expect(page.getByRole('menuitemradio', { name: theme })).toBeVisible();
     }
     await page.getByRole('menuitemradio', { name: 'Dark' }).click();
-    // The theme applies in the browser at once, with no wait for the server.
+    // The theme should change right away, without waiting for the server.
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark', { timeout: 300 });
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -246,7 +246,7 @@ test.describe('admin workspace', () => {
   });
 
   test('sign out ends the session', async ({ browser }) => {
-    // A fresh session: signing out ends it on the server, and other tests reuse the saved one.
+    // Use a fresh session: signing out would end the shared one other tests use.
     const { context, page } = await signedInPage(browser, 'admin', { fresh: true });
     await page.getByRole('button', { name: 'Account menu' }).click();
     await page.getByRole('menuitem', { name: 'Sign out' }).click();
@@ -273,7 +273,7 @@ test.describe('admin workspace', () => {
     const { context, page } = await signedInPage(browser, 'admin');
     const workspace = await findWorkspaceId(page, 'Nile Tower');
     await page.goto(`/workspaces/${workspace}/units`);
-    // The loading skeleton streams first; measure once the real table has replaced it.
+    // Wait for the real table, not the loading skeleton.
     await expect(page.locator('table').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Units', level: 1 })).toBeVisible();
     const table = await page.locator('table').first().boundingBox();
@@ -401,7 +401,7 @@ test.describe('admin workspace', () => {
     await bubble.getByRole('button', { name: 'Message options' }).click();
     const menu = page.getByRole('menu');
     await expect(menu).toBeInViewport({ ratio: 1 });
-    // Nothing covers the last item: a trial click hits it rather than the composer.
+    // Make sure nothing covers the last item, so a click reaches it.
     await page.getByRole('menuitem', { name: 'Delete' }).click({ trial: true });
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
@@ -650,7 +650,7 @@ test.describe('admin workspace', () => {
     await context.close();
   });
 
-  // The reply is canned in the browser, so these never reach the Claude API.
+  // Replies are faked in the browser, so these never call the Claude API.
   test('Sakai answers from a floating button and keeps the conversation', async ({ browser }) => {
     const { context, page } = await signedInPage(browser, 'resident');
     const workspace = await findWorkspaceId(page, 'Nile Tower');
@@ -768,7 +768,6 @@ test.describe('platform', () => {
   test('an Arabic browser gets Arabic right to left, and the account menu switches language', async ({
     browser,
   }) => {
-    // An Arabic-language browser with no saved choice gets Arabic.
     const context = await browser.newContext({
       storageState: { cookies: [], origins: [] },
       locale: 'ar-EG',

@@ -8,7 +8,6 @@ import type { SendProgress } from './use-media-sender';
 
 export type MediaDraft = { file: File; kind: MediaKind };
 
-/** A local preview of a picked photo, released when the draft changes. */
 function usePreviewUrl(draft: MediaDraft) {
   const url = useMemo(
     () => (draft.kind === 'IMAGE' ? URL.createObjectURL(draft.file) : null),
@@ -50,7 +49,7 @@ export function MediaDraftBar({ draft, progress, onRemove }: MediaDraftBarProps)
   return (
     <div className="flex items-center gap-3 rounded-md bg-surface-2 p-2">
       {previewUrl ? (
-        // A local object URL of the picked file; next/image cannot optimise it.
+        // A local object URL; next/image can't optimise it.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={previewUrl} alt="" className="size-12 shrink-0 rounded object-cover" />
       ) : (

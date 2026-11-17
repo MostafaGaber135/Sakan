@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 
-/** Resets now use a code on the forgot-password page; an old emailed link lands there. */
+/** Old reset links land on the forgot-password page, which now uses a code. */
 export default function ResetPasswordPage() {
   redirect('/forgot-password');
 }

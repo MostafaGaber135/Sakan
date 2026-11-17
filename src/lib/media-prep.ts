@@ -1,6 +1,6 @@
 import { acceptsContentType, baseContentType, type MediaKind } from './chat-media';
 
-/** Browser-only helpers that shrink photos and videos before they are uploaded. */
+/** Runs in the browser only. */
 
 const IMAGE_MAX_SIDE = 2048;
 const IMAGE_QUALITY = 0.8;
@@ -20,7 +20,6 @@ export type PreparedMedia = {
   durationMs?: number;
 };
 
-/** What a picked file is sent as; documents keep their type only when it is an allowed one. */
 export function kindForFile(file: File, asDocument: boolean): MediaKind {
   if (!asDocument) {
     if (acceptsContentType('IMAGE', file.type)) {
@@ -38,7 +37,6 @@ function renamed(fileName: string, extension: string) {
   return `${dot > 0 ? fileName.slice(0, dot) : fileName}.${extension}`;
 }
 
-/** Longest side capped at `maxSide`, aspect ratio kept, never enlarged. */
 export function fitWithin(width: number, height: number, maxSide: number) {
   const scale = Math.min(1, maxSide / Math.max(width, height));
   return { width: Math.round(width * scale), height: Math.round(height * scale) };
@@ -76,7 +74,6 @@ async function compressImage(file: File): Promise<PreparedMedia> {
   };
 }
 
-/** Width, height and length of a video or audio file, read by the browser itself. */
 export function readMediaMetadata(blob: Blob, element: 'video' | 'audio') {
   return new Promise<{ width?: number; height?: number; durationMs?: number }>((resolve) => {
     const media = document.createElement(element);
@@ -107,7 +104,6 @@ export function readMediaMetadata(blob: Blob, element: 'video' | 'audio') {
   });
 }
 
-/** Re-encodes a video to 720p MP4 with the browser's own encoder; null when it cannot. */
 async function encodeVideo(file: File, onProgress: (percent: number) => void) {
   const mediabunny = await import('mediabunny');
   const input = new mediabunny.Input({
@@ -158,7 +154,6 @@ async function compressVideo(file: File, onProgress: (percent: number) => void) 
   return { blob, contentType, fileName, ...metadata };
 }
 
-/** Gets a picked file ready to upload: smaller photos and videos, and their dimensions. */
 export async function prepareMedia(
   file: File,
   kind: MediaKind,
@@ -193,7 +188,6 @@ const EXTENSIONS: Record<string, string> = {
   'audio/wav': 'wav',
 };
 
-/** A short, safe extension for the stored file's name. */
 export function extensionFor(contentType: string, fileName: string) {
   const known = EXTENSIONS[baseContentType(contentType)];
   if (known) {

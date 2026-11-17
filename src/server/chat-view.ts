@@ -31,7 +31,7 @@ function eventPeople(event: ChatEvent | null) {
   return event && 'userIds' in event ? event.userIds : [];
 }
 
-/** Names for everyone a page's group events mention, including people who have since left. */
+/** Includes people who have since left. */
 async function namesForEvents(rows: ChatMessageRow[]) {
   const ids = new Set<string>();
   for (const row of rows) {
@@ -52,7 +52,6 @@ async function namesForEvents(rows: ChatMessageRow[]) {
 
 type Quoted = NonNullable<ChatMessageRow['replyTo']>;
 
-/** A quoted media message shows its caption, or what it is ("Photo", the file name). */
 function quoteText(quoted: Quoted, text: Dictionary['chat']) {
   if (quoted.kind === 'LOCATION') {
     return text.location.label;
@@ -167,7 +166,6 @@ export async function toThread(rows: ChatMessageRow[], context: ViewContext) {
 type AvatarChat = { id: string; kind: ConversationKind; photoPathname: string | null };
 type Person = { id: string; name: string; avatarPathname: string | null; updatedAt: Date };
 
-/** How a chat looks in lists and headers: the other person, the group photo, or an icon. */
 export function chatAvatar(
   workspaceId: string,
   chat: AvatarChat,

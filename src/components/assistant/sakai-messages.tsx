@@ -23,7 +23,7 @@ type SakaiMessagesProps = {
   onSuggestion: (question: string) => void;
 };
 
-/** Sakai's **bold**, if it writes any, shown as bold rather than as asterisks. */
+/** Show Sakai's **bold** as bold, not asterisks. */
 function Emphasised({ text }: { text: string }) {
   return splitEmphasis(text).map((part, index) =>
     part.bold ? <strong key={index}>{part.text}</strong> : part.text,
@@ -33,7 +33,6 @@ function Emphasised({ text }: { text: string }) {
 type AssistantText = Dictionary['assistant'];
 type WaitingStatus = 'thinking' | 'looking-up' | 'writing';
 
-/** What Sakai is doing while the person waits for the answer. */
 const WAITING_TEXT: Record<WaitingStatus, (text: AssistantText) => string> = {
   thinking: (text) => text.thinking,
   'looking-up': (text) => text.lookingUp,
@@ -73,7 +72,6 @@ function Welcome({ role, onSuggestion }: Pick<SakaiMessagesProps, 'role' | 'onSu
   );
 }
 
-/** The conversation so far, the answer being written, and how the last question went. */
 export function SakaiMessages(props: SakaiMessagesProps) {
   const { role, turns, question, answer, status, failure, truncated, onSuggestion } = props;
   const text = useDictionary().assistant;

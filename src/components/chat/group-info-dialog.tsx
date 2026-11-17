@@ -143,7 +143,6 @@ type GroupInfoDialogProps = GroupRef & {
   members: GroupMember[];
   addable: ChatMemberOption[];
   viewerIsAdmin: boolean;
-  /** What opens the dialog: the chat's header. */
   children: ReactNode;
 };
 

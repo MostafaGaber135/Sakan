@@ -10,7 +10,7 @@ export function BrandMark() {
   );
 }
 
-/** The app's name comes from the caller, which knows the reader's language. */
+/** The caller passes the name, since it knows the reader's language. */
 export function Brand({ name }: { name: string }) {
   return (
     <Link

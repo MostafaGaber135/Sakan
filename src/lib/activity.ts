@@ -95,7 +95,6 @@ function joinMeta(...parts: (string | false | null | undefined)[]) {
 
 type Context = { lookups: ActivityLookups; dictionary: Dictionary };
 
-/** Interleaves a sentence's text parts with the things it mentions, dropping empty parts. */
 function sentence(context: Context, key: string, ...things: Segment[]): Segment[] {
   const parts = context.dictionary.activity.sentences[key] ?? [];
   return parts.flatMap((part, index) => {

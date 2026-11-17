@@ -22,7 +22,6 @@ type NominatimAddress = Partial<
 
 export type NominatimPlace = { display_name?: string; address?: NominatimAddress };
 
-/** "Street, district, city", the shape the address field asks for. */
 export function formatAddress(place: NominatimPlace): string | null {
   const address = place.address ?? {};
   const street = [address.road, address.house_number].filter(Boolean).join(' ');

@@ -5,10 +5,8 @@ export type MapView = Coordinates & { zoom: number };
 
 type Governorate = MapView & { id: string; en: string; ar: string };
 
-/** The whole country, shown before a governorate or a point is chosen. */
 export const EGYPT_VIEW: MapView = { latitude: 26.8, longitude: 30.8, zoom: 5 };
 
-/** Each governorate's capital and a zoom that fits its towns. */
 export const EGYPT_GOVERNORATES: readonly Governorate[] = [
   { id: 'cairo', en: 'Cairo', ar: 'القاهرة', latitude: 30.0444, longitude: 31.2357, zoom: 11 },
   { id: 'giza', en: 'Giza', ar: 'الجيزة', latitude: 30.0131, longitude: 31.2089, zoom: 11 },
@@ -127,7 +125,6 @@ export function governorateView(id: string): MapView | undefined {
   );
 }
 
-/** The governorates in the reader's language, sorted the way they read them. */
 export function governorateOptions(locale: Locale) {
   return EGYPT_GOVERNORATES.map((item) => ({ id: item.id, label: item[locale] })).sort((a, b) =>
     a.label.localeCompare(b.label, locale),

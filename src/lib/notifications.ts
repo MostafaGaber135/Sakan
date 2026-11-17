@@ -11,7 +11,6 @@ export type MaintenanceEvent =
   | { type: 'MAINTENANCE_STATUS'; status: MaintenanceStatus }
   | { type: 'MAINTENANCE_COMMENT' };
 
-/** Everyone who can see the request: who reported it, who works on it, and who oversees all requests. */
 export type RequestAudience = {
   creatorId: string;
   assigneeId: string | null;
@@ -26,7 +25,7 @@ const AUDIENCE_BY_TYPE: Record<NotificationType, (audience: RequestAudience) => 
     MAINTENANCE_COMMENT: (audience) => [audience.creatorId, audience.assigneeId],
   };
 
-/** Recipients for an event, without duplicates and never the person who caused it. */
+/** No duplicates, and never the person who caused it. */
 export function notificationRecipients(
   type: NotificationType,
   audience: RequestAudience,
@@ -65,7 +64,7 @@ type StoredNotification = {
   request: { title: string } | null;
 };
 
-/** Writes a stored notification in the reader's language; rows from before keep their saved text. */
+/** Older rows keep the text they were saved with. */
 export function describeNotification(notification: StoredNotification, dictionary: Dictionary) {
   const event = eventOf(notification);
   if (!event || !notification.request) {

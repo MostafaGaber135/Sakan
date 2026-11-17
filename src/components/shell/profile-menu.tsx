@@ -13,7 +13,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Menu, MenuButton, MenuLabel, MenuLink, MenuSeparator } from '@/components/ui/menu';
 import type { ShellUser } from './types';
 
-/** Dims the page while a language switch waits for the server (see globals.css). */
+/** Dims the page while the language switch waits for the server (see globals.css). */
 function showSwitching(on: boolean) {
   if (on) {
     document.documentElement.dataset.switching = 'language';
@@ -46,7 +46,6 @@ export function ProfileMenu({
   const currentLocale = useLocale();
   const currentTheme = useThemePreference(user.theme);
 
-  // The new text has to come from the server; until it does, the page shows it is switching.
   const switchLanguage = (locale: Locale) => {
     if (locale === currentLocale) {
       return;

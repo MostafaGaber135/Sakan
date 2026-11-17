@@ -23,7 +23,6 @@ type RealtimeValue = {
   connected: boolean;
   onlineIds: ReadonlySet<string>;
   socketId: () => string | undefined;
-  /** Listens for an event on a channel; returns the function that stops listening. */
   listen: (channel: string, event: string, listener: Listener) => () => void;
 };
 
@@ -40,7 +39,6 @@ export function useRealtime() {
   return use(RealtimeContext);
 }
 
-/** Channels this provider keeps for the whole visit; chat channels come and go with the page. */
 function isLongLived(channel: string, userId: string, workspaceId: string) {
   return channel === userChannel(userId) || channel === presenceChannel(workspaceId);
 }
@@ -61,10 +59,7 @@ type ProviderProps = {
   children: ReactNode;
 };
 
-/**
- * Connects to Pusher when it is configured: the person's own update channel and the building's
- * presence. Without configuration, chats keep refreshing by polling.
- */
+/** Without Pusher configured, chats fall back to polling. */
 export function RealtimeProvider({ config, userId, workspaceId, children }: ProviderProps) {
   const [client, setClient] = useState<PusherClient | null>(null);
   const [connected, setConnected] = useState(false);
@@ -120,7 +115,7 @@ export function RealtimeProvider({ config, userId, workspaceId, children }: Prov
     [client, userId, workspaceId],
   );
 
-  // Stable between renders, so pages that listen do not resubscribe each time.
+  // Stable between renders, so listeners don't resubscribe every time.
   const value = useMemo<RealtimeValue>(
     () =>
       client

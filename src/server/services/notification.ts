@@ -80,7 +80,6 @@ export async function notifyMaintenance(notice: MaintenanceNotice) {
   }
 }
 
-/** Only notifications from workspaces the person still belongs to. */
 function visibleTo(userId: string) {
   return { userId, workspace: { members: { some: { userId } } } };
 }
@@ -110,7 +109,6 @@ export async function countUnreadNotifications(userId: string) {
   return prisma.notification.count({ where: { ...visibleTo(userId), readAt: null } });
 }
 
-/** Marks one notification read and returns it, or null when it isn't this person's. */
 export async function markNotificationRead(userId: string, notificationId: string) {
   const notification = await prisma.notification.findFirst({
     where: { ...visibleTo(userId), id: notificationId },

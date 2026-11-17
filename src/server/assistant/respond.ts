@@ -8,13 +8,12 @@ function encode(event: AssistantEvent) {
   return encoder.encode(`${JSON.stringify(event)}\n`);
 }
 
-/** An empty line the reader skips; sent first so the response starts flowing straight away. */
+/** Sent first so the response starts flowing right away. */
 const OPENING = encoder.encode('\n');
 
 /**
- * Streams the events as newline-separated JSON; a failure mid-way becomes a last error line.
- * Labelled an event stream because proxies on the way (Vercel's included) pass those through as
- * they come, where they compress and hold back other types until the end.
+ * Labelled as an event stream because proxies (Vercel's too) pass those through right away instead
+ * of holding them.
  */
 export function eventStreamResponse(events: AsyncGenerator<AssistantEvent>) {
   const body = new ReadableStream<Uint8Array>({

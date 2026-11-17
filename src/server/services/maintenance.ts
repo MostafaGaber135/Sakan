@@ -250,7 +250,6 @@ export async function createMaintenanceComment(
   });
 }
 
-/** Adds the person's reaction, or takes it back if they had already picked that emoji. */
 export async function toggleCommentReaction(
   workspaceId: string,
   actor: MaintenanceActor,

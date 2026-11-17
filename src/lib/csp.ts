@@ -12,9 +12,8 @@ const REALTIME_ORIGINS = 'wss://*.pusher.com https://*.pusher.com';
 type PolicyOptions = { nonce: string; isDev: boolean };
 
 /**
- * Scripts run only with this request's nonce ('strict-dynamic' lets those scripts load chunks).
- * Styles keep 'unsafe-inline' because animations write inline style attributes, which a nonce
- * cannot cover.
+ * Scripts need this request's nonce. Styles keep 'unsafe-inline' because animations write inline
+ * styles.
  */
 export function buildContentSecurityPolicy({ nonce, isDev }: PolicyOptions) {
   return [

@@ -18,7 +18,7 @@ const apiKey = process.env.RESEND_API_KEY;
 const from = process.env.EMAIL_FROM ?? 'Sakan <onboarding@resend.dev>';
 const resend = apiKey ? new Resend(apiKey) : null;
 const isProduction = process.env.NODE_ENV === 'production';
-// Bodies carry sign-in and reset links, so they reach the log only in development or a test server.
+// Bodies carry account codes, so they're only logged in development or on a test server.
 const logBodies = !isProduction || process.env.EMAIL_LOG_BODIES === 'true';
 
 function logInsteadOfSending(message: EmailMessage) {
@@ -44,8 +44,8 @@ const LOGO_CONTENT_ID = 'sakan-logo';
 type Payload = ReturnType<typeof toPayload>;
 
 /**
- * Sends the logo inside the email rather than as a link, so it shows even when the mail client
- * blocks outside images. Batch sends cannot carry attachments, so they keep the link.
+ * Attach the logo instead of linking it, so it shows even when outside images are blocked. Batch
+ * sends can't carry attachments.
  */
 export function withInlineLogo(payload: Payload) {
   const logoUrl = emailLogoUrl();
@@ -95,7 +95,7 @@ async function sendBatch(client: Resend, batch: EmailMessage[]): Promise<BatchOu
   };
 }
 
-/** Sends many emails in provider batches. Returns how many were sent and failed; never throws. */
+/** Never throws; returns how many were sent and failed. */
 export async function sendEmails(messages: EmailMessage[]) {
   if (!resend) {
     messages.forEach(logInsteadOfSending);

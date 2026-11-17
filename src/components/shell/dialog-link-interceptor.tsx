@@ -16,10 +16,7 @@ function isPlainClick(event: MouseEvent) {
   );
 }
 
-/**
- * Opens dialogs at once: a link that only adds `?dialog=` to the current page changes the
- * address in the browser instead of asking the server to render the whole page again.
- */
+/** Opens dialogs right away by changing the address in the browser, without a server round trip. */
 export function DialogLinkInterceptor() {
   useEffect(() => {
     function openInPlace(event: MouseEvent) {

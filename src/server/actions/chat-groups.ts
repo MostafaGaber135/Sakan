@@ -29,10 +29,7 @@ function refreshChats(workspaceId: string) {
   revalidatePath(workspacePath(workspaceId, 'chat'), 'layout');
 }
 
-/**
- * Runs a group change as the signed-in member, refreshes their chat pages, and tells the group,
- * plus the member and anyone the change removed, so their pages update too.
- */
+/** Also tells the members removed by the change, so their pages update too. */
 async function changeGroup(
   workspaceId: string,
   chatId: string,

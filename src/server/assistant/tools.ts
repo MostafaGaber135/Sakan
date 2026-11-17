@@ -14,8 +14,8 @@ import { isActiveResident, listUserUnits } from '@/server/services/resident';
 import { findUnitsByNumber } from '@/server/services/unit';
 
 /**
- * Who is asking. Every tool works from this, taken from the signed-in session, never from the
- * model's input, so Sakai can only see what the person could see in the app.
+ * Always taken from the session, never from the model, so Sakai only sees what this person could
+ * see.
  */
 export type AssistantViewer = { workspaceId: string; userId: string; role: MemberRole; now: Date };
 
@@ -27,7 +27,7 @@ type ToolSpec<Input extends z.ZodType> = {
   run: (viewer: AssistantViewer, input: z.infer<Input>) => Promise<unknown>;
 };
 
-/** The most rows a tool hands back, so one question never floods the conversation. */
+/** Keeps one question from flooding the conversation. */
 const ROW_LIMIT = 30;
 const BODY_PREVIEW_LENGTH = 400;
 
@@ -266,7 +266,7 @@ const TOOLS = [
   fundBalance,
 ] as ToolSpec<z.ZodType>[];
 
-/** The tool list sent to the model; fixed and in a fixed order, so it stays cached. */
+/** A fixed list in a fixed order, so it stays cached. */
 export const ASSISTANT_TOOLS: Anthropic.Beta.Messages.BetaTool[] = TOOLS.map((tool) => ({
   name: tool.name,
   description: tool.description,
@@ -275,7 +275,6 @@ export const ASSISTANT_TOOLS: Anthropic.Beta.Messages.BetaTool[] = TOOLS.map((to
   eager_input_streaming: true,
 }));
 
-/** Runs one tool call for this viewer; a bad input or unknown tool comes back as an error result. */
 export async function runAssistantTool(viewer: AssistantViewer, name: string, input: unknown) {
   const tool = TOOLS.find((candidate) => candidate.name === name);
   if (!tool) {

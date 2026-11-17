@@ -81,7 +81,9 @@ export function SegmentedControl({ items, label }: { items: NavOption[]; label: 
 type FilterChipsProps = {
   items: NavOption[];
   label: string;
-  /** Tells apart two chip rows with the same label, so their highlights do not slide between them. */
+  /**
+   * Two chip rows with the same label need different keys, or their highlight jumps between them.
+   */
   layoutKey?: string;
 };
 

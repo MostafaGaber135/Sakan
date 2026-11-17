@@ -21,7 +21,6 @@ async function currentSubscription() {
   return registration.pushManager.getSubscription();
 }
 
-/** Turns notifications for new chat messages on or off for this browser. */
 export function NotificationsToggle({ publicKey }: { publicKey: string | null }) {
   const text = useDictionary().chat.notifications;
   const showToast = useToast();

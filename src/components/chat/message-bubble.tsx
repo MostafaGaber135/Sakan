@@ -17,7 +17,6 @@ import { LocationViewer } from './location-viewer';
 import { MessageMedia } from './message-media';
 import { MessageMenu, type MessageHandlers } from './message-menu';
 
-/** Scrolls to a message already on the page and flashes it, as when tapping a quote. */
 export function revealMessage(messageId: string) {
   const element = document.getElementById(messageElementId(messageId));
   if (!element) {
@@ -119,12 +118,11 @@ function Body({ message }: { message: ThreadMessage }) {
   );
 }
 
-/** The size of the map shown in a location message. */
 const LOCATION_MAP = { width: 240, height: 140 };
 
 function SharedLocation({ location }: { location: NonNullable<ThreadMessage['location']> }) {
   const text = useDictionary().chat.location;
-  // The interactive map loads on the first tap, then stays for the next one.
+  // The map loads on the first tap, then stays mounted.
   const [opened, setOpened] = useState(false);
   const [open, setOpen] = useState(false);
 

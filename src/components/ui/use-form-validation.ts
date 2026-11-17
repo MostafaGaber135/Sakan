@@ -12,7 +12,7 @@ import { z } from 'zod';
 
 type FieldErrors = Record<string, string[] | undefined>;
 
-/** The field an event came from: its name, or `data-field` when a hidden input holds the value. */
+/** A hidden input can hold the value, so `data-field` names the field that was really typed in. */
 function fieldNameOf(event: SyntheticEvent<HTMLFormElement>) {
   const target = event.target as Partial<HTMLInputElement>;
   if (typeof target.name === 'string' && target.name) {
@@ -21,10 +21,7 @@ function fieldNameOf(event: SyntheticEvent<HTMLFormElement>) {
   return target.dataset?.field || null;
 }
 
-/**
- * Pass `submit` (the action from useActionState) to send the form without React's automatic
- * reset, so a refused submission keeps what was typed. The form must then clear itself on success.
- */
+/** Pass `submit` so a refused form keeps what was typed. The form must clear itself on success. */
 export function useFormValidation(schema: z.ZodType, submit?: (formData: FormData) => void) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const touched = useRef(new Set<string>());
@@ -115,7 +112,6 @@ export function useFormValidation(schema: z.ZodType, submit?: (formData: FormDat
     return errors[name]?.[0] ?? serverError;
   }
 
-  /** A server message about the whole form, hidden once the form is closed or edited. */
   function formError(serverError?: string) {
     return serverErrorsHidden || editedSinceSubmit.size > 0 ? undefined : serverError;
   }

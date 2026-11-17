@@ -9,7 +9,6 @@ const FORBIDDEN = 403;
 
 type Viewer = { id: string; name: string };
 
-/** Whether this person may listen on the channel; their own updates, their chats, their buildings. */
 async function mayJoin(channelName: string, viewer: Viewer) {
   const channel = parseChannel(channelName);
   if (!channel) {
@@ -25,7 +24,6 @@ async function mayJoin(channelName: string, viewer: Viewer) {
   }
 }
 
-/** Signs the browser's subscription to a private or presence channel, after checking access. */
 export async function POST(request: Request) {
   const pusher = getPusher();
   if (!pusher) {

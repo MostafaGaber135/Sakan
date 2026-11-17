@@ -25,7 +25,6 @@ type ChatSettingsMenuProps = {
   archived: boolean;
 };
 
-/** Mute, pin and archive for one chat, as this person sees it. */
 export function ChatSettingsMenu({
   workspaceId,
   chatId,

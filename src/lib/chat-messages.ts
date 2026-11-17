@@ -5,7 +5,6 @@ const MINUTE_MS = 60 * 1000;
 
 export const EDIT_WINDOW_MS = 15 * MINUTE_MS;
 export const DELETE_FOR_EVERYONE_WINDOW_MS = 60 * MINUTE_MS;
-/** Like WhatsApp, a message can be forwarded to a handful of chats at once. */
 export const FORWARD_MAX_CHATS = 5;
 export const GROUP_DESCRIPTION_MAX_LENGTH = 500;
 export const MESSAGE_PAGE_SIZE = 100;
@@ -37,7 +36,7 @@ export function canDeleteForEveryone(message: SentMessage, viewerId: string, now
 
 const userIds = z.array(z.string()).min(1);
 
-/** What a SYSTEM message records; stored as JSON, so it is validated whenever it is read. */
+/** Stored as JSON, so it's validated every time it's read. */
 export const chatEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('created'), title: z.string() }),
   z.object({ type: z.literal('added'), userIds }),
@@ -86,7 +85,6 @@ function personName(userId: string, context: EventContext, you: string) {
   return context.nameOf(userId) ?? context.text.someone;
 }
 
-/** The sentence a group event reads as, from the viewer's side ("You added Sara"). */
 export function describeChatEvent(event: ChatEvent, context: EventContext) {
   const { text } = context;
   const actor = personName(context.actorId, context, text.you);

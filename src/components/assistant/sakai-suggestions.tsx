@@ -5,7 +5,6 @@ import type { AssistantTurn } from '@/lib/assistant';
 import { cx } from '@/lib/class-names';
 import { useDictionary } from '@/components/i18n/locale-provider';
 
-/** How many follow-up questions sit above the box once the conversation has started. */
 const FOLLOW_UP_COUNT = 3;
 
 type SakaiSuggestionsProps = {
@@ -15,7 +14,6 @@ type SakaiSuggestionsProps = {
   onPick: (question: string) => void;
 };
 
-/** Questions that fit the person's role, leaving out the ones already asked. */
 export function SakaiSuggestions({ role, asked, layout, onPick }: SakaiSuggestionsProps) {
   const text = useDictionary().assistant;
   const askedTexts = new Set(asked.filter((turn) => turn.role === 'user').map((turn) => turn.text));

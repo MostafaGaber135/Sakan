@@ -7,7 +7,6 @@ export type DirectoryChat = { id: string; title: string; avatar: ChatAvatarLook 
 
 const DirectoryContext = createContext<DirectoryChat[]>([]);
 
-/** The viewer's chats, for pickers inside a conversation such as "Forward". */
 export function ChatDirectory({
   chats,
   children,

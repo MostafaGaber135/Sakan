@@ -9,8 +9,8 @@ const TOO_MANY_PINS = `You can pin up to ${MAX_PINNED_CHATS} chats.`;
 type Settings = { mutedUntil?: Date | null; pinnedAt?: Date | null; archivedAt?: Date | null };
 
 /**
- * Saves this person's settings for a chat. In the building chat their row may not exist yet;
- * it starts from when they joined the building, so no unread message is lost.
+ * In the building chat the row may not exist yet; it starts from when they joined, so no unread
+ * message is lost.
  */
 async function saveSettings(
   workspaceId: string,

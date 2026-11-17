@@ -24,7 +24,6 @@ import { pushPublicKey } from '@/server/push';
 import { NotificationsToggle } from '@/components/chat/notifications-toggle';
 import { ChatDirectory } from '@/components/chat/chat-directory';
 
-/** How often an open chat page checks for new messages. */
 const CHAT_POLL_MS = 3000;
 
 type Chat = Awaited<ReturnType<typeof listChats>>[number];

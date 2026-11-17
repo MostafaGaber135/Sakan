@@ -36,7 +36,7 @@ function unitOptionLabel(unit: PayableUnit, text: Dictionary['finance']['payment
     : text.paidUp(unit.label);
 }
 
-/** Says what the typed amount leaves on the unit, so a partial payment is never called "in full". */
+/** So a partial payment is never called "in full". */
 function amountHelper(
   unit: PayableUnit | undefined,
   piasters: number | null,
@@ -81,7 +81,7 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
         ? text.recordedBody(formatEGP(parseEgpToPiasters(amount) ?? 0), unit.label)
         : undefined,
     });
-    // Clearing the amount keeps a second click from recording the same payment again.
+    // Clearing the amount stops a second click from recording the payment twice.
     setAmount('');
     setFormKey((key) => key + 1);
   });

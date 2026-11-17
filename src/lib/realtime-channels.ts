@@ -1,4 +1,4 @@
-/** Realtime channel names, shared by the server that publishes and the browser that listens. */
+/** Shared by the server that publishes and the browser that listens. */
 
 const USER_PREFIX = 'private-user-';
 const CHAT_PREFIX = 'private-chat-';
@@ -7,17 +7,14 @@ const PRESENCE_PREFIX = 'presence-workspace-';
 export const CHATS_CHANGED_EVENT = 'chats-changed';
 export const TYPING_EVENT = 'typing';
 
-/** Tells one person that something in their chats changed, so their open pages refresh. */
 export function userChannel(userId: string) {
   return `${USER_PREFIX}${userId}`;
 }
 
-/** Carries "is typing" for everyone who has the chat open. */
 export function chatChannel(chatId: string) {
   return `${CHAT_PREFIX}${chatId}`;
 }
 
-/** Who in the building has the app open right now. */
 export function presenceChannel(workspaceId: string) {
   return `${PRESENCE_PREFIX}${workspaceId}`;
 }

@@ -39,7 +39,7 @@ export function FeePlanCard({ workspaceId, plan, lastChanged, units }: FeePlanCa
 
   const piasters = parseEgpToPiasters(amount);
   const preview = piasters ? feePlanPreview({ method, amountPiasters: piasters }, units) : null;
-  // Compared as numbers: the saved plan comes back as "100.00" while the field may read "100".
+  // Compare numbers: the saved plan comes back as "100.00" while the field may say "100".
   const changed = method !== plan?.method || piasters !== plan?.amountPiasters;
 
   return (

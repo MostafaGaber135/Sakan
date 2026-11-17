@@ -1,6 +1,6 @@
 /**
- * Each sentence is the text placed around the things it mentions (a unit, a person, a request):
- * parts[0] + thing + parts[1] + thing + parts[2] … Empty parts are skipped.
+ * Each sentence is the text around what it mentions: parts[0] + thing + parts[1] + ... Empty parts
+ * are skipped.
  */
 export const activity = {
   title: 'Activity log',

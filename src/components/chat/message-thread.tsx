@@ -8,14 +8,9 @@ import { Button } from '@/components/ui/button';
 import { MessageBubble, revealMessage, SystemRow } from './message-bubble';
 import type { MessageHandlers } from './message-menu';
 
-/** How close to the bottom still counts as reading the latest messages. */
 const FOLLOW_THRESHOLD_PX = 120;
 const MESSAGE_HASH_PREFIX = '#message-';
 
-/**
- * Keeps the newest message in view while the reader is at the bottom, and keeps the reader's
- * place when older messages are added above.
- */
 function useScrollAnchor(firstId: string | undefined, lastId: string | undefined) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -43,7 +38,7 @@ function useScrollAnchor(firstId: string | undefined, lastId: string | undefined
     }
   }
 
-  // Opening a link to a message (from "Starred messages") scrolls to it instead of the bottom.
+  // A link to a message (from Starred) scrolls to it, not to the bottom.
   useEffect(() => {
     const { hash } = window.location;
     if (hash.startsWith(MESSAGE_HASH_PREFIX)) {

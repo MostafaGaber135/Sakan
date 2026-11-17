@@ -3,7 +3,6 @@ import { MAP_ATTRIBUTION, mapTiles, type Coordinates } from '@/lib/chat-location
 
 type LocationMapProps = { point: Coordinates; width: number; height: number };
 
-/** A still map built from a few tiles, with a pin on the shared point. */
 export function LocationMap({ point, width, height }: LocationMapProps) {
   const tiles = mapTiles(point, width, height);
   return (
@@ -12,7 +11,7 @@ export function LocationMap({ point, width, height }: LocationMapProps) {
       style={{ width, height, maxWidth: '100%' }}
     >
       {tiles.map((tile) => (
-        // Map tiles from OpenStreetMap, laid out by hand; next/image would not add anything.
+        // Plain img tiles; next/image wouldn't help here.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           key={tile.key}

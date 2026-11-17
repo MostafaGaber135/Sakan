@@ -7,7 +7,7 @@ import { useDictionary } from '@/components/i18n/locale-provider';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 
-/** Safari records MP4, the others WebM/Opus; the first one the browser supports wins. */
+/** Safari records MP4, others WebM/Opus; we use the first one the browser supports. */
 const RECORDING_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
 const MAX_RECORDING_MS = 15 * 60 * 1000;
 const TICK_MS = 250;
@@ -29,7 +29,6 @@ function stopTracks(recording: Recording) {
   recording.stream.getTracks().forEach((track) => track.stop());
 }
 
-/** Starts recording on press; while recording, replaces the composer with a timer, cancel and send. */
 export function VoiceRecorder({
   disabled,
   onRecorded,

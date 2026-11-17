@@ -57,7 +57,6 @@ function groupMembersOf(chat: ChatForMember, viewerId: string): GroupMember[] {
   }));
 }
 
-/** Everyone else in the chat, with when they last read it and last had the app open. */
 function receiptPeopleOf(chat: ChatForMember, viewerId: string): ReceiptPerson[] {
   return chat.participants
     .filter(({ userId }) => userId !== viewerId)

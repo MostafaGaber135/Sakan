@@ -6,7 +6,6 @@ import { useThemePreference } from './theme-store';
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-/** Keeps the page's colours on the chosen theme, following the device when it is "system". */
 export function ThemeSync({ preference }: { preference: ThemePreference }) {
   const current = useThemePreference(preference);
 

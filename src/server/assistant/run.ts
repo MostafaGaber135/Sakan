@@ -8,7 +8,7 @@ type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;
 type ToolUseBlock = Anthropic.Beta.Messages.BetaToolUseBlock;
 type ToolResult = Anthropic.Beta.Messages.BetaToolResultBlockParam;
 
-/** What the loop needs from the SDK; tests hand in a fake. */
+/** Tests pass in a fake. */
 export type ModelStream = AsyncIterable<Anthropic.Beta.Messages.BetaRawMessageStreamEvent> & {
   finalMessage(): Promise<Anthropic.Beta.Messages.BetaMessage>;
 };
@@ -16,7 +16,7 @@ export type OpenModelStream = (params: StreamParams) => ModelStream;
 
 const MODEL = 'claude-opus-5-5';
 const MAX_TOKENS = 16000;
-/** Model calls allowed for one question; a lookup needs one or two. */
+/** A lookup needs one or two calls. */
 const MAX_ROUNDS = 6;
 /** If Opus declines a request, the API retries it on its default fallback model. */
 const SERVER_SIDE_FALLBACK_BETA = 'server-side-fallback-2026-07-01';
@@ -51,7 +51,6 @@ async function runToolCalls(viewer: AssistantViewer, calls: ToolUseBlock[]): Pro
   );
 }
 
-/** Answers the last question in `turns`, streaming the reply as it is written. */
 export async function* runAssistant({
   openStream,
   viewer,
@@ -118,7 +117,6 @@ export async function* runAssistant({
   yield { type: 'error', reason: 'too-long' };
 }
 
-/** Maps an API failure to what the person is told; anything unexpected is a plain failure. */
 export function failureReason(error: unknown): 'busy' | 'failed' {
   const status = error instanceof Anthropic.APIError ? (error.status ?? 0) : 0;
   return status === TOO_MANY_REQUESTS || status >= FIRST_SERVER_ERROR ? 'busy' : 'failed';

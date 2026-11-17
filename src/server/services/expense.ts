@@ -119,7 +119,7 @@ export async function recordExpense(
   );
 }
 
-/** Each unit's share gets an opposite entry, so statements keep both and balances drop back. */
+/** Each unit's share gets an opposite entry, so statements keep both. */
 async function reverseExpenseShares(
   transaction: Prisma.TransactionClient,
   expenseId: string,

@@ -1,5 +1,3 @@
-/** Per-person chat settings: mute, pin and archive, as WhatsApp has them. */
-
 const HOUR_MS = 60 * 60 * 1000;
 
 export const MUTE_OPTIONS = ['8h', '1w', 'always'] as const;
@@ -37,7 +35,6 @@ export function isArchived(archivedAt: Date | null, lastMessageAt: Date | null) 
 
 type Sortable = { pinnedAt: Date | null; activityAt: Date };
 
-/** Pinned chats first, the most recently pinned on top; then the rest by latest activity. */
 export function byPinThenActivity(first: Sortable, second: Sortable) {
   if (first.pinnedAt && second.pinnedAt) {
     return second.pinnedAt.getTime() - first.pinnedAt.getTime();

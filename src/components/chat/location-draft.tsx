@@ -7,7 +7,7 @@ import { useDictionary } from '@/components/i18n/locale-provider';
 import { useToast } from '@/components/ui/toast';
 import { LocationMap } from './location-map';
 
-/** GPS first; a computer without one answers from Wi-Fi and the network instead. */
+/** Try GPS first; computers without it fall back to Wi-Fi and network location. */
 const PRECISE_POSITION: PositionOptions = {
   enableHighAccuracy: true,
   timeout: 10_000,
@@ -60,7 +60,6 @@ function readPositionWith(options: PositionOptions): Promise<FoundLocation> {
   });
 }
 
-/** Asks the browser where the device is; tells the person when it cannot. */
 export function useDevicePosition() {
   const text = useDictionary().chat.location;
   const showToast = useToast();
@@ -81,7 +80,6 @@ export function useDevicePosition() {
   return { finding, find };
 }
 
-/** The location waiting to be sent in a chat. */
 export function useChosenLocation() {
   const [state, setState] = useState<LocationState>({ status: 'idle' });
   return {
@@ -91,7 +89,6 @@ export function useChosenLocation() {
   };
 }
 
-/** The size of the map shown before a location is sent. */
 const DRAFT_MAP = { width: 96, height: 64 };
 
 export function LocationDraftBar({

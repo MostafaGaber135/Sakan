@@ -4,7 +4,7 @@ import { BRAND_BACKGROUND, BRAND_COLOR } from '@/lib/brand';
 const LOGO_PATH = '/icon/192';
 const LOGO_SIZE = 32;
 
-/** Where the logo is online; single emails swap it for an inline copy (see server/email.ts). */
+/** Single emails swap this for an inline copy (see server/email.ts). */
 export function emailLogoUrl() {
   return absoluteUrl(LOGO_PATH);
 }
@@ -15,12 +15,11 @@ export type EmailParts = {
   greeting?: string;
   paragraphs: string[];
   action?: { label: string; url: string };
-  /** A one-time code, shown large and left to right; account emails carry this instead of a link. */
+  /** Account emails carry a code instead of a link. */
   code?: string;
   footnote?: string;
 };
 
-/** Language-dependent text and direction around the message itself. */
 export type EmailChrome = {
   direction: 'ltr' | 'rtl';
   lang: string;

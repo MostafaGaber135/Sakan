@@ -114,7 +114,7 @@ const spreadsheetFormatter = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 
-/** Cairo time as "2026-11-14 16:16", which Excel and Sheets read as a date they can sort by. */
+/** Excel and Sheets read "2026-11-14 16:16" as a sortable date. */
 export function formatCairoSpreadsheetDateTime(date: Date) {
   const parts = Object.fromEntries(
     spreadsheetFormatter.formatToParts(date).map((part) => [part.type, part.value]),

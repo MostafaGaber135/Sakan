@@ -6,7 +6,7 @@ type RouteContext = {
   params: Promise<{ workspaceId: string }>;
 };
 
-/** Polled by an open chat page; the page re-renders only when this value changes. */
+/** Open chat pages poll this and only re-render when it changes. */
 export async function GET(_request: Request, { params }: RouteContext) {
   const session = await getSession();
   if (!session) {
