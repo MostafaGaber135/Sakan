@@ -72,7 +72,8 @@
       "ClaudeInChromeDomain(web.whatsapp.com)",
       "Bash(powershell -Command 'Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '\\\\''next start'\\\\'' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }')",
       "Bash(git branch *)",
-      "Bash(git ls-remote *)"
+      "Bash(git ls-remote *)",
+      "PowerShell($p='SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\CapabilityAccessManager\\\\ConsentStore\\\\location'; \"Device \\(Location services\\): \" + \\(Get-ItemProperty \"HKLM:\\\\$p\" -ErrorAction SilentlyContinue\\).Value; \"Apps: \" + \\(Get-ItemProperty \"HKCU:\\\\$p\" -ErrorAction SilentlyContinue\\).Value; \"Desktop apps: \" + \\(Get-ItemProperty \"HKCU:\\\\$p\\\\NonPackaged\" -ErrorAction SilentlyContinue\\).Value; \"Location service: \" + \\(Get-Service lfsvc\\).Status; Select-String -Path d:\\\\Projects\\\\sakan\\\\src\\\\server\\\\email.ts -Pattern \"EMAIL_FROM|resend.dev\" | ForEach-Object { $_.Line.Trim\\(\\) })"
     ],
     "additionalDirectories": [
       "C:\\Users\\mosta\\Desktop"
