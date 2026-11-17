@@ -735,6 +735,38 @@ test.describe('admin workspace', () => {
   });
 });
 
+test.describe('workspace address', () => {
+  test('picking the address on the map keeps the create dialog open and fills the address', async ({
+    browser,
+  }) => {
+    const { context, page } = await signedInPage(browser, 'admin');
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 30.0459, longitude: 31.2243, accuracy: 15 });
+    await context.route('https://nominatim.openstreetmap.org/**', (route) =>
+      route.fulfill({
+        json: { address: { road: 'Tahrir Street', suburb: 'Dokki', city: 'Giza' } },
+      }),
+    );
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Create workspace' }).first().click();
+    const create = page.getByRole('dialog', { name: 'Create workspace' });
+    await expect(create).toBeVisible();
+
+    await create.getByRole('button', { name: 'Pick on the map' }).click();
+    const map = page.getByRole('dialog', { name: "Where's the building?" });
+    await expect(map).toBeVisible();
+    await expect(create).toBeVisible();
+
+    await map.getByRole('button', { name: 'Use my location' }).click();
+    await map.getByRole('button', { name: 'Use this address' }).click();
+
+    await expect(map).toBeHidden();
+    await expect(create).toBeVisible();
+    await expect(create.getByLabel(/Address/)).toHaveValue('Tahrir Street, Dokki, Giza');
+    await context.close();
+  });
+});
+
 test.describe('platform', () => {
   test('PWA manifest, icons, service worker and offline page are served', async ({ request }) => {
     for (const path of [
