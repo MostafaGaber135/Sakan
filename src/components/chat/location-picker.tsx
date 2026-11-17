@@ -21,10 +21,22 @@ type LocationPickerProps = {
   open: boolean;
   onClose: () => void;
   onChoose: (location: FoundLocation) => void;
+  /** Defaults to sharing a location in a chat. */
+  title?: string;
+  /** Defaults to "Use this location". */
+  chooseLabel?: string;
+  busy?: boolean;
 };
 
 /** Pick a place: jump to a governorate, use the device's position, or tap the map. */
-export function LocationPicker({ open, onClose, onChoose }: LocationPickerProps) {
+export function LocationPicker({
+  open,
+  onClose,
+  onChoose,
+  title,
+  chooseLabel,
+  busy = false,
+}: LocationPickerProps) {
   const dictionary = useDictionary();
   const text = dictionary.chat.location;
   const locale = useLocale();
@@ -58,15 +70,20 @@ export function LocationPicker({ open, onClose, onChoose }: LocationPickerProps)
       open={open}
       onClose={onClose}
       size="lg"
-      title={text.pickTitle}
+      title={title ?? text.pickTitle}
       description={text.pickHint}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
             {dictionary.common.cancel}
           </Button>
-          <Button variant="primary" disabled={!point} onClick={() => point && onChoose(point)}>
-            {text.useThis}
+          <Button
+            variant="primary"
+            disabled={!point}
+            loading={busy}
+            onClick={() => point && onChoose(point)}
+          >
+            {chooseLabel ?? text.useThis}
           </Button>
         </>
       }

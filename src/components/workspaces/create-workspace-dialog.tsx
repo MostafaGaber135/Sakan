@@ -11,6 +11,7 @@ import { CREATE_WORKSPACE_DIALOG } from '@/lib/dialogs';
 import { useFormValidation } from '@/components/ui/use-form-validation';
 import { createWorkspaceSchema } from '@/lib/validators/workspace';
 import { useDictionary } from '@/components/i18n/locale-provider';
+import { AddressField } from './address-field';
 
 const INITIAL_STATE: WorkspaceFormState = {};
 
@@ -36,13 +37,10 @@ export function CreateWorkspaceDialog() {
             required
           />
         </Field>
-        <Field label={text.address} optional error={errorFor('address', state.fieldErrors)}>
-          <Input
-            name="address"
-            defaultValue={state.values?.address}
-            placeholder={text.addressPlaceholder}
-          />
-        </Field>
+        <AddressField
+          defaultValue={state.values?.address}
+          error={errorFor('address', state.fieldErrors)}
+        />
         <div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-border bg-surface-2 px-6 py-3.5 sm:rounded-b-lg">
           <Button variant="ghost" onClick={close}>
             {dictionary.common.cancel}

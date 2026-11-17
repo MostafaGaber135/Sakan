@@ -29,6 +29,10 @@ export const workspaces = {
     namePlaceholder: 'Palm Residence, Sheikh Zayed',
     address: 'Address',
     addressPlaceholder: 'Street, district, city',
+    pickOnMap: 'Pick on the map',
+    mapTitle: "Where's the building?",
+    useAddress: 'Use this address',
+    addressNotFound: 'No address was found for that spot. Type it in instead.',
     submit: 'Create workspace',
   },
   invitation: {

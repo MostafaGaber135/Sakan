@@ -140,9 +140,15 @@ export function NewChatButtons({ workspaceId, members }: Props) {
       >
         {text.newMessage.open}
       </Button>
-      <Button size="sm" icon={Users} onClick={() => setOpen('group')}>
-        {text.newGroup.open}
-      </Button>
+      {/* Icon only: the chat list is narrow, and with its label the row pushed the star out. */}
+      <Button
+        size="sm"
+        iconOnly
+        icon={Users}
+        aria-label={text.newGroup.open}
+        title={text.newGroup.open}
+        onClick={() => setOpen('group')}
+      />
       <NewMessageDialog
         workspaceId={workspaceId}
         members={members}
