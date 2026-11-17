@@ -1,4 +1,5 @@
 import { MAP_TILE_ORIGIN } from './chat-location';
+import { GEOCODER_ORIGIN } from './reverse-geocode';
 
 export const NONCE_HEADER = 'x-nonce';
 export const CSP_HEADER = 'Content-Security-Policy';
@@ -23,7 +24,7 @@ export function buildContentSecurityPolicy({ nonce, isDev }: PolicyOptions) {
     `img-src 'self' data: blob: ${MAP_TILE_ORIGIN}`,
     "media-src 'self' blob:",
     "font-src 'self'",
-    `connect-src 'self' ${BLOB_UPLOAD_ORIGINS} ${REALTIME_ORIGINS}${isDev ? ' ws:' : ''}`,
+    `connect-src 'self' ${BLOB_UPLOAD_ORIGINS} ${REALTIME_ORIGINS} ${GEOCODER_ORIGIN}${isDev ? ' ws:' : ''}`,
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",

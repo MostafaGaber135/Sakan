@@ -144,7 +144,7 @@ export default async function ChatLayout({
           <>
             <div className="flex items-center gap-2 border-b border-border p-3">
               <NewChatButtons workspaceId={workspaceId} members={others} />
-              <span className="ms-auto flex items-center gap-1">
+              <span className="ms-auto flex shrink-0 items-center gap-1">
                 <NotificationsToggle publicKey={pushPublicKey()} />
                 <Link
                   href={chatStarredPath(workspaceId)}

@@ -40,6 +40,10 @@ export const workspaces: typeof englishWorkspaces = {
     namePlaceholder: 'بالم ريزيدنس، الشيخ زايد',
     address: 'العنوان',
     addressPlaceholder: 'الشارع، الحي، المدينة',
+    pickOnMap: 'اختيار على الخريطة',
+    mapTitle: 'أين يقع العقار؟',
+    useAddress: 'استخدم هذا العنوان',
+    addressNotFound: 'لم نجد عنوانًا لهذا المكان. اكتبه بنفسك.',
     submit: 'إنشاء مساحة العمل',
   },
   invitation: {

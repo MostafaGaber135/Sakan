@@ -125,16 +125,19 @@ export default async function PollsPage({
               title={text.noOpenTitle}
               body={canManage ? text.noOpenManager : text.noOpenMember}
               action={
+                // On a computer the page header already has this button; phones only get a "+".
                 canManage && (
-                  <ButtonLink
-                    href={newPollHref}
-                    variant="primary"
-                    size="sm"
-                    icon={Plus}
-                    scroll={false}
-                  >
-                    {text.newPoll}
-                  </ButtonLink>
+                  <span className="md:hidden">
+                    <ButtonLink
+                      href={newPollHref}
+                      variant="primary"
+                      size="sm"
+                      icon={Plus}
+                      scroll={false}
+                    >
+                      {text.newPoll}
+                    </ButtonLink>
+                  </span>
                 )
               }
             />

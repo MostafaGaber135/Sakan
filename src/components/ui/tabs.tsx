@@ -24,7 +24,7 @@ export function Tabs({ items, label }: { items: NavOption[]; label: string }) {
   return (
     <nav
       aria-label={label}
-      className="flex scrollbar-none gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)]"
+      className="scrollbar-none flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)]"
     >
       {items.map((item) => (
         <Link
@@ -78,7 +78,14 @@ export function SegmentedControl({ items, label }: { items: NavOption[]; label: 
   );
 }
 
-export function FilterChips({ items, label }: { items: NavOption[]; label: string }) {
+type FilterChipsProps = {
+  items: NavOption[];
+  label: string;
+  /** Tells apart two chip rows with the same label, so their highlights do not slide between them. */
+  layoutKey?: string;
+};
+
+export function FilterChips({ items, label, layoutKey = label }: FilterChipsProps) {
   return (
     <nav aria-label={label} className="flex flex-wrap gap-2">
       {items.map((item) => (
@@ -96,7 +103,7 @@ export function FilterChips({ items, label }: { items: NavOption[]; label: strin
         >
           {item.active && (
             <ActiveIndicator
-              layoutId={`chips-${label}`}
+              layoutId={`chips-${layoutKey}`}
               className="-inset-px rounded-full bg-text"
             />
           )}

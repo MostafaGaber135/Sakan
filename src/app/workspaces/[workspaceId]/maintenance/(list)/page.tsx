@@ -246,6 +246,7 @@ export default async function MaintenancePage({
         <div className="md:hidden">
           <FilterChips
             label={text.status}
+            layoutKey="status-phone"
             items={[
               {
                 href: link({ status: null, [PAGE_PARAM]: null }),
