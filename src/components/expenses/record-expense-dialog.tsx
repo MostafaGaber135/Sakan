@@ -137,7 +137,7 @@ export function RecordExpenseDialog({ workspaceId, units, today }: RecordExpense
   );
   const { formProps, errorFor, formError, reset } = useFormValidation(expenseSchema, formAction);
 
-  // Closing, saved or not, starts the next opening from a blank form without old errors.
+  // Closing, saved or not, means the next open starts with a blank form.
   const closeFresh = () => {
     setFormKey((key) => key + 1);
     setAmount('');

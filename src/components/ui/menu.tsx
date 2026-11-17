@@ -25,7 +25,7 @@ type MenuProps = {
     onClick: () => void;
   }) => ReactNode;
   align?: 'start' | 'end';
-  /** For menus inside a scrolling area, which would otherwise cut them off. */
+  /** For menus in a scrolling area, which would otherwise get cut off. */
   floating?: boolean;
   className?: string;
   children: ReactNode;
@@ -43,8 +43,7 @@ type FloatingPanelProps = {
 };
 
 /**
- * Drawn on top of the page, next to its button and kept on screen, so a scrolling list
- * around the button cannot cut it off. Scrolling or resizing closes it.
+ * Drawn on top of the page so a scrolling list can't cut it off. Scrolling or resizing closes it.
  */
 function FloatingPanel({ id, anchorRef, panelRef, align, onClose, children }: FloatingPanelProps) {
   useLayoutEffect(() => {

@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3100';
 
-// The specs read English labels; Arabic is the app default, so pin English unless a test opts out.
+// Tests read English labels, so use English unless a test says otherwise.
 export const ENGLISH = {
   cookies: [
     {

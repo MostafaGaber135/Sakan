@@ -14,7 +14,6 @@ export type MessageHandlers = {
   onForward: (message: ThreadMessage) => void;
   onReact: (message: ThreadMessage, emoji: string | null) => void;
   onToggleStar: (message: ThreadMessage) => void;
-  /** Only where "read by" makes sense: own messages in groups and the building chat. */
   onInfo?: (message: ThreadMessage) => void;
 };
 

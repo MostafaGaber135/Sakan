@@ -3,7 +3,7 @@ import { getViewableGroupPhoto } from '@/server/services/chat-groups';
 import { readFile } from '@/server/storage';
 import { notFoundResponse, privateFileResponse } from '@/server/http';
 
-/** Versioned by the path's query, so a changed photo gets a new URL. */
+/** The query is the version, so a new photo gets a new URL. */
 const PHOTO_CACHE_CONTROL = 'private, max-age=86400';
 
 type RouteContext = {

@@ -9,7 +9,7 @@ export function useUrlDialog(name: string, linkedParams: readonly string[] = [])
   const searchParams = useSearchParams();
   const open = searchParams.get(DIALOG_PARAM) === name;
 
-  // Only the address changes, so the dialog closes at once without rendering the page again.
+  // Only the address changes, so the dialog closes at once without a server render.
   const close = useCallback(() => {
     window.history.replaceState(
       null,

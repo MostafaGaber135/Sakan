@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 
 type CodeInputProps = Omit<ComponentProps<typeof Input>, 'value' | 'onChange' | 'type' | 'name'>;
 
-/** The one-time code field: digits only, left to right, and filled by the phone's code suggestion. */
+/** Digits only, left to right, and the phone can fill in the code. */
 export function CodeInput(props: CodeInputProps) {
   const [code, setCode] = useState('');
   return (

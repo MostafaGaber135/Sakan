@@ -43,7 +43,7 @@ type UnitsTableProps = {
   sortHref: (column: UnitSortColumn) => string;
   sort: { column: UnitSortColumn; direction: SortDirection };
   totals: { count: number; areaSqm: number; occupants: number; owedPiasters: number };
-  /** Beside the unit panel: floor, occupants, residents and the status word (the balance colour says it) make room for the balance. */
+  /** Next to the unit panel, some columns hide to make room for the balance. */
   compact?: boolean;
 };
 
@@ -80,7 +80,6 @@ function ResidentsCell({ unit, text }: { unit: UnitRow; text: TableText }) {
   );
 }
 
-/** The number on one line; the building, when another building repeats the number, small below it. */
 function UnitName({ unit, repeated }: { unit: UnitRow; repeated: boolean }) {
   return (
     <span className="flex flex-col">

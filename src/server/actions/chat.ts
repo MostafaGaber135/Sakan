@@ -36,7 +36,6 @@ import {
   toggleStar,
 } from '@/server/services/chat-messages';
 
-/** The signed-in member, and the chat when they may read it; a 404 otherwise. */
 async function requireChat(workspaceId: string, chatId: string) {
   const { user } = await requireMember(workspaceId);
   const chat = await findChatForMember(workspaceId, chatId, user.id);
@@ -50,7 +49,6 @@ async function messageRateLimit(userId: string) {
   return checkRateLimits([rateLimitCheck('chatMessage', userId)]);
 }
 
-/** Re-renders the chat for the person who acted, and tells everyone else in it right after. */
 function publishChat(workspaceId: string, chatId: string, newMessageId?: string) {
   refreshChat(workspaceId, chatId);
   after(async () => {
@@ -90,7 +88,7 @@ export async function sendMessageAction(
   return { success: true };
 }
 
-/** Turns a file the browser already uploaded into a message, after the server checks it. */
+/** The browser already uploaded the file; the server checks it before making the message. */
 export async function sendMediaMessageAction(
   workspaceId: string,
   chatId: string,
@@ -244,13 +242,11 @@ export async function forwardMessageAction(
   return { success: true };
 }
 
-/** Shows the others in the chat that this person is typing; the browser sends it every few seconds. */
 export async function typingAction(workspaceId: string, chatId: string, socketId: string) {
   const { user } = await requireChat(workspaceId, chatId);
   await announceTyping(chatId, { id: user.id, name: user.name }, socketId);
 }
 
-/** The page of messages just before the given one, for "Load older messages". */
 export async function loadOlderMessagesAction(
   workspaceId: string,
   chatId: string,

@@ -8,9 +8,9 @@ import { pollExists } from '@/server/services/poll';
 import { isActiveResident } from '@/server/services/resident';
 import { getUnit } from '@/server/services/unit';
 
-/*
- * Each check runs in the layout of a page about one record, before its loading screen starts the
- * response, so a missing record — or one the viewer may not see — answers with a real 404.
+/**
+ * These run in the record's layout, before its loading screen starts the response, so a missing
+ * record gets a real 404.
  */
 
 export async function requireVisibleUnit(workspaceId: string, unitId: string) {

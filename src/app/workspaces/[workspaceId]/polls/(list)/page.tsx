@@ -125,7 +125,7 @@ export default async function PollsPage({
               title={text.noOpenTitle}
               body={canManage ? text.noOpenManager : text.noOpenMember}
               action={
-                // On a computer the page header already has this button; phones only get a "+".
+                // The page header already has this button on computers; phones only get a +.
                 canManage && (
                   <span className="md:hidden">
                     <ButtonLink

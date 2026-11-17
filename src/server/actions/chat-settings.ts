@@ -11,7 +11,6 @@ import { isMuteOption, type MuteOption } from '@/lib/chat-preferences';
 import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 
-/** Saves one of the person's own chat settings and refreshes their chat pages. */
 async function changeSetting(
   workspaceId: string,
   change: (userId: string) => Promise<void>,
@@ -57,7 +56,6 @@ const subscriptionSchema = z.object({
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
 });
 
-/** Remembers this browser so it gets notifications for new messages. */
 export async function savePushSubscriptionAction(subscription: unknown): Promise<FormState> {
   const user = await requireUser();
   const parsed = subscriptionSchema.safeParse(subscription);

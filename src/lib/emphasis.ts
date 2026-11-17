@@ -3,8 +3,8 @@ export type TextPart = { text: string; bold: boolean };
 const BOLD = /\*\*(.+?)\*\*/g;
 
 /**
- * Splits a reply into plain and **bold** parts, so a model's markdown bold reads as bold instead
- * of showing its asterisks. Nothing else is interpreted, and the parts are rendered as text.
+ * Shows a model's **bold** as bold instead of asterisks. Nothing else is parsed, and it all renders
+ * as text.
  */
 export function splitEmphasis(text: string): TextPart[] {
   const parts: TextPart[] = [];

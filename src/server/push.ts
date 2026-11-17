@@ -9,7 +9,6 @@ import { chatPath } from '@/lib/paths';
 
 /** A message older than this is not worth buzzing a phone for once it comes back online. */
 const NOTIFICATION_TTL_SECONDS = 24 * 60 * 60;
-/** The push service answers these when a subscription is gone for good. */
 const GONE_STATUSES = new Set([404, 410]);
 
 function readConfig() {
@@ -21,7 +20,7 @@ function readConfig() {
 
 let configured: boolean | undefined;
 
-/** Whether notifications are set up; they are skipped quietly when the keys are missing. */
+/** Skipped quietly when the keys are missing. */
 export function pushEnabled() {
   if (configured === undefined) {
     const config = readConfig();
@@ -33,7 +32,6 @@ export function pushEnabled() {
   return configured;
 }
 
-/** The public key the browser subscribes with, or null when notifications are not set up. */
 export function pushPublicKey() {
   return readConfig()?.publicKey ?? null;
 }
@@ -74,7 +72,6 @@ function payloadFor(message: Message, locale: string | null) {
   return JSON.stringify({ ...content, url: absoluteUrl(chatPath(workspaceId, id)), tag: id });
 }
 
-/** Sends a phone or desktop notification for a new message to everyone who should get one. */
 export async function pushNewMessage(messageId: string) {
   if (!pushEnabled()) {
     return;

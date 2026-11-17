@@ -36,7 +36,7 @@ export function assignmentNote(assigneeName: string) {
   return `${ASSIGNMENT_NOTE_PREFIX}${assigneeName}`;
 }
 
-/** The assignee named in a stored assignment note, so it can be written in the reader's language. */
+/** So the assignee can be written in the reader's language. */
 export function assigneeOfNote(body: string) {
   return body.startsWith(ASSIGNMENT_NOTE_PREFIX) ? body.slice(ASSIGNMENT_NOTE_PREFIX.length) : null;
 }

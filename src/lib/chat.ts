@@ -30,7 +30,6 @@ export function chatTitle(chat: TitledChat, viewerId: string, text: TitleText) {
   return other?.name ?? text.formerMember;
 }
 
-/** Messages from the same person within a few minutes read as one block. */
 const GROUPING_WINDOW_MS = 5 * 60 * 1000;
 
 type Sent = { authorId: string; createdAt: Date };

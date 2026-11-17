@@ -9,7 +9,7 @@ import { useDictionary } from '@/components/i18n/locale-provider';
 import { ButtonLink } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 
-/** Media keeps a steady box while it loads, from the sizes stored with it. */
+/** Keep a steady box while media loads, using its stored size. */
 const MEDIA_MAX_HEIGHT_PX = 320;
 
 function aspectStyle(media: ThreadMedia) {
@@ -29,7 +29,7 @@ function Photo({ media }: { media: ThreadMedia }) {
         aria-label={text.viewPhoto}
         className="block overflow-hidden rounded-xl"
       >
-        {/* Private, member-only files served by our own route; next/image would not add anything. */}
+        {/* Private files from our own route; next/image wouldn't help. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={media.url}

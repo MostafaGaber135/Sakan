@@ -33,7 +33,7 @@ export async function recordAudit(entry: AuditEntry) {
   }
 }
 
-/** Runs the operation and its audit entry in one transaction: both are saved, or neither. */
+/** Both are saved, or neither. */
 export async function withAudit<Result>(
   operation: (transaction: Prisma.TransactionClient) => Promise<Result>,
   entryFor: (result: Result) => AuditEntry | null,

@@ -23,7 +23,7 @@ function readConfig() {
 
 let client: Pusher | null | undefined;
 
-/** The Pusher client, or null when the keys are not set and chats fall back to polling. */
+/** Null when the keys aren't set; chats fall back to polling. */
 export function getPusher() {
   if (client === undefined) {
     const config = readConfig();
@@ -32,7 +32,6 @@ export function getPusher() {
   return client;
 }
 
-/** The public half of the configuration, for the browser to connect with. */
 export function realtimeConfig(): RealtimeConfig | null {
   const config = readConfig();
   return config ? { key: config.key, cluster: config.cluster } : null;
@@ -60,7 +59,7 @@ async function safely(task: () => Promise<void>) {
 
 type ChangeOptions = { alsoNotify?: string[]; except?: string };
 
-/** Tells everyone in a chat (and anyone just removed from it) to refresh their open chat pages. */
+/** Includes anyone just removed from it. */
 export async function announceChatChange(chatId: string, options: ChangeOptions = {}) {
   if (!getPusher()) {
     return;
@@ -74,7 +73,6 @@ export async function announceChatChange(chatId: string, options: ChangeOptions 
   });
 }
 
-/** Shows "is typing" to the others who have the chat open; never echoed to the typist. */
 export async function announceTyping(
   chatId: string,
   person: { id: string; name: string },

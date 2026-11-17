@@ -3,7 +3,7 @@ export type PaymentOutcome =
   | { kind: 'leavesOwing'; piasters: number }
   | { kind: 'leavesCredit'; piasters: number };
 
-/** What a payment of `amount` leaves on a unit that owes `balance` (below zero means credit). */
+/** Below zero means credit. */
 export function paymentOutcome(balance: number, amount: number | null): PaymentOutcome | null {
   if (!amount) {
     return null;

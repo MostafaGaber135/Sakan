@@ -6,7 +6,7 @@ import { errorReference } from '@/components/ui/error-details';
 import { StatusScreen } from '@/components/ui/status-screen';
 import './globals.css';
 
-// This screen replaces the root layout, so the reader's language isn't known: show both.
+// This screen replaces the root layout, so we don't know the language. Show both.
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   return (
     <html lang="ar" dir="rtl" data-theme="light">

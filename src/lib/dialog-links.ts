@@ -1,9 +1,6 @@
 import { DIALOG_PARAM } from '@/lib/dialogs';
 
-/**
- * Whether following `target` from `current` only opens a dialog on the same page. Dialogs read
- * their parameters in the browser, so such a link needs no trip to the server.
- */
+/** Dialogs read their params in the browser, so such a link needs no server trip. */
 export function opensDialogInPlace(current: URL, target: URL) {
   return (
     target.origin === current.origin &&
@@ -12,7 +9,6 @@ export function opensDialogInPlace(current: URL, target: URL) {
   );
 }
 
-/** The address with the dialog and its own parameters taken off. */
 export function withoutDialog(url: URL, linkedParams: readonly string[]) {
   const next = new URL(url);
   for (const param of [DIALOG_PARAM, ...linkedParams]) {

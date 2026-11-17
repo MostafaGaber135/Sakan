@@ -13,13 +13,12 @@ import { LocationPicker } from '@/components/chat/location-picker';
 
 type AddressFieldProps = { defaultValue?: string; error?: string };
 
-/** The address is typed, or filled in from a spot picked on the map and then edited. */
 export function AddressField({ defaultValue = '', error }: AddressFieldProps) {
   const text = useDictionary().workspaces.createDialog;
   const locale = useLocale();
   const showToast = useToast();
   const [address, setAddress] = useState(defaultValue);
-  // The map loads the first time it opens, then stays for the next time.
+  // The map loads the first time, then stays mounted.
   const [mapOpened, setMapOpened] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [looking, setLooking] = useState(false);

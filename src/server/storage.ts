@@ -18,7 +18,7 @@ export async function readFile(pathname: string) {
   return { stream: result.stream, contentType: result.blob.contentType };
 }
 
-/** Reads a file, or the part a browser asked for with a Range header (needed to seek in videos). */
+/** Supports Range requests, which video seeking needs. */
 export async function readFilePart(pathname: string, range: string | null) {
   const result = await get(pathname, {
     access: 'private',
@@ -35,7 +35,6 @@ export async function readFilePart(pathname: string, range: string | null) {
   };
 }
 
-/** The size and type of a stored file, or null when nothing was uploaded there. */
 export async function describeFile(pathname: string) {
   try {
     const blob = await head(pathname);

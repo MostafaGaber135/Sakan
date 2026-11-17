@@ -94,7 +94,7 @@ export async function searchUnits(
   });
 }
 
-/** Units whose number matches, ignoring case and spaces; a number can repeat across buildings. */
+/** Ignores case and spaces; a number can repeat across buildings. */
 export async function findUnitsByNumber(workspaceId: string, number: string) {
   return prisma.unit.findMany({
     where: { workspaceId, number: { equals: number.trim(), mode: 'insensitive' } },

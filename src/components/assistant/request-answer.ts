@@ -5,7 +5,7 @@ import {
   type AssistantTurn,
 } from '@/lib/assistant';
 
-/** Why an answer did not arrive; `limited` means the person asked too many questions this hour. */
+/** `limited` means they asked too many questions this hour. */
 export type SakaiFailure = AssistantFailure | 'limited';
 
 const TOO_MANY_REQUESTS = 429;
@@ -17,7 +17,6 @@ type RequestAnswerInput = {
   onEvent: (event: Exclude<AssistantEvent, { type: 'error' }>) => void;
 };
 
-/** Asks Sakai and hands each streamed event to `onEvent`; resolves to the failure, if any. */
 export async function requestAnswer({
   workspaceId,
   turns,

@@ -140,7 +140,7 @@ export function NewChatButtons({ workspaceId, members }: Props) {
       >
         {text.newMessage.open}
       </Button>
-      {/* Icon only: the chat list is narrow, and with its label the row pushed the star out. */}
+      {/* Icon only: with a label the row was too wide for the narrow list. */}
       <Button
         size="sm"
         iconOnly

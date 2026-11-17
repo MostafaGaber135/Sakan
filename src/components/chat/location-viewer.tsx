@@ -15,7 +15,6 @@ type LocationViewerProps = {
   mapUrl: string;
 };
 
-/** Shows a shared location inside the app; Google Maps stays one tap away. */
 export function LocationViewer({ open, onClose, point, mapUrl }: LocationViewerProps) {
   const dictionary = useDictionary();
   const text = dictionary.chat.location;

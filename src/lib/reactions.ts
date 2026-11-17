@@ -1,9 +1,7 @@
-/** Quick reactions under a comment, in the order they are shown. */
 export const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
 
 export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
 
-/** Emojis offered while writing a comment. */
 export const COMPOSER_EMOJIS = [
   '😀',
   '😂',
@@ -52,7 +50,6 @@ export type ReactionSummary = {
   names: string[];
 };
 
-/** Groups a comment's reactions by emoji, in display order, leaving out unused ones. */
 export function summarizeReactions(rows: ReactionRow[], viewerId: string): ReactionSummary[] {
   return REACTION_EMOJIS.flatMap((emoji) => {
     const matching = rows.filter((row) => row.emoji === emoji);
@@ -70,7 +67,7 @@ export function summarizeReactions(rows: ReactionRow[], viewerId: string): React
   });
 }
 
-/** The summary after the viewer toggles one emoji, for showing the change before the server answers. */
+/** Lets the UI show the change before the server answers. */
 export function toggleInSummary(
   summary: ReactionSummary[],
   emoji: ReactionEmoji,
@@ -105,7 +102,6 @@ function toggledEntry(
   return { ...current, count: current.count - 1, mine: false, names };
 }
 
-/** Puts an emoji where the cursor is (replacing any selection) and says where the cursor goes next. */
 export function insertAtCursor(text: string, start: number, end: number, emoji: string) {
   const before = text.slice(0, start);
   const after = text.slice(end);

@@ -3,7 +3,7 @@ const MEGABYTE = 1024 * 1024;
 export const MEDIA_KINDS = ['IMAGE', 'VIDEO', 'AUDIO', 'FILE'] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 
-/** What each kind accepts. Images are compressed in the browser first; videos when it can. */
+/** Images are compressed in the browser first; videos too when possible. */
 export const MEDIA_RULES: Record<MediaKind, { maxBytes: number; contentTypes: readonly string[] }> =
   {
     IMAGE: {
@@ -59,7 +59,7 @@ export function acceptsContentType(kind: MediaKind, contentType: string) {
   return MEDIA_RULES[kind].contentTypes.includes(baseContentType(contentType));
 }
 
-/** Where a chat's uploads live; the upload token is only issued for paths under it. */
+/** Upload tokens are only issued for paths under this folder. */
 export function chatMediaFolder(chatId: string) {
   return `chats/${chatId}/media/`;
 }
@@ -71,7 +71,7 @@ export function isChatMediaPath(chatId: string, pathname: string) {
   return pathname.startsWith(folder) && UPLOAD_NAME.test(pathname.slice(folder.length));
 }
 
-/** Keeps a readable name for downloads without path separators or control characters. */
+/** Strips path separators and control characters but keeps the name readable. */
 export function cleanFileName(name: string, fallback: string) {
   const cleaned = name
     .replace(/[\\/]/g, '_')
@@ -81,7 +81,7 @@ export function cleanFileName(name: string, fallback: string) {
   return cleaned || fallback;
 }
 
-/** Only these open in the browser; everything else downloads, so nothing runs on our origin. */
+/** Only these open in the browser; everything else downloads, so nothing runs on our site. */
 const INLINE_TYPES = new Set([
   ...MEDIA_RULES.IMAGE.contentTypes,
   ...MEDIA_RULES.VIDEO.contentTypes,
@@ -93,7 +93,7 @@ export function servesInline(contentType: string) {
   return INLINE_TYPES.has(baseContentType(contentType));
 }
 
-/** A Content-Disposition value that keeps non-Latin file names intact. */
+/** Keeps non-Latin file names intact. */
 export function contentDisposition(fileName: string, inline: boolean) {
   const type = inline ? 'inline' : 'attachment';
   const ascii = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, "'");
@@ -102,7 +102,6 @@ export function contentDisposition(fileName: string, inline: boolean) {
 
 type MediaLabels = { photo: string; video: string; voice: string; file: (name: string) => string };
 
-/** How a media message reads in previews and quotes: "Photo", "Voice message", a file name. */
 export function mediaSummary(kind: MediaKind, fileName: string, labels: MediaLabels) {
   switch (kind) {
     case 'IMAGE':
@@ -120,7 +119,7 @@ export type SizeUnits = { bytes: string; kilobytes: string; megabytes: string };
 
 export const ENGLISH_SIZE_UNITS: SizeUnits = { bytes: 'B', kilobytes: 'KB', megabytes: 'MB' };
 
-/** Units come from the reader's dictionary; a Latin "KB" would flip to the front in Arabic. */
+/** Units come from the dictionary; a Latin "KB" would jump to the front in Arabic. */
 export function formatFileSize(bytes: number, units: SizeUnits = ENGLISH_SIZE_UNITS) {
   if (bytes < 1024) {
     return `${bytes} ${units.bytes}`;

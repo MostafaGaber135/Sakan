@@ -1,11 +1,8 @@
-/** Location messages: coordinates, a small map built from map tiles, and a link to the full map. */
-
 export const MAP_ZOOM = 16;
 const TILE_SIZE = 256;
 const TILE_URL = 'https://tile.openstreetmap.org';
 export const MAP_ATTRIBUTION = '© OpenStreetMap';
 export const MAP_TILE_ORIGIN = TILE_URL;
-/** The same tiles for the interactive map, in Leaflet's URL template. */
 export const MAP_TILE_TEMPLATE = `${TILE_URL}/{z}/{x}/{y}.png`;
 export const MAP_ATTRIBUTION_HTML =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
@@ -25,7 +22,7 @@ export function googleMapsUrl({ latitude, longitude }: Coordinates) {
   return `https://www.google.com/maps?q=${latitude},${longitude}`;
 }
 
-/** The position of a point on the world map at a zoom level, in pixels (Web Mercator). */
+/** Web Mercator pixel position of a point at a zoom level. */
 function worldPixel({ latitude, longitude }: Coordinates, zoom: number) {
   const scale = TILE_SIZE * 2 ** zoom;
   const radians = (latitude * Math.PI) / 180;
@@ -36,7 +33,6 @@ function worldPixel({ latitude, longitude }: Coordinates, zoom: number) {
 
 export type MapTile = { key: string; url: string; left: number; top: number };
 
-/** The tiles that fill a `width` × `height` box with the point in its centre. */
 export function mapTiles(point: Coordinates, width: number, height: number, zoom = MAP_ZOOM) {
   const center = worldPixel(point, zoom);
   const originX = center.x - width / 2;

@@ -28,7 +28,7 @@ export type MediaUpload = {
   replyToId?: string;
 };
 
-/** The stored file behind an upload, when it is new, in place and of the claimed kind and size. */
+/** Only if it's new, in the right place, and the claimed kind and size. */
 async function verifiedUpload(chatId: string, upload: MediaUpload) {
   if (!isChatMediaPath(chatId, upload.pathname)) {
     throw new ChatError(NOT_THIS_CHAT);
@@ -72,7 +72,6 @@ export async function sendMediaMessage(chatId: string, authorId: string, upload:
   });
 }
 
-/** A message's file, when the member can see that message and it was not deleted. */
 export async function findMediaForMember(
   workspaceId: string,
   chatId: string,

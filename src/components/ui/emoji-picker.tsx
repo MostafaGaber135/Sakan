@@ -10,7 +10,6 @@ type EmojiPickerProps = {
   label: string;
   onPick: (emoji: string) => void;
   align?: 'start' | 'end';
-  /** Which side of the button the panel opens on. */
   side?: 'above' | 'below';
   columns?: 6 | 8;
   className?: string;

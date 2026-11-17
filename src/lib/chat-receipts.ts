@@ -1,7 +1,6 @@
 import { formatCairoDate, formatCairoDayMonth, formatCairoTime } from './format';
 import type { Locale } from './i18n';
 
-/** Someone else in a chat, as far as read receipts and "last seen" go. */
 export type ReceiptPerson = {
   id: string;
   name: string;
@@ -27,8 +26,8 @@ function hasReceived(person: ReceiptPerson, sentAt: Date) {
 }
 
 /**
- * Like WhatsApp: read once everyone else opened the chat after it was sent, delivered once
- * everyone at least had the app open since, sent otherwise.
+ * Like WhatsApp: read once everyone opened the chat after it was sent, delivered once they had the
+ * app open, otherwise sent.
  */
 export function receiptStatus(sentAt: Date, others: ReceiptPerson[]): ReceiptStatus {
   if (others.length === 0) {
@@ -40,7 +39,6 @@ export function receiptStatus(sentAt: Date, others: ReceiptPerson[]): ReceiptSta
   return others.every((person) => hasReceived(person, sentAt)) ? 'delivered' : 'sent';
 }
 
-/** Who has read a message, who only received it, and who has neither yet. */
 export function readBy(sentAt: Date, others: ReceiptPerson[]) {
   return {
     read: others.filter((person) => hasRead(person, sentAt)),

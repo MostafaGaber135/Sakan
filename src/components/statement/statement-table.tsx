@@ -26,7 +26,7 @@ export type StatementRow = {
   recordedBy: { name: string; avatarUrl: string | null } | null;
   receiptHref: string | null;
   canAttachReceipt: boolean;
-  /** The original of a cancelled entry; its reversal is named as such already. */
+  /** Only the original gets marked; the reversal already says what it is. */
   cancelled: boolean;
   canCancel: boolean;
 };

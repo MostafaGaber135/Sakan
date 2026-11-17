@@ -37,7 +37,7 @@ async function sendWithRetry<Message>(
   return outcome;
 }
 
-/** Sends messages in batches, backing off and retrying a batch the provider rate limited. */
+/** Retries a batch with backoff when the provider rate-limits it. */
 export async function sendInBatches<Message>(
   messages: Message[],
   send: BatchSender<Message>,

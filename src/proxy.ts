@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { buildContentSecurityPolicy, createNonce, CSP_HEADER, NONCE_HEADER } from '@/lib/csp';
 
-/** Gives every page request a fresh script nonce; Next.js reads it from the request CSP header. */
+/** A fresh script nonce per page; Next.js reads it from the CSP header. */
 export function proxy(request: NextRequest) {
   const nonce = createNonce();
   const policy = buildContentSecurityPolicy({

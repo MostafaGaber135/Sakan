@@ -4,10 +4,7 @@ function numberKey(number: string) {
   return number.trim().toLowerCase();
 }
 
-/**
- * How each unit is named in a list: its number, plus its building when another building has a
- * unit with the same number, so "101" in two buildings can be told apart.
- */
+/** Add the building when another building has the same number, so two "101"s can be told apart. */
 export function unitLabels(units: NamedUnit[]) {
   const buildingsByNumber = new Map<string, Set<string>>();
   for (const unit of units) {

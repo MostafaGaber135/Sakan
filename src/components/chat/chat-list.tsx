@@ -76,7 +76,6 @@ function Row({ item, open }: { item: ChatListItem; open: boolean }) {
   );
 }
 
-/** The chats, with archived ones behind their own entry as on WhatsApp. */
 export function ChatList({ items }: { items: ChatListItem[] }) {
   const openChatId = useSelectedLayoutSegment();
   const text = useDictionary().chat;

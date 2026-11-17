@@ -14,14 +14,13 @@ import { chatUploadPath } from '@/lib/paths';
 import { sendMediaMessageAction } from '@/server/actions/chat';
 import { useDictionary } from '@/components/i18n/locale-provider';
 
-/** Above this size the upload goes in parts, which survives a flaky connection better. */
+/** Big files upload in parts, which copes better with a flaky connection. */
 const MULTIPART_FROM_BYTES = 8 * 1024 * 1024;
 
 export type SendProgress = { phase: 'compressing' | 'uploading'; percent: number } | null;
 
 type SendOptions = { caption: string; replyToId?: string; durationMs?: number };
 
-/** Prepares, uploads and sends one attachment; resolves to an error message or null. */
 export function useMediaSender(workspaceId: string, chatId: string) {
   const text = useDictionary().chat.media;
   const [progress, setProgress] = useState<SendProgress>(null);

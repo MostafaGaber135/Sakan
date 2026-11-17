@@ -5,7 +5,7 @@ import { chatAudience } from './chat';
 
 export type BrowserSubscription = { endpoint: string; keys: { p256dh: string; auth: string } };
 
-/** Remembers a browser that asked for notifications; a shared device follows whoever signed in last. */
+/** A shared device follows whoever signed in last. */
 export async function savePushSubscription(userId: string, subscription: BrowserSubscription) {
   const { endpoint, keys } = subscription;
   await prisma.pushSubscription.upsert({
@@ -19,12 +19,10 @@ export async function deletePushSubscription(userId: string, endpoint: string) {
   await prisma.pushSubscription.deleteMany({ where: { userId, endpoint } });
 }
 
-/** A subscription the push service no longer knows; dropped so it is not tried again. */
 export async function forgetPushEndpoint(endpoint: string) {
   await prisma.pushSubscription.deleteMany({ where: { endpoint } });
 }
 
-/** The devices to notify about a new message: everyone in the chat but its author and those who muted it. */
 export async function listPushTargets(chatId: string, authorId: string, now = new Date()) {
   const audience = (await chatAudience(chatId)).filter((userId) => userId !== authorId);
   if (audience.length === 0) {

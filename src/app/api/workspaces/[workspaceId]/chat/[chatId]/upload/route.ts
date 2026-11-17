@@ -10,7 +10,7 @@ type RouteContext = {
   params: Promise<{ workspaceId: string; chatId: string }>;
 };
 
-/** Thrown inside the token callback; the client only learns that the upload was refused. */
+/** The client only learns the upload was refused, not why. */
 class UploadRefused extends Error {}
 
 function kindFromPayload(payload: string | null) {
@@ -23,8 +23,8 @@ function kindFromPayload(payload: string | null) {
 }
 
 /**
- * Issues a short-lived token so the browser can upload a chat attachment straight to storage,
- * only into this chat's folder and only within the size and types of the declared kind.
+ * Lets the browser upload straight to storage, but only into this chat's folder and within the size
+ * and type limits.
  */
 export async function POST(request: Request, { params }: RouteContext) {
   const session = await getSession();
@@ -53,7 +53,7 @@ export async function POST(request: Request, { params }: RouteContext) {
           allowOverwrite: false,
         };
       },
-      // The message is created by the chat page after the upload, once the file is checked.
+      // The chat page creates the message after the upload, once the file is checked.
       onUploadCompleted: async () => undefined,
     });
     return Response.json(result);

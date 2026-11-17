@@ -51,8 +51,8 @@ async function sendVerificationCode(email: string) {
 }
 
 /**
- * Signing up again with an email that was never confirmed sends a fresh code. The answer looks
- * the same as a new sign-up, so it does not reveal which emails have accounts.
+ * Re-sends a code to an unconfirmed email. The answer looks like a normal sign-up, so it doesn't
+ * reveal which emails have accounts.
  */
 async function resendToUnconfirmedAccount(email: string) {
   const limited = await checkRateLimits([rateLimitCheck('verificationEmail', email.toLowerCase())]);

@@ -30,7 +30,7 @@ export async function countMembersAmong(workspaceId: string, userIds: string[]) 
   return prisma.member.count({ where: { workspaceId, userId: { in: userIds } } });
 }
 
-/** Runs a create that may race with an identical one; the loser reads the winner's row. */
+/** If two identical creates race, the loser reads the winner's row. */
 async function createOnce<Row>(create: () => Promise<Row>, find: () => Promise<Row | null>) {
   try {
     return await create();
@@ -102,12 +102,10 @@ export function visibleTo(workspaceId: string, userId: string): Prisma.Conversat
   };
 }
 
-/** Moves the marker open chat pages poll, so they pick up edits, reactions and new members. */
 export function touchChat(client: Prisma.TransactionClient, chatId: string, at = new Date()) {
   return client.conversation.update({ where: { id: chatId }, data: { changedAt: at } });
 }
 
-/** When anything last changed among the chats this member can see; cheap to poll. */
 export async function latestChatActivity(workspaceId: string, userId: string) {
   const result = await prisma.conversation.aggregate({
     where: visibleTo(workspaceId, userId),
@@ -116,7 +114,6 @@ export async function latestChatActivity(workspaceId: string, userId: string) {
   return result._max.changedAt;
 }
 
-/** The chat when this member may read it, otherwise null. */
 export async function findChatForMember(workspaceId: string, chatId: string, userId: string) {
   return prisma.conversation.findFirst({
     where: { id: chatId, ...visibleTo(workspaceId, userId) },
@@ -139,10 +136,7 @@ export function markReadQuery(
   });
 }
 
-/**
- * Marks the chat read for this person. Says whether that read anything new, in which case the
- * chat counts as changed, so the senders' read ticks update.
- */
+/** If that read anything new the chat counts as changed, so senders' read ticks update. */
 export async function markChatRead(chatId: string, userId: string, now = new Date()) {
   const [chat, before] = await Promise.all([
     prisma.conversation.findUniqueOrThrow({ where: { id: chatId } }),
@@ -158,7 +152,6 @@ export async function markChatRead(chatId: string, userId: string, now = new Dat
   return readSomethingNew;
 }
 
-/** Who should hear that a chat changed: everyone in the building for its chat, else its members. */
 export async function chatAudience(chatId: string) {
   const chat = await prisma.conversation.findUnique({
     where: { id: chatId },
@@ -175,7 +168,6 @@ export async function chatAudience(chatId: string) {
   return people.map((person) => person.userId);
 }
 
-/** The workspace of a chat this person may read, for checking realtime subscriptions. */
 export async function findChatWorkspaceForMember(chatId: string, userId: string) {
   const chat = await prisma.conversation.findUnique({
     where: { id: chatId },
@@ -189,7 +181,7 @@ export async function findChatWorkspaceForMember(chatId: string, userId: string)
 
 const SEEN_PRECISION_MS = 60 * 1000;
 
-/** Notes that the person has the app open; written at most once a minute. */
+/** Written at most once a minute. */
 export async function recordSeen(userId: string, now = new Date()) {
   await prisma.user.updateMany({
     where: {
@@ -203,7 +195,6 @@ export async function recordSeen(userId: string, now = new Date()) {
   });
 }
 
-/** Unread messages per chat: what others wrote after you last read (or joined) it. */
 async function unreadByChat(workspaceId: string, userId: string) {
   const rows = await prisma.$queryRaw<{ conversationId: string; unread: number }[]>`
     SELECT m."conversationId", COUNT(*)::int AS unread
@@ -231,10 +222,6 @@ export async function countUnreadMessages(workspaceId: string, userId: string) {
 
 type Ordered = { lastMessage: { createdAt: Date } | null; createdAt: Date; pinnedAt: Date | null };
 
-/**
- * Pinned chats first, the latest pin on top; then chats with messages by latest message, and
- * empty ones after, newest first.
- */
 function byPinAndActivity(first: Ordered, second: Ordered) {
   if (first.pinnedAt || second.pinnedAt) {
     return byPinThenActivity(

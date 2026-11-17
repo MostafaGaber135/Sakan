@@ -36,7 +36,6 @@ export type AssistantContext = {
   now: Date;
 };
 
-/** The system prompt: the cached instructions, then who is asking and when. */
 export function assistantSystem(
   context: AssistantContext,
 ): Anthropic.Beta.Messages.BetaTextBlockParam[] {

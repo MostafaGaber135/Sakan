@@ -18,13 +18,12 @@ type ChatConversationProps = {
   chatId: string;
   page: ThreadPage;
   showAuthors: boolean;
-  /** Everyone else in the chat, for read ticks and "read by". */
   others: ReceiptPerson[];
-  /** Ticks show in direct chats and groups; the building chat has "read by" only. */
+  /** Direct chats and groups show ticks; the building chat only has "read by". */
   showTicks: boolean;
 };
 
-/** Older pages the reader loaded, kept while the latest page refreshes underneath. */
+/** Keep older pages the reader loaded while the latest page refreshes. */
 function useOlderMessages(workspaceId: string, chatId: string, page: ThreadPage) {
   const [older, setOlder] = useState<ThreadPage>({ messages: [], hasOlder: page.hasOlder });
   const [loading, startLoading] = useTransition();

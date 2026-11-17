@@ -14,7 +14,7 @@ const INITIAL_STATE: FormState = {};
 const CONFIRM_WORD = 'DELETE';
 
 type DeleteAccountCardProps = {
-  /** Every workspace where this person is the only admin; each needs another admin first. */
+  /** Each of these needs another admin before the account can go. */
   blockingWorkspaces: { name: string; membersHref: string }[];
 };
 

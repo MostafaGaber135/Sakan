@@ -8,7 +8,6 @@ type StatusScreenProps = {
   body: ReactNode;
   action?: ReactNode;
   detail?: ReactNode;
-  /** The app's name in the reader's language. */
   brand: string;
 };
 

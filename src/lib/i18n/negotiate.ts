@@ -27,11 +27,8 @@ const ARABIC_SPEAKING_COUNTRIES = new Set([
 ]);
 
 type Signals = {
-  /** The language the person picked before, from the locale cookie. */
   chosen?: string | null;
-  /** The browser's Accept-Language header. */
   acceptLanguage?: string | null;
-  /** Two-letter country of the request, from the host's geolocation header. */
   country?: string | null;
 };
 
@@ -54,7 +51,6 @@ function parsePreference(part: string): Preference | null {
   return { language: tag.split('-')[0].toLowerCase(), quality };
 }
 
-/** The best supported language from an Accept-Language header, honouring its weights. */
 export function localeFromAcceptLanguage(header: string): Locale | null {
   const preferences = header
     .split(',')
@@ -74,8 +70,8 @@ export function localeFromCountry(country: string): Locale {
 }
 
 /**
- * A past choice wins. In an Arabic-speaking country Arabic comes next, since phones there are
- * often set to English; elsewhere the browser's language, then the country, then Arabic.
+ * A past choice wins. In Arab countries Arabic comes next, since phones there are often set to
+ * English.
  */
 export function negotiateLocale({ chosen, acceptLanguage, country }: Signals): Locale {
   if (chosen && isLocale(chosen)) {

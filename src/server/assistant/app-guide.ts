@@ -1,9 +1,8 @@
 import 'server-only';
 
 /**
- * How Sakan is laid out and who can do what, so Sakai can point people to the right page.
- * Labels are the ones on screen (English · Arabic). Keep it in step with src/lib/navigation.ts,
- * src/lib/permissions.ts and the dictionaries when pages or buttons change.
+ * Tells Sakai how the app is laid out and who can do what. Keep it in sync with navigation.ts,
+ * permissions.ts and the dictionaries.
  */
 export const APP_GUIDE = `# How Sakan works
 

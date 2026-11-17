@@ -21,14 +21,11 @@ type LocationPickerProps = {
   open: boolean;
   onClose: () => void;
   onChoose: (location: FoundLocation) => void;
-  /** Defaults to sharing a location in a chat. */
   title?: string;
-  /** Defaults to "Use this location". */
   chooseLabel?: string;
   busy?: boolean;
 };
 
-/** Pick a place: jump to a governorate, use the device's position, or tap the map. */
 export function LocationPicker({
   open,
   onClose,

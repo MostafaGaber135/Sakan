@@ -13,10 +13,9 @@ import { SakaiMessages } from './sakai-messages';
 import { SakaiSuggestions } from './sakai-suggestions';
 import { useSakai } from './use-sakai';
 
-// The chat pages keep their own send box in this corner, and Sakai cannot read chats anyway.
+// Chat pages use this corner for their send box, and Sakai can't read chats anyway.
 const CHAT_PATH = /\/workspaces\/[^/]+\/chat(\/|$)/;
 
-/** Sakai's floating button and its conversation window, on every workspace page but chat. */
 export function SakaiAssistant({ workspaceId, role }: { workspaceId: string; role: MemberRole }) {
   const text = useDictionary().assistant;
   const pathname = usePathname();
@@ -50,7 +49,7 @@ export function SakaiAssistant({ workspaceId, role }: { workspaceId: string; rol
         }
         description={text.readOnly}
       >
-        {/* Only the conversation scrolls; the suggestions and the box stay put below it. */}
+        {/* Only the conversation scrolls; suggestions and the box stay put. */}
         <div className="flex max-h-[calc(92dvh-11rem)] min-h-0 flex-col gap-3">
           {sakai.turns.length > 0 && (
             <Button

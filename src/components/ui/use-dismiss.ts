@@ -2,7 +2,7 @@
 
 import { useEffect, type RefObject } from 'react';
 
-/** Closes on Escape or on a press outside every given element (a menu may sit apart from its button). */
+/** A menu can sit apart from its button, so pass every element that counts as inside. */
 export function useDismiss(
   open: boolean,
   close: () => void,

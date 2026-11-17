@@ -6,7 +6,6 @@ import { en, type Dictionary } from '@/lib/i18n/dictionaries/en';
 import { dictionaryFor, directionOf, type Locale } from '@/lib/i18n';
 import type { MemberRole } from '@/generated/prisma/client';
 
-/** Every email can be written in the recipient's language; English when none is given. */
 type Language = { dictionary: Dictionary; locale: Locale };
 
 const ENGLISH: Language = { dictionary: en, locale: 'en' };

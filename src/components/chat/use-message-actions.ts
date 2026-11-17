@@ -11,7 +11,6 @@ import {
 } from '@/server/actions/chat';
 import { useToast } from '@/components/ui/toast';
 
-/** Message actions that run in the background and report failures as a toast. */
 export function useMessageActions(workspaceId: string, chatId: string) {
   const [pending, startTransition] = useTransition();
   const showToast = useToast();

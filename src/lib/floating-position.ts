@@ -1,7 +1,6 @@
 type Rect = { left: number; top: number; right: number; bottom: number };
 type Size = { width: number; height: number };
 
-/** Space kept between the menu and its button, and between the menu and the screen edge. */
 const GAP = 6;
 const EDGE = 8;
 
@@ -24,7 +23,6 @@ function vertical(anchor: Rect, height: number, viewportHeight: number) {
   return above >= EDGE ? above : EDGE;
 }
 
-/** Where a menu opened from `anchor` goes so that all of it stays on screen. */
 export function placeFloating(
   anchor: Rect,
   size: Size,

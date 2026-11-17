@@ -37,7 +37,7 @@ export function Textarea({ invalid, className, ...props }: ComponentProps<'texta
       className={cx(
         controlClasses(invalid),
         READ_ONLY,
-        // Grows with the text up to a cap instead of a drag handle that can break the layout.
+        // Grows with the text up to a limit, instead of a drag handle that can break the layout.
         'block field-sizing-content max-h-72 min-h-24 resize-none overflow-y-auto px-3 py-2',
         className,
       )}
