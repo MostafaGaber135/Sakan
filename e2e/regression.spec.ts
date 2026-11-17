@@ -751,6 +751,8 @@ test.describe('workspace address', () => {
     await page.getByRole('link', { name: 'Create workspace' }).first().click();
     const create = page.getByRole('dialog', { name: 'Create workspace' });
     await expect(create).toBeVisible();
+    await create.getByLabel('Name').fill(`Map check ${Date.now()}`);
+    await create.getByLabel(/Address/).fill('26th July Street 118, Asyut');
 
     await create.getByRole('button', { name: 'Pick on the map' }).click();
     const map = page.getByRole('dialog', { name: "Where's the building?" });
@@ -763,6 +765,12 @@ test.describe('workspace address', () => {
     await expect(map).toBeHidden();
     await expect(create).toBeVisible();
     await expect(create.getByLabel(/Address/)).toHaveValue('Tahrir Street, Dokki, Giza');
+
+    await create.getByRole('button', { name: 'Pick on the map' }).click();
+    await expect(map).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(map).toBeHidden();
+    await expect(create).toBeVisible();
     await context.close();
   });
 });
