@@ -65,11 +65,19 @@ export function Modal({
       dragConstraints={SHEET_DRAG_CONSTRAINTS}
       dragElastic={SHEET_DRAG_ELASTIC}
       onDragEnd={onDragEnd}
+      // React passes a nested dialog's cancel and close up to this one, so a map opened from a
+      // form would close the form with it. Only events aimed at this dialog count.
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) {
+          return;
+        }
         event.preventDefault();
         onClose();
       }}
       onClose={(event) => {
+        if (event.target !== event.currentTarget) {
+          return;
+        }
         // After the closing animation the app closes the dialog itself; by the time that event
         // arrives the person may have opened it again, so it must not close it a second time.
         if (!wasClosedByAnimation(event.currentTarget)) {
