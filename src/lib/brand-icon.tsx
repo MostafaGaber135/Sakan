@@ -3,10 +3,26 @@ import { BRAND_COLOR } from '@/lib/brand';
 
 const MARK_RATIO = { width: 0.32, height: 0.38, stroke: 0.08, radius: 0.2 };
 
-export function brandIcon(size: number, { maskable = false } = {}) {
-  const corner = maskable ? 0 : Math.round(size * MARK_RATIO.radius);
+/** Sakan's arch, sized to sit in a square of `size`. */
+export function BrandArch({ size }: { size: number }) {
   const stroke = Math.max(2, Math.round(size * MARK_RATIO.stroke));
   const archWidth = Math.round(size * MARK_RATIO.width);
+  return (
+    <div
+      style={{
+        width: archWidth,
+        height: Math.round(size * MARK_RATIO.height),
+        border: `${stroke}px solid #ffffff`,
+        borderBottom: 'none',
+        borderTopLeftRadius: archWidth / 2,
+        borderTopRightRadius: archWidth / 2,
+      }}
+    />
+  );
+}
+
+export function brandIcon(size: number, { maskable = false } = {}) {
+  const corner = maskable ? 0 : Math.round(size * MARK_RATIO.radius);
 
   return new ImageResponse(
     <div
@@ -20,16 +36,7 @@ export function brandIcon(size: number, { maskable = false } = {}) {
         borderRadius: corner,
       }}
     >
-      <div
-        style={{
-          width: archWidth,
-          height: Math.round(size * MARK_RATIO.height),
-          border: `${stroke}px solid #ffffff`,
-          borderBottom: 'none',
-          borderTopLeftRadius: archWidth / 2,
-          borderTopRightRadius: archWidth / 2,
-        }}
-      />
+      <BrandArch size={size} />
     </div>,
     { width: size, height: size },
   );
