@@ -15,6 +15,8 @@ export async function createWorkspace(
     data: {
       name: input.name,
       address: input.address,
+      latitude: input.latitude,
+      longitude: input.longitude,
       members: {
         create: { userId, role: 'ADMIN' },
       },

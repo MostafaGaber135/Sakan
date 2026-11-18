@@ -15,6 +15,13 @@ import { AddressField } from './address-field';
 
 const INITIAL_STATE: WorkspaceFormState = {};
 
+// A refused form comes back with what was sent, so a picked spot survives the retry.
+function pointFrom(values: WorkspaceFormState['values']) {
+  const latitude = Number(values?.latitude);
+  const longitude = Number(values?.longitude);
+  return values?.latitude && values.longitude ? { latitude, longitude } : null;
+}
+
 export function CreateWorkspaceDialog() {
   const { open, close } = useUrlDialog(CREATE_WORKSPACE_DIALOG);
   const [state, formAction, pending] = useActionState(createWorkspaceAction, INITIAL_STATE);
@@ -39,6 +46,7 @@ export function CreateWorkspaceDialog() {
         </Field>
         <AddressField
           defaultValue={state.values?.address}
+          defaultPoint={pointFrom(state.values)}
           error={errorFor('address', state.fieldErrors)}
         />
         <div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-border bg-surface-2 px-6 py-3.5 sm:rounded-b-lg">

@@ -1,5 +1,6 @@
 export const dashboard = {
   greeting: (greeting: string, name: string) => `${greeting}, ${name}`,
+  openOnMap: 'Open on the map',
   recordExpense: 'Record expense',
   recordPayment: 'Record payment',
   fundBalance: 'Fund balance',

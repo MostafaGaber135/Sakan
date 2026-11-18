@@ -17,6 +17,7 @@ const ARABIC_MESSAGES: Record<string, string> = {
   'The new passwords do not match.': 'كلمتا المرور الجديدتان غير متطابقتين.',
   'Name must be at least 2 characters.': 'يجب ألا يقل الاسم عن حرفين.',
   'Name must be at least 2 characters': 'يجب ألا يقل الاسم عن حرفين.',
+  'Pick the location on the map again.': 'اختر المكان على الخريطة مرة أخرى.',
   'Name is required': 'الاسم مطلوب.',
   'Your current password is not correct.': 'كلمة المرور الحالية غير صحيحة.',
   'Your password is not correct.': 'كلمة المرور غير صحيحة.',

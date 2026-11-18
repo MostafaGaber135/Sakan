@@ -34,6 +34,20 @@ describe('createWorkspace', () => {
     const buildings = await prisma.building.findMany({ where: { workspaceId: workspace.id } });
     expect(buildings.map((building) => building.name)).toEqual(['المبنى الرئيسي']);
   });
+
+  it('keeps the spot picked on the map next to the address', async () => {
+    const user = await createUser('creator@test.com');
+
+    const workspace = await createWorkspace(user.id, {
+      name: 'Nile Tower',
+      address: 'Tahrir Street, Dokki, Giza',
+      latitude: 30.0459,
+      longitude: 31.2243,
+    });
+
+    const saved = await prisma.workspace.findUniqueOrThrow({ where: { id: workspace.id } });
+    expect(saved).toMatchObject({ latitude: 30.0459, longitude: 31.2243 });
+  });
 });
 
 describe('listWorkspacesForUser', () => {
