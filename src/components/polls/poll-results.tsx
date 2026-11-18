@@ -24,7 +24,7 @@ export async function ResultsCard({ tally, isOpen, myUnitsByOption }: ResultsCar
         aside={
           isOpen && (
             <span className="flex items-center gap-1.5">
-              <RefreshCw size={12} strokeWidth={1.75} aria-hidden />
+              <RefreshCw size={14} strokeWidth={2} aria-hidden />
               {text.updatesLive}
             </span>
           )

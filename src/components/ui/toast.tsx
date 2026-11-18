@@ -45,8 +45,8 @@ function ToastItem({ toast, dismiss }: { toast: ToastMessage; dismiss: (id: numb
       className="flex w-95 max-w-full items-start gap-3 rounded-md border border-border bg-surface px-3.5 py-3 shadow-2"
     >
       <Icon
-        size={18}
-        strokeWidth={1.75}
+        size={20}
+        strokeWidth={2}
         aria-hidden
         className={toast.tone === 'success' ? 'mt-px text-success-text' : 'mt-px text-danger-text'}
       />

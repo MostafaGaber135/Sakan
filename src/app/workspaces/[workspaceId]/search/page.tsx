@@ -53,8 +53,8 @@ function ResultRow({
         </span>
         {end}
         <ChevronRight
-          size={16}
-          strokeWidth={1.75}
+          size={18}
+          strokeWidth={2}
           aria-hidden
           className="icon-flip shrink-0 text-text-3"
         />

@@ -42,7 +42,7 @@ export function AttachReceiptButton({
         onClick={() => setOpen(true)}
         className="inline-flex items-center gap-1 text-sm font-medium text-accent-text hover:underline"
       >
-        <Paperclip size={14} strokeWidth={1.75} aria-hidden />
+        <Paperclip size={16} strokeWidth={2} aria-hidden />
         {text.button}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={text.title}>

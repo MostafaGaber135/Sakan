@@ -52,7 +52,7 @@ export function GenerateChargesCard({
         title={text.title}
         aside={
           <span className="inline-flex items-center gap-1.5">
-            <Zap size={14} strokeWidth={1.75} aria-hidden />
+            <Zap size={16} strokeWidth={2} aria-hidden />
             {autoNote}
           </span>
         }

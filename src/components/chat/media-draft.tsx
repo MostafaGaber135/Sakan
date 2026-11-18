@@ -54,7 +54,7 @@ export function MediaDraftBar({ draft, progress, onRemove }: MediaDraftBarProps)
         <img src={previewUrl} alt="" className="size-12 shrink-0 rounded object-cover" />
       ) : (
         <span className="grid size-12 shrink-0 place-items-center rounded bg-surface text-text-3">
-          <Icon size={20} strokeWidth={1.75} aria-hidden />
+          <Icon size={22} strokeWidth={2} aria-hidden />
         </span>
       )}
       <div className="min-w-0 flex-1">
@@ -80,7 +80,7 @@ export function MediaDraftBar({ draft, progress, onRemove }: MediaDraftBarProps)
           aria-label={text.removeAttachment}
           className="grid size-7 place-items-center rounded-full text-text-3 hover:bg-surface hover:text-text"
         >
-          <X size={15} strokeWidth={1.75} aria-hidden />
+          <X size={17} strokeWidth={2} aria-hidden />
         </button>
       )}
     </div>

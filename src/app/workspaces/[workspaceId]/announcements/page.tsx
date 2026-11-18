@@ -48,8 +48,8 @@ function AnnouncementItem({
         <span className="mt-1 w-4 shrink-0 text-text-3">
           {announcement.pinned && (
             <Pin
-              size={14}
-              strokeWidth={1.75}
+              size={16}
+              strokeWidth={2}
               aria-label={dictionary.community.announcements.pinned}
             />
           )}
@@ -149,7 +149,7 @@ export default async function AnnouncementsPage({
                 id="pinned-heading"
                 className="flex items-center gap-1.5 text-sm font-semibold text-text-2"
               >
-                <Pin size={14} strokeWidth={1.75} aria-hidden />
+                <Pin size={16} strokeWidth={2} aria-hidden />
                 {text.announcements.pinnedCount(view.pinned.length, MAX_PINNED)}
               </h2>
               <Card>

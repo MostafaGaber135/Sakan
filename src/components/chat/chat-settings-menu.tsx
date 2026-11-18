@@ -60,7 +60,7 @@ export function ChatSettingsMenu({
           title={text.menu}
           className="grid size-9 place-items-center rounded-md text-text-2 hover:bg-surface-2 hover:text-text disabled:opacity-50"
         >
-          <EllipsisVertical size={18} strokeWidth={1.75} aria-hidden />
+          <EllipsisVertical size={20} strokeWidth={2} aria-hidden />
         </button>
       )}
     >

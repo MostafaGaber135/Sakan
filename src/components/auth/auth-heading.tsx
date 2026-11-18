@@ -24,7 +24,7 @@ export function AuthHeading({
             iconTone === 'warning' ? 'text-warning-text' : 'text-text-3',
           )}
         >
-          <Icon size={18} strokeWidth={1.75} aria-hidden />
+          <Icon size={20} strokeWidth={2} aria-hidden />
         </span>
       )}
       <h1 className="text-h1">{title}</h1>

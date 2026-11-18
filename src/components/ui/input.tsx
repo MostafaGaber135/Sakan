@@ -58,8 +58,8 @@ export function Select({ invalid, className, ...props }: ComponentProps<'select'
         {...props}
       />
       <ChevronDown
-        size={16}
-        strokeWidth={1.75}
+        size={18}
+        strokeWidth={2}
         aria-hidden
         className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-text-3"
       />
@@ -71,8 +71,8 @@ export function SearchInput({ className, ...props }: ComponentProps<'input'>) {
   return (
     <span className={cx('relative block', className)}>
       <Search
-        size={16}
-        strokeWidth={1.75}
+        size={18}
+        strokeWidth={2}
         aria-hidden
         className="pointer-events-none absolute start-[11px] top-1/2 -translate-y-1/2 text-text-3"
       />

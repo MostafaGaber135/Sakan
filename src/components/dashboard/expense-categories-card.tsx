@@ -40,7 +40,7 @@ export async function ExpenseCategoriesCard({
         {categories.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center">
             <span className="grid size-10 place-items-center rounded-[10px] border border-border bg-surface-2 text-text-3">
-              <Receipt size={18} strokeWidth={1.75} aria-hidden />
+              <Receipt size={20} strokeWidth={2} aria-hidden />
             </span>
             <p className="text-sm text-text-3">{text.noExpensesThisMonth}</p>
           </div>

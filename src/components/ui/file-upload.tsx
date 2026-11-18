@@ -140,11 +140,11 @@ export function FileUpload({ name, id, label, compact = false, disabled }: FileU
           )}
         >
           {error ? (
-            <AlertCircle size={18} strokeWidth={1.75} aria-hidden className="text-danger-text" />
+            <AlertCircle size={20} strokeWidth={2} aria-hidden className="text-danger-text" />
           ) : compact ? (
-            <Upload size={16} strokeWidth={1.75} aria-hidden />
+            <Upload size={18} strokeWidth={2} aria-hidden />
           ) : (
-            <ImageIcon size={18} strokeWidth={1.75} aria-hidden />
+            <ImageIcon size={20} strokeWidth={2} aria-hidden />
           )}
           <span className={compact ? '' : 'text-base font-medium text-text'}>
             {dragging ? text.releaseToUpload : (label ?? text.dropImage)}{' '}

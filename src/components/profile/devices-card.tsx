@@ -42,7 +42,7 @@ function DeviceRow({ device }: { device: DeviceView }) {
 
   return (
     <li className="flex min-h-14 items-center gap-3 border-b border-border px-5 py-3 last:border-b-0">
-      <Icon size={20} strokeWidth={1.75} aria-hidden className="shrink-0 text-text-3" />
+      <Icon size={22} strokeWidth={2} aria-hidden className="shrink-0 text-text-3" />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{device.label}</span>

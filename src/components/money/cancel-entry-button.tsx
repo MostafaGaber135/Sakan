@@ -71,7 +71,7 @@ export function CancelEntryButton({ action, label, title, body }: CancelEntryBut
         }}
         className="inline-flex items-center gap-1 text-xs font-medium text-danger-text hover:underline"
       >
-        <Undo2 size={12} strokeWidth={1.75} aria-hidden />
+        <Undo2 size={14} strokeWidth={2} aria-hidden />
         {label}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={title} description={body}>

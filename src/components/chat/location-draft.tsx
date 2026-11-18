@@ -121,7 +121,7 @@ export function LocationDraftBar({
         aria-label={dictionary.chat.media.removeAttachment}
         className="grid size-7 place-items-center rounded-full text-text-3 hover:bg-surface hover:text-text"
       >
-        <X size={15} strokeWidth={1.75} aria-hidden />
+        <X size={17} strokeWidth={2} aria-hidden />
       </button>
     </div>
   );

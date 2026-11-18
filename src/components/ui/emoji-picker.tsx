@@ -48,7 +48,7 @@ export function EmojiPicker({
         onClick={() => setOpen((value) => !value)}
         className="grid size-8 place-items-center rounded-sm text-text-3 hover:bg-surface-2 hover:text-text"
       >
-        <SmilePlus size={16} strokeWidth={1.75} aria-hidden />
+        <SmilePlus size={18} strokeWidth={2} aria-hidden />
       </button>
       <div
         id={panelId}

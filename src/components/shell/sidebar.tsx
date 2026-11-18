@@ -52,8 +52,8 @@ export function Sidebar({ groups, roleLabel, workspaceSummary }: SidebarProps) {
                   />
                 )}
                 <Icon
-                  size={18}
-                  strokeWidth={1.75}
+                  size={20}
+                  strokeWidth={2}
                   aria-hidden
                   className={cx(
                     isActive ? 'text-accent' : 'text-text-3',

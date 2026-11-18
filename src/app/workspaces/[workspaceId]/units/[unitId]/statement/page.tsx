@@ -196,7 +196,7 @@ export default async function StatementPage({
               {older && view.hasOlder && (
                 <ButtonLink href={link({ range: older })} size="sm" scroll={false}>
                   {text.olderEntries}
-                  <ChevronDown size={16} strokeWidth={1.75} aria-hidden />
+                  <ChevronDown size={18} strokeWidth={2} aria-hidden />
                 </ButtonLink>
               )}
             </TableFooter>

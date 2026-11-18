@@ -23,7 +23,7 @@ export function PasswordInput({ className, ...props }: PasswordInputProps) {
         aria-pressed={visible}
         className="absolute end-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-text-3 hover:text-text focus-visible:shadow-[0_0_0_3px_var(--ring)] focus-visible:outline-none sm:size-7"
       >
-        <Icon size={16} strokeWidth={1.75} aria-hidden />
+        <Icon size={18} strokeWidth={2} aria-hidden />
       </button>
     </span>
   );

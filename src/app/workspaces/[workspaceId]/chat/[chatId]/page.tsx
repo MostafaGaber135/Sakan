@@ -138,7 +138,7 @@ export default async function ChatPage({
           aria-label={text.backToChats}
           className="grid size-9 place-items-center rounded-md text-text-2 hover:bg-surface-2 md:hidden"
         >
-          <ArrowLeft size={18} strokeWidth={1.75} aria-hidden className="icon-flip" />
+          <ArrowLeft size={20} strokeWidth={2} aria-hidden className="icon-flip" />
         </Link>
         <h2 className="flex min-w-0 flex-1 items-center gap-3">
           {isGroup ? (

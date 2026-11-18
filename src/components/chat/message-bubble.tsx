@@ -93,7 +93,7 @@ function Body({ message }: { message: ThreadMessage }) {
   if (message.deleted) {
     return (
       <span className="flex items-center gap-1.5 italic opacity-80">
-        <Ban size={14} strokeWidth={1.75} aria-hidden />
+        <Ban size={16} strokeWidth={2} aria-hidden />
         {message.mine ? text.youDeleted : text.deleted}
       </span>
     );
@@ -102,7 +102,7 @@ function Body({ message }: { message: ThreadMessage }) {
     <>
       {message.forwarded && (
         <span className="mb-0.5 flex items-center gap-1 text-xs italic opacity-80">
-          <Forward size={12} strokeWidth={1.75} aria-hidden className="icon-flip" />
+          <Forward size={14} strokeWidth={2} aria-hidden className="icon-flip" />
           {text.forwarded}
         </span>
       )}
@@ -160,7 +160,7 @@ function Tick({ receipt }: { receipt: ReceiptStatus }) {
   const Icon = receipt === 'sent' ? Check : CheckCheck;
   return (
     <Icon
-      size={14}
+      size={16}
       strokeWidth={2}
       aria-label={text[receipt]}
       className={receipt === 'read' ? 'text-info' : undefined}
@@ -181,7 +181,7 @@ function Meta({ message, receipt }: { message: ThreadMessage; receipt: ReceiptSt
       {receipt && <Tick receipt={receipt} />}
       {message.starred && (
         <Star
-          size={11}
+          size={13}
           strokeWidth={2}
           aria-label={text.message.starred}
           className="fill-current"

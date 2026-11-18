@@ -43,7 +43,7 @@ export async function PinnedAnnouncementsCard({
               key={announcement.id}
               className="flex gap-4 border-b border-border px-5 py-4 last:border-b-0"
             >
-              <Pin size={16} strokeWidth={1.75} aria-hidden className="mt-1 shrink-0 text-text-3" />
+              <Pin size={18} strokeWidth={2} aria-hidden className="mt-1 shrink-0 text-text-3" />
               <div className="min-w-0">
                 <p className="text-base font-semibold">{announcement.title}</p>
                 <p className="line-clamp-2 text-base whitespace-pre-line text-text-2">

@@ -30,7 +30,7 @@ const THEME_ICONS: Record<ThemePreference, LucideIcon> = {
 
 function SelectedMark({ selected }: { selected: boolean }) {
   return selected ? (
-    <Check size={16} strokeWidth={1.75} aria-hidden className="text-accent" />
+    <Check size={18} strokeWidth={2} aria-hidden className="text-accent" />
   ) : null;
 }
 

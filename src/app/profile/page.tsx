@@ -75,7 +75,7 @@ export default async function ProfilePage({ searchParams }: PageProps<'/profile'
             href={back.href}
             className="flex items-center gap-1.5 text-sm text-text-2 no-underline hover:text-text"
           >
-            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="icon-flip" />
+            <ArrowLeft size={16} strokeWidth={2} aria-hidden className="icon-flip" />
             {back.label}
           </Link>
         }

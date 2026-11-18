@@ -107,7 +107,7 @@ function DescriptionCell({
           target="_blank"
           className="inline-flex items-center gap-1 text-xs font-medium text-accent-text no-underline hover:underline"
         >
-          <Paperclip size={12} strokeWidth={1.75} aria-hidden />
+          <Paperclip size={14} strokeWidth={2} aria-hidden />
           {receiptLabel}
         </Link>
       )}

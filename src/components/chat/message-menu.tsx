@@ -63,7 +63,7 @@ export function MessageMenu({ message, handlers }: MessageMenuProps) {
           title={text.options}
           className="grid size-7 place-items-center rounded-full text-text-3 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-surface-2 hover:text-text aria-expanded:opacity-100 [@media(hover:none)]:opacity-100"
         >
-          <ChevronDown size={16} strokeWidth={1.75} aria-hidden />
+          <ChevronDown size={18} strokeWidth={2} aria-hidden />
         </button>
       )}
     >

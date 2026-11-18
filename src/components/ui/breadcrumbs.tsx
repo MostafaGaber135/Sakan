@@ -14,7 +14,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
       {items.map((item, index) => (
         <Fragment key={item.label}>
           {index > 0 && (
-            <ChevronRight size={14} strokeWidth={1.75} aria-hidden className="icon-flip" />
+            <ChevronRight size={16} strokeWidth={2} aria-hidden className="icon-flip" />
           )}
           {item.href ? (
             <Link href={item.href} className="text-text-3 no-underline hover:text-text">
