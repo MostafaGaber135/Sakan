@@ -27,15 +27,19 @@ export function shareMetadata({ title, description, siteName, locale }: ShareCar
 type InvitationCard = { inviterName: string; inviterLocale: string | null; workspaceName: string };
 
 /** Written in the inviter's language, since they're the one sharing it. Only their first name. */
-export function invitationShareMetadata({
-  inviterName,
-  inviterLocale,
-  workspaceName,
-}: InvitationCard) {
+export function invitationCard({ inviterName, inviterLocale, workspaceName }: InvitationCard) {
   const locale = parseLocale(inviterLocale);
-  const { share, common } = dictionaryFor(locale);
-  const workspace = toSingleLine(workspaceName);
-  const firstName = toSingleLine(inviterName).split(' ')[0];
+  return {
+    locale,
+    text: dictionaryFor(locale),
+    workspace: toSingleLine(workspaceName),
+    firstName: toSingleLine(inviterName).split(' ')[0],
+  };
+}
+
+export function invitationShareMetadata(input: InvitationCard) {
+  const { locale, text, workspace, firstName } = invitationCard(input);
+  const { share, common } = text;
   return shareMetadata({
     title: share.invitationTitle(firstName, workspace),
     description: share.invitationDescription(workspace),

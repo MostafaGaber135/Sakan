@@ -21,6 +21,11 @@ const serviceWorkerHeaders = [
 const nextConfig: NextConfig = {
   reactCompiler: true,
   poweredByHeader: false,
+  // The share card font is read from disk, so it has to be shipped with the image routes.
+  outputFileTracingIncludes: {
+    '/opengraph-image': ['./assets/og/**/*'],
+    '/invitations/*/opengraph-image': ['./assets/og/**/*'],
+  },
   turbopack: {
     rules: {
       '*.css': {
