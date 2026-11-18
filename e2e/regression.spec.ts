@@ -776,6 +776,18 @@ test.describe('workspace address', () => {
 });
 
 test.describe('platform', () => {
+  test('a shared link gets an Arabic card with a generated image', async ({ request }) => {
+    const page = await (await request.get('/sign-in')).text();
+    expect(page).toContain('<meta property="og:title" content="سكن · إدارة العقارات"/>');
+    const imageUrl = page.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+    expect(imageUrl).toBeDefined();
+
+    const image = await request.get(new URL(imageUrl!).pathname);
+    expect(image.status()).toBe(200);
+    expect(image.headers()['content-type']).toBe('image/png');
+    expect((await image.body()).byteLength).toBeGreaterThan(10_000);
+  });
+
   test('PWA manifest, icons, service worker and offline page are served', async ({ request }) => {
     for (const path of [
       '/manifest.webmanifest',
