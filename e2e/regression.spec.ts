@@ -797,6 +797,24 @@ test.describe('platform', () => {
     expect((await image.body()).byteLength).toBeGreaterThan(10_000);
   });
 
+  test('icons keep their full size, even alone in a button', async ({ browser }) => {
+    const { context, page } = await signedInPage(browser, 'admin', 390);
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    for (const path of ['', '/chat', '/maintenance']) {
+      await page.goto(`/workspaces/${workspace}${path}`);
+      await waitForPage(page);
+      const squeezed = await page.$$eval(
+        'svg.lucide',
+        (icons) =>
+          icons
+            .map((icon) => icon.getBoundingClientRect())
+            .filter((box) => box.height > 0 && box.width < box.height - 1).length,
+      );
+      expect(squeezed, `squeezed icons on ${path || 'the dashboard'}`).toBe(0);
+    }
+    await context.close();
+  });
+
   test('PWA manifest, icons, service worker and offline page are served', async ({ request }) => {
     for (const path of [
       '/manifest.webmanifest',

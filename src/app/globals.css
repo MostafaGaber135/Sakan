@@ -183,6 +183,12 @@
 }
 
 @layer base {
+  /* The reset's max-width: 100% squeezed icons in icon-only buttons down to a few pixels. */
+  svg.lucide {
+    flex-shrink: 0;
+    max-width: none;
+  }
+
   html {
     font-family: var(--font-sans);
     background: var(--bg);
