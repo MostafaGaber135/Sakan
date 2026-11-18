@@ -6,6 +6,7 @@ const ofUnits = (part: number, total: number) =>
 
 export const dashboard: typeof englishDashboard = {
   greeting: (greeting, name) => `${greeting} يا ${name}`,
+  openOnMap: 'افتح على الخريطة',
   recordExpense: 'تسجيل مصروف',
   recordPayment: 'تسجيل دفعة',
   fundBalance: 'رصيد الصندوق',

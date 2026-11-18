@@ -765,12 +765,21 @@ test.describe('workspace address', () => {
     await expect(map).toBeHidden();
     await expect(create).toBeVisible();
     await expect(create.getByLabel(/Address/)).toHaveValue('Tahrir Street, Dokki, Giza');
+    await expect(create.getByText('Pinned on the map')).toBeVisible();
 
-    await create.getByRole('button', { name: 'Pick on the map' }).click();
+    await create.getByRole('button', { name: 'Move the pin', exact: true }).click();
     await expect(map).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(map).toBeHidden();
     await expect(create).toBeVisible();
+
+    await create.getByRole('button', { name: 'Create workspace' }).click();
+    await page.waitForURL(/\/workspaces\/[^/]+\/units/);
+    await page.goto(page.url().replace(/\/units.*$/, ''));
+    await expect(page.getByRole('link', { name: 'Open on the map' })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps?q=30.0459,31.2243',
+    );
     await context.close();
   });
 });

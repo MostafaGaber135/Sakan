@@ -10,7 +10,12 @@ import type { FormState } from '@/lib/form-state';
 import { parseFormData } from '@/lib/action-result';
 import { getDictionary } from '@/server/i18n';
 
-export type WorkspaceFormState = FormState<{ name?: string; address?: string }>;
+export type WorkspaceFormState = FormState<{
+  name?: string;
+  address?: string;
+  latitude?: string;
+  longitude?: string;
+}>;
 
 export async function createWorkspaceAction(
   _prevState: WorkspaceFormState,
@@ -22,6 +27,8 @@ export async function createWorkspaceAction(
   const values = {
     name: String(formData.get('name') ?? ''),
     address: String(formData.get('address') ?? ''),
+    latitude: String(formData.get('latitude') ?? ''),
+    longitude: String(formData.get('longitude') ?? ''),
   };
 
   if (!input.ok) {
