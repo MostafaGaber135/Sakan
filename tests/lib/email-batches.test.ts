@@ -55,6 +55,17 @@ describe('sendInBatches', () => {
     expect(tally).toEqual({ sent: 0, failed: 2, errors: ['Too many requests'] });
   });
 
+  it('can send one message at a time, pausing between sends to stay under the rate limit', async () => {
+    const send = vi.fn<(batch: string[]) => Promise<BatchOutcome>>(async () => OK);
+    const wait = vi.fn<(milliseconds: number) => Promise<void>>(async () => {});
+
+    const tally = await sendInBatches(messages(3), send, { wait, size: 1, pauseMs: 500 });
+
+    expect(send.mock.calls.map(([batch]) => batch)).toEqual([['m0'], ['m1'], ['m2']]);
+    expect(wait.mock.calls.map(([milliseconds]) => milliseconds)).toEqual([500, 500]);
+    expect(tally).toEqual({ sent: 3, failed: 0, errors: [] });
+  });
+
   it('does not retry other errors and still sends the next batch', async () => {
     const send = vi
       .fn<() => Promise<BatchOutcome>>()

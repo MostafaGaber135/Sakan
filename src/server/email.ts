@@ -43,10 +43,7 @@ const LOGO_CONTENT_ID = 'sakan-logo';
 
 type Payload = ReturnType<typeof toPayload>;
 
-/**
- * Attach the logo instead of linking it, so it shows even when outside images are blocked. Batch
- * sends can't carry attachments.
- */
+/** Attach the logo instead of linking it, so it shows even when outside images are blocked. */
 export function withInlineLogo(payload: Payload) {
   const logoUrl = emailLogoUrl();
   if (!payload.html?.includes(logoUrl)) {
@@ -78,10 +75,15 @@ export async function sendEmail(message: EmailMessage) {
   }
 }
 
-async function sendBatch(client: Resend, batch: EmailMessage[]): Promise<BatchOutcome> {
+// Resend's batch send can't carry attachments, so each email goes on its own with the logo
+// inside, paced under the default limit of 2 requests a second.
+const ONE_AT_A_TIME = 1;
+const SEND_PAUSE_MS = 550;
+
+async function sendOne(client: Resend, [message]: EmailMessage[]): Promise<BatchOutcome> {
   let error;
   try {
-    ({ error } = await client.batch.send(batch.map(toPayload)));
+    ({ error } = await client.emails.send(withInlineLogo(toPayload(message))));
   } catch (thrown) {
     return { ok: false, rateLimited: false, message: String(thrown) };
   }
@@ -103,11 +105,12 @@ export async function sendEmails(messages: EmailMessage[]) {
   }
 
   const client = resend;
-  const { sent, failed, errors } = await sendInBatches(messages, (batch) =>
-    sendBatch(client, batch),
-  );
+  const { sent, failed, errors } = await sendInBatches(messages, (one) => sendOne(client, one), {
+    size: ONE_AT_A_TIME,
+    pauseMs: SEND_PAUSE_MS,
+  });
   if (failed > 0) {
-    console.error('[email] batch send failed', { sent, failed, errors });
+    console.error('[email] some emails failed', { sent, failed, errors });
   }
   return { sent, failed };
 }
