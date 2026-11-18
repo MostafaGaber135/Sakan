@@ -24,6 +24,9 @@ import { AnnouncementActions } from '@/components/announcements/announcement-act
 import { EditAnnouncementDialog } from '@/components/announcements/edit-announcement-dialog';
 import { NewAnnouncementCard } from '@/components/announcements/new-announcement-card';
 
+// Posting emails every member one at a time after the response, which can take a while.
+export const maxDuration = 300;
+
 type Announcement = Awaited<ReturnType<typeof listAnnouncements>>[number];
 
 function AnnouncementItem({

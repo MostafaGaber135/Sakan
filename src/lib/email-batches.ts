@@ -8,7 +8,12 @@ export type BatchSender<Message> = (batch: Message[]) => Promise<BatchOutcome>;
 
 export type BatchTally = { sent: number; failed: number };
 
-type SendOptions = { wait?: (milliseconds: number) => Promise<void> };
+type SendOptions = {
+  wait?: (milliseconds: number) => Promise<void>;
+  size?: number;
+  /** A pause between provider calls, to stay under a per-second limit. */
+  pauseMs?: number;
+};
 
 const defaultWait = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -41,10 +46,13 @@ async function sendWithRetry<Message>(
 export async function sendInBatches<Message>(
   messages: Message[],
   send: BatchSender<Message>,
-  { wait = defaultWait }: SendOptions = {},
+  { wait = defaultWait, size = MAX_BATCH_SIZE, pauseMs = 0 }: SendOptions = {},
 ): Promise<BatchTally & { errors: string[] }> {
   const tally = { sent: 0, failed: 0, errors: [] as string[] };
-  for (const batch of chunk(messages, MAX_BATCH_SIZE)) {
+  for (const [index, batch] of chunk(messages, size).entries()) {
+    if (index > 0 && pauseMs > 0) {
+      await wait(pauseMs);
+    }
     const outcome = await sendWithRetry(batch, send, wait);
     if (outcome.ok) {
       tally.sent += batch.length;
