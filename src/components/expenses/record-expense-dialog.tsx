@@ -108,7 +108,7 @@ function SharePreview({
         </Table>
       </TableWrap>
       <p className="flex items-center gap-1.5 text-xs text-text-3">
-        <CheckCircle2 size={14} strokeWidth={1.75} aria-hidden className="text-success-text" />
+        <CheckCircle2 size={16} strokeWidth={2} aria-hidden className="text-success-text" />
         {text.exact}
       </p>
     </div>

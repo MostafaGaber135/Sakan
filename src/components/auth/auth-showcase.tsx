@@ -102,7 +102,7 @@ export async function AuthShowcase() {
           return (
             <li key={title} className="flex gap-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-sm bg-on-accent/12">
-                <Icon size={18} strokeWidth={1.75} aria-hidden />
+                <Icon size={20} strokeWidth={2} aria-hidden />
               </span>
               <span className="flex flex-col">
                 <span className="font-medium">{title}</span>

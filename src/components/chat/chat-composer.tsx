@@ -57,7 +57,7 @@ function ModeBanner({ mode, onCancel }: { mode: NonNullable<ComposerMode>; onCan
   const title = mode.type === 'edit' ? text.editing : text.replyingTo(mode.message.authorName);
   return (
     <div className="flex items-center gap-2 rounded-md border-s-4 border-accent bg-surface-2 px-2.5 py-1.5">
-      <Icon size={14} strokeWidth={1.75} aria-hidden className="shrink-0 text-accent-text" />
+      <Icon size={16} strokeWidth={2} aria-hidden className="shrink-0 text-accent-text" />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold text-accent-text">{title}</p>
         <p dir="auto" className="truncate text-sm text-text-2">
@@ -70,7 +70,7 @@ function ModeBanner({ mode, onCancel }: { mode: NonNullable<ComposerMode>; onCan
         aria-label={text.cancel}
         className="grid size-7 place-items-center rounded-full text-text-3 hover:bg-surface hover:text-text"
       >
-        <X size={15} strokeWidth={1.75} aria-hidden />
+        <X size={17} strokeWidth={2} aria-hidden />
       </button>
     </div>
   );

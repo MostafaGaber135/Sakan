@@ -106,7 +106,7 @@ function InvitationDetails({ invitation, email, dictionary, locale }: DetailsPro
           src={getAvatarUrl(invitation.invitedBy)}
           size="lg"
         />
-        <ArrowRight size={16} strokeWidth={1.75} aria-hidden className="icon-flip text-text-3" />
+        <ArrowRight size={18} strokeWidth={2} aria-hidden className="icon-flip text-text-3" />
         <WorkspaceMark name={invitation.workspace.name} large />
       </div>
       <AuthHeading

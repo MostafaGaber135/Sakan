@@ -31,7 +31,7 @@ export default async function StarredMessagesPage({
           aria-label={text.backToChats}
           className="grid size-9 place-items-center rounded-md text-text-2 hover:bg-surface-2 md:hidden"
         >
-          <ArrowLeft size={18} strokeWidth={1.75} aria-hidden className="icon-flip" />
+          <ArrowLeft size={20} strokeWidth={2} aria-hidden className="icon-flip" />
         </Link>
         <h2 className="font-semibold">{text.starredPage.title}</h2>
       </header>

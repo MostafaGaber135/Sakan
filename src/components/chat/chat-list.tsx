@@ -52,10 +52,10 @@ function Row({ item, open }: { item: ChatListItem; open: boolean }) {
             </span>
             <span className="ms-auto flex shrink-0 items-center gap-1.5 text-text-3">
               {item.muted && (
-                <BellOff size={14} strokeWidth={1.75} aria-label={text.settings.muted} />
+                <BellOff size={16} strokeWidth={2} aria-label={text.settings.muted} />
               )}
               {item.pinned && (
-                <Pin size={14} strokeWidth={1.75} aria-label={text.settings.pinned} />
+                <Pin size={16} strokeWidth={2} aria-label={text.settings.pinned} />
               )}
               {item.unread > 0 && (
                 <span
@@ -92,9 +92,9 @@ export function ChatList({ items }: { items: ChatListItem[] }) {
           className="flex w-full items-center gap-3 border-b border-border px-4 py-2.5 text-start text-sm text-text-2 hover:bg-surface-2"
         >
           {showArchived ? (
-            <ArrowLeft size={16} strokeWidth={1.75} aria-hidden className="icon-flip" />
+            <ArrowLeft size={18} strokeWidth={2} aria-hidden className="icon-flip" />
           ) : (
-            <Archive size={16} strokeWidth={1.75} aria-hidden />
+            <Archive size={18} strokeWidth={2} aria-hidden />
           )}
           {showArchived ? text.settings.backToChats : text.settings.archived(archived.length)}
         </button>

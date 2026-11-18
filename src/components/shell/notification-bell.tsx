@@ -15,7 +15,7 @@ export async function NotificationBell({ unread }: { unread: number }) {
       aria-label={label}
       className="relative grid size-9 place-items-center rounded-sm text-text-2 no-underline hover:bg-surface-2 hover:text-text"
     >
-      <Bell size={18} strokeWidth={1.75} aria-hidden />
+      <Bell size={20} strokeWidth={2} aria-hidden />
       {unread > 0 && (
         <span
           aria-hidden

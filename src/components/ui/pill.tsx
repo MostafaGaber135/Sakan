@@ -40,7 +40,7 @@ export function Pill({
       )}
     >
       {dot && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />}
-      {Icon && <Icon size={12} strokeWidth={1.75} aria-hidden />}
+      {Icon && <Icon size={14} strokeWidth={2} aria-hidden />}
       {children}
     </span>
   );
@@ -49,7 +49,7 @@ export function Pill({
 export function Badge({ icon: Icon, children }: { icon?: LucideIcon; children: ReactNode }) {
   return (
     <span className="inline-flex h-5 items-center gap-1 rounded-[4px] bg-accent-subtle px-1.5 text-2xs font-semibold tracking-[0.02em] text-accent-text uppercase">
-      {Icon && <Icon size={12} strokeWidth={1.75} aria-hidden />}
+      {Icon && <Icon size={14} strokeWidth={2} aria-hidden />}
       {children}
     </span>
   );

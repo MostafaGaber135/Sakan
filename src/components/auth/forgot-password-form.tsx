@@ -88,7 +88,7 @@ export function ForgotPasswordForm() {
   return (
     <form action={formAction} {...formProps} className="flex flex-col gap-6">
       <Link href="/sign-in" className="flex items-center gap-1 self-start text-sm no-underline">
-        <ArrowLeft size={14} strokeWidth={1.75} aria-hidden className="icon-flip" />
+        <ArrowLeft size={16} strokeWidth={2} aria-hidden className="icon-flip" />
         {text.backToSignIn}
       </Link>
       <AuthHeading title={text.forgot.title} description={text.forgot.description} />

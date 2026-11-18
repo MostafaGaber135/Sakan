@@ -43,14 +43,14 @@ function ActivityCounts({ row, text }: { row: RequestRow; text: Text }) {
     <span className="ms-1.5 inline-flex items-center gap-1 align-middle text-xs text-text-3">
       {row.photoCount > 0 && (
         <>
-          <ImageIcon size={12} strokeWidth={1.75} aria-label={text.table.photos} />
+          <ImageIcon size={14} strokeWidth={2} aria-label={text.table.photos} />
           {row.photoCount}
         </>
       )}
       {row.photoCount > 0 && row.commentCount > 0 && <span aria-hidden>·</span>}
       {row.commentCount > 0 && (
         <>
-          <MessageSquare size={12} strokeWidth={1.75} aria-label={text.table.comments} />
+          <MessageSquare size={14} strokeWidth={2} aria-label={text.table.comments} />
           {row.commentCount}
         </>
       )}
@@ -184,7 +184,7 @@ function RequestItem({ row, text, locale }: { row: RequestRow; text: Text; local
           </span>
           <span className="text-xs text-text-3">{meta}</span>
         </div>
-        <ChevronRight size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-text-3" />
+        <ChevronRight size={18} strokeWidth={2} aria-hidden className="shrink-0 text-text-3" />
       </Link>
     </li>
   );

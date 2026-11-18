@@ -28,7 +28,7 @@ export function WorkspaceSwitcher({ current, workspaces }: WorkspaceSwitcherProp
             <span className="truncate text-sm font-semibold">{current.name}</span>
             <span className="text-xs text-text-3">{current.roleLabel}</span>
           </span>
-          <ChevronsUpDown size={14} strokeWidth={1.75} aria-hidden className="text-text-3" />
+          <ChevronsUpDown size={16} strokeWidth={2} aria-hidden className="text-text-3" />
         </button>
       )}
     >
@@ -42,8 +42,8 @@ export function WorkspaceSwitcher({ current, workspaces }: WorkspaceSwitcherProp
           </span>
           {workspace.id === current.id && (
             <Check
-              size={16}
-              strokeWidth={1.75}
+              size={18}
+              strokeWidth={2}
               aria-label={dictionary.nav.current}
               className="text-text-2"
             />

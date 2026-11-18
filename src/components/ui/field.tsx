@@ -63,7 +63,7 @@ export function Field({ label, helper, error, optional, aside, className, childr
 export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <Appear id={id} className="flex items-start gap-1.5 text-xs text-danger-text">
-      <AlertCircle size={14} strokeWidth={1.75} className="mt-px shrink-0" aria-hidden />
+      <AlertCircle size={16} strokeWidth={2} className="mt-px shrink-0" aria-hidden />
       <span>{typeof children === 'string' ? <Message text={children} /> : children}</span>
     </Appear>
   );

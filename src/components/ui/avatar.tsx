@@ -44,7 +44,7 @@ export function Avatar({ name, src, size = 'md', kind = 'user', className }: Ava
   if (kind === 'system') {
     return (
       <span className={cx(base, 'bg-text text-bg')} role="img" aria-label={name}>
-        <Zap size={SYSTEM_ICON_SIZES[size]} strokeWidth={1.75} aria-hidden />
+        <Zap size={SYSTEM_ICON_SIZES[size]} strokeWidth={2} aria-hidden />
       </span>
     );
   }

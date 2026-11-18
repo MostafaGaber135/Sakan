@@ -89,7 +89,7 @@ export async function ResidentHome({
                     href={workspacePath(workspaceId, 'announcements')}
                     className="flex gap-3 px-4 py-3 text-text no-underline hover:bg-surface-2"
                   >
-                    <Pin size={16} strokeWidth={1.75} aria-hidden className="mt-0.5 text-text-3" />
+                    <Pin size={18} strokeWidth={2} aria-hidden className="mt-0.5 text-text-3" />
                     <span>
                       <span className="block text-base font-medium">{announcement.title}</span>
                       <span className="block text-xs text-text-3">

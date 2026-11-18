@@ -88,7 +88,7 @@ export function NotificationsToggle({ publicKey }: { publicKey: string | null })
       onClick={() => void (on ? turnOff() : turnOn(publicKey))}
       className="grid size-8 place-items-center rounded-md text-text-2 hover:bg-surface-2 hover:text-text disabled:opacity-50"
     >
-      <Icon size={17} strokeWidth={1.75} aria-hidden />
+      <Icon size={20} strokeWidth={2} aria-hidden />
     </button>
   );
 }

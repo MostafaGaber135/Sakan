@@ -31,7 +31,7 @@ export function ChatAvatar({ look, size = 'md' }: { look: ChatAvatarLook; size?:
         frame.box,
       )}
     >
-      <Icon size={frame.icon} strokeWidth={1.75} />
+      <Icon size={frame.icon} strokeWidth={2} />
     </span>
   );
 }

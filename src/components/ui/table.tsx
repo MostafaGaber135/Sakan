@@ -127,7 +127,7 @@ export function SortHeader({ label, href, direction, align }: SortHeaderProps) {
         )}
       >
         {label}
-        <Icon size={14} strokeWidth={1.75} aria-hidden className={direction ? '' : 'opacity-55'} />
+        <Icon size={16} strokeWidth={2} aria-hidden className={direction ? '' : 'opacity-55'} />
       </Link>
     </Th>
   );

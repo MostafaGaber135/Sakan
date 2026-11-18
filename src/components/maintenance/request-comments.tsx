@@ -38,7 +38,7 @@ function CommentBody({ comment, dictionary }: { comment: CommentView; dictionary
   if (isAssignmentNote(comment)) {
     return (
       <p className="flex items-center gap-2 text-sm text-text-2">
-        <UserPlus size={14} strokeWidth={1.75} aria-hidden className="text-text-3" />
+        <UserPlus size={16} strokeWidth={2} aria-hidden className="text-text-3" />
         {text.assignedNote(assigneeOfNote(comment.body) ?? '')}
       </p>
     );
@@ -51,7 +51,7 @@ function CommentBody({ comment, dictionary }: { comment: CommentView; dictionary
     <>
       {note && <Bubble>{note}</Bubble>}
       <p className="flex items-center gap-1.5 text-xs text-text-3">
-        <ArrowRight size={12} strokeWidth={1.75} aria-hidden className="icon-flip" />
+        <ArrowRight size={14} strokeWidth={2} aria-hidden className="icon-flip" />
         {text.movedTo(dictionary.labels.requestStages[comment.statusTo])}
       </p>
     </>

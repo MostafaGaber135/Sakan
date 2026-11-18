@@ -54,7 +54,7 @@ export function AttachButton({ disabled, onPick, onShareLocation }: AttachButton
             title={text.attach}
             className="grid size-8 place-items-center rounded-sm text-text-3 hover:bg-surface-2 hover:text-text disabled:opacity-50"
           >
-            <Paperclip size={18} strokeWidth={1.75} aria-hidden />
+            <Paperclip size={20} strokeWidth={2} aria-hidden />
           </button>
         )}
       >

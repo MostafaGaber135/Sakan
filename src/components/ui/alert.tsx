@@ -55,7 +55,7 @@ export function Alert({ tone, title, body, action, icon, className }: AlertProps
         className,
       )}
     >
-      <Icon size={18} strokeWidth={1.75} aria-hidden className={cx('mt-px shrink-0', iconColor)} />
+      <Icon size={20} strokeWidth={2} aria-hidden className={cx('mt-px shrink-0', iconColor)} />
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-text">{title}</p>
         {body && <div className="text-text-2">{body}</div>}

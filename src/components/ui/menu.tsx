@@ -152,8 +152,8 @@ function ItemIcon({ icon: Icon, danger, flip }: ItemLook) {
   }
   return (
     <Icon
-      size={16}
-      strokeWidth={1.75}
+      size={18}
+      strokeWidth={2}
       aria-hidden
       className={cx('shrink-0', danger ? 'text-danger-text' : 'text-text-3', flip && 'icon-flip')}
     />

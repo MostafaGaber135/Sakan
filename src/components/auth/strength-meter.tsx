@@ -52,7 +52,7 @@ export function StrengthMeter({ password, id }: { password: string; id?: string 
                   met ? 'text-success-text' : 'text-text-3',
                 )}
               >
-                <Icon size={12} strokeWidth={met ? 2.5 : 1.75} aria-hidden className="shrink-0" />
+                <Icon size={14} strokeWidth={met ? 2.5 : 1.75} aria-hidden className="shrink-0" />
                 <span>
                   {ruleLabel(rule, text)}
                   <span className="sr-only">{met ? text.done : text.missing}</span>

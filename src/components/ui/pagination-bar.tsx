@@ -28,7 +28,7 @@ function PageLink({
 }) {
   const classes =
     'grid size-9 place-items-center rounded-sm border border-border-strong text-text sm:size-8';
-  const icon = <Icon size={16} strokeWidth={1.75} aria-hidden className="icon-flip" />;
+  const icon = <Icon size={18} strokeWidth={2} aria-hidden className="icon-flip" />;
   if (!href) {
     return (
       <span aria-disabled className={cx(classes, 'cursor-not-allowed opacity-40')}>

@@ -49,8 +49,8 @@ export function MobileNav({ tabs, moreGroups, allItems, user }: MobileNavProps) 
               className={cx(TAB_CLASSES, isActive ? 'text-text' : 'text-text-3')}
             >
               <Icon
-                size={22}
-                strokeWidth={1.75}
+                size={24}
+                strokeWidth={2}
                 aria-hidden
                 className={cx(
                   isActive && 'text-accent',
@@ -68,8 +68,8 @@ export function MobileNav({ tabs, moreGroups, allItems, user }: MobileNavProps) 
           className={cx(TAB_CLASSES, !activeInTabs && active ? 'text-text' : 'text-text-3')}
         >
           <MenuIcon
-            size={22}
-            strokeWidth={1.75}
+            size={24}
+            strokeWidth={2}
             aria-hidden
             className={!activeInTabs && active ? 'text-accent' : ''}
           />
@@ -104,7 +104,7 @@ function MoreRow({
       className="-mx-6 flex min-h-14 items-center gap-3 border-b border-border px-6 text-base text-text no-underline"
     >
       {children}
-      <ChevronRight size={16} strokeWidth={1.75} aria-hidden className="icon-flip text-text-3" />
+      <ChevronRight size={18} strokeWidth={2} aria-hidden className="icon-flip text-text-3" />
     </Link>
   );
 }
@@ -132,7 +132,7 @@ function MoreList({
             const Icon = NAV_ICONS[item.key];
             return (
               <MoreRow key={item.key} href={item.href} onNavigate={onNavigate}>
-                <Icon size={18} strokeWidth={1.75} aria-hidden className="text-text-3" />
+                <Icon size={20} strokeWidth={2} aria-hidden className="text-text-3" />
                 <span className="flex-1">{item.label}</span>
                 {item.count !== undefined && item.count > 0 && (
                   <span className="text-sm text-text-3 tabular-nums">{item.count}</span>
@@ -147,7 +147,7 @@ function MoreList({
           {dictionary.accountMenu.accountSection}
         </p>
         <MoreRow href={NOTIFICATIONS_PATH} onNavigate={onNavigate}>
-          <Bell size={18} strokeWidth={1.75} aria-hidden className="text-text-3" />
+          <Bell size={20} strokeWidth={2} aria-hidden className="text-text-3" />
           <span className="flex-1">{dictionary.notifications.title}</span>
           {user.unreadNotifications > 0 && (
             <span className="text-sm font-medium text-accent tabular-nums">
@@ -160,7 +160,7 @@ function MoreList({
           <span className="flex-1">{dictionary.accountMenu.profile}</span>
         </MoreRow>
         <MoreRow href={HOME_PATH} onNavigate={onNavigate}>
-          <LayoutGrid size={18} strokeWidth={1.75} aria-hidden className="text-text-3" />
+          <LayoutGrid size={20} strokeWidth={2} aria-hidden className="text-text-3" />
           <span className="flex-1">{dictionary.accountMenu.switchWorkspace}</span>
         </MoreRow>
         <form action={signOutAction}>
@@ -168,7 +168,7 @@ function MoreList({
             type="submit"
             className="-mx-6 flex min-h-14 w-[calc(100%+48px)] items-center gap-3 px-6 text-start text-base"
           >
-            <LogOut size={18} strokeWidth={1.75} aria-hidden className="icon-flip text-text-3" />
+            <LogOut size={20} strokeWidth={2} aria-hidden className="icon-flip text-text-3" />
             {dictionary.accountMenu.signOut}
           </button>
         </form>

@@ -39,7 +39,7 @@ export function LocationViewer({ open, onClose, point, mapUrl }: LocationViewerP
             rel="noopener noreferrer"
             className={buttonClasses({ variant: 'primary' })}
           >
-            <ExternalLink size={15} strokeWidth={1.75} aria-hidden />
+            <ExternalLink size={17} strokeWidth={2} aria-hidden />
             {text.openInMaps}
           </a>
         </>

@@ -151,7 +151,7 @@ export default async function ChatLayout({
                   title={text.starredPage.open}
                   className="grid size-8 place-items-center rounded-md text-text-2 hover:bg-surface-2 hover:text-text"
                 >
-                  <Star size={17} strokeWidth={1.75} aria-hidden />
+                  <Star size={20} strokeWidth={2} aria-hidden />
                 </Link>
               </span>
             </div>

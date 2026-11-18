@@ -79,7 +79,7 @@ export function PhotoUploadButton({ workspaceId, requestId, look }: PhotoUploadB
           {pending ? (
             <Spinner />
           ) : (
-            <Upload size={16} strokeWidth={1.75} aria-hidden className="text-text-3" />
+            <Upload size={18} strokeWidth={2} aria-hidden className="text-text-3" />
           )}
           {text.addPhotos}
         </button>

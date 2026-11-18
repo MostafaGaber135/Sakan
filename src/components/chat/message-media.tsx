@@ -74,7 +74,7 @@ function FileCard({ media, mine }: { media: ThreadMedia; mine: boolean }) {
           mine ? 'bg-on-accent/15' : 'bg-surface',
         )}
       >
-        <FileText size={20} strokeWidth={1.75} aria-hidden />
+        <FileText size={22} strokeWidth={2} aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span dir="auto" className="truncate font-medium">
@@ -86,12 +86,12 @@ function FileCard({ media, mine }: { media: ThreadMedia; mine: boolean }) {
         <span className="mt-1 flex gap-3">
           {servesInline(media.contentType) && (
             <a href={media.url} target="_blank" rel="noopener" className={linkClass}>
-              <ExternalLink size={13} strokeWidth={1.75} aria-hidden />
+              <ExternalLink size={15} strokeWidth={2} aria-hidden />
               {text.open}
             </a>
           )}
           <a href={media.downloadUrl} download={media.fileName} className={linkClass}>
-            <Download size={13} strokeWidth={1.75} aria-hidden />
+            <Download size={15} strokeWidth={2} aria-hidden />
             {text.download}
           </a>
         </span>

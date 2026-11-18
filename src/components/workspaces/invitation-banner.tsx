@@ -31,7 +31,7 @@ export function InvitationBanner({ token, title, meta }: InvitationBannerProps) 
 
   return (
     <li className="flex flex-wrap items-center gap-3 border-b border-border bg-info-subtle px-5 py-3">
-      <Mail size={18} strokeWidth={1.75} aria-hidden className="shrink-0 text-info-text" />
+      <Mail size={20} strokeWidth={2} aria-hidden className="shrink-0 text-info-text" />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="font-medium">{title}</span>
         <span className="text-xs text-text-2">{meta}</span>

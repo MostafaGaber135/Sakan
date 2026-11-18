@@ -20,15 +20,15 @@ export async function QuickLinksCard({ links }: { links: QuickLink[] }) {
               className="flex h-[34px] items-center gap-3 px-5 text-base text-text no-underline hover:bg-surface-2"
             >
               <Icon
-                size={18}
-                strokeWidth={1.75}
+                size={20}
+                strokeWidth={2}
                 aria-hidden
                 className={flip ? 'icon-flip text-text-2' : 'text-text-2'}
               />
               <span className="flex-1">{label}</span>
               <ChevronRight
-                size={16}
-                strokeWidth={1.75}
+                size={18}
+                strokeWidth={2}
                 aria-hidden
                 className="icon-flip text-text-3"
               />

@@ -154,8 +154,8 @@ export async function BalancesList({
               {formatAmount(Math.abs(row.balance))}
             </span>
             <ChevronRight
-              size={16}
-              strokeWidth={1.75}
+              size={18}
+              strokeWidth={2}
               aria-hidden
               className="icon-flip shrink-0 text-text-3"
             />

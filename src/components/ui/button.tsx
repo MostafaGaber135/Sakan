@@ -40,7 +40,7 @@ const ICON_ONLY_CLASSES: Record<ButtonSize, string> = {
   lg: 'w-11 px-0',
 };
 
-const ICON_SIZES: Record<ButtonSize, number> = { xs: 16, sm: 16, md: 18, lg: 18 };
+const ICON_SIZES: Record<ButtonSize, number> = { xs: 16, sm: 18, md: 20, lg: 20 };
 
 export function buttonClasses({
   variant = 'secondary',
@@ -59,7 +59,7 @@ export function buttonClasses({
 }
 
 function ButtonIcon({ icon: Icon, size = 'md' }: { icon?: LucideIcon; size?: ButtonSize }) {
-  return Icon ? <Icon size={ICON_SIZES[size]} strokeWidth={1.75} aria-hidden /> : null;
+  return Icon ? <Icon size={ICON_SIZES[size]} strokeWidth={2} aria-hidden /> : null;
 }
 
 type ButtonProps = ComponentProps<'button'> & ButtonLook & { loading?: boolean };

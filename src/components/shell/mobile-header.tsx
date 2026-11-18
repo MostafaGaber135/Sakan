@@ -19,7 +19,7 @@ export async function MobileHeader({ title, backHref, action }: MobileHeaderProp
           aria-label={dictionary.common.back}
           className="grid size-11 place-items-center rounded-sm text-text-2"
         >
-          <ArrowLeft size={20} strokeWidth={1.75} aria-hidden className="icon-flip" />
+          <ArrowLeft size={22} strokeWidth={2} aria-hidden className="icon-flip" />
         </Link>
       ) : (
         <span className="w-2" />
