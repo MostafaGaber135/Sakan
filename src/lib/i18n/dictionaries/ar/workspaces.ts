@@ -15,9 +15,6 @@ export const workspaces: typeof englishWorkspaces = {
     title: 'مساحات العمل',
     description: 'كل مساحة عمل تمثّل عقارًا أو مجمعًا سكنيًا.',
     create: 'إنشاء مساحة عمل',
-    emptyTitle: 'لست عضوًا في أي مساحة عمل بعد',
-    emptyBody: (email) =>
-      `اطلب من مسؤول العقار دعوة ${email}، أو أنشئ مساحة عمل إذا كنت تدير العقار.`,
     owedByUnits: 'المستحق على الوحدات',
     yourBalance: 'رصيدك',
     yourUnits: (numbers) => `وحدتك ${numbers}`,
@@ -48,6 +45,23 @@ export const workspaces: typeof englishWorkspaces = {
     useAddress: 'استخدم هذا العنوان',
     addressNotFound: 'لم نجد عنوانًا لهذا المكان. اكتبه بنفسك.',
     submit: 'إنشاء مساحة العمل',
+  },
+  onboarding: {
+    title: 'أهلًا بك في سكن',
+    description: 'ابدأ عمارتك، أو انضم لعمارة دعتك.',
+    invitationsTitle: 'دعواتك',
+    invitationsBody: 'اقبل الدعوة لتنضم بالدور المحدد لك.',
+    create: 'إنشاء عمارة أو كمبوند',
+    createLead: 'لو بتدير عمارة أو كمبوند',
+    haveInvitation: 'عندي دعوة',
+    haveInvitationLead: 'لو دعاك مسؤول العمارة',
+    nameLabel: 'اسم العمارة أو الكمبوند',
+    namePlaceholder: 'مثال: أبراج النيل',
+    submit: 'إنشاء',
+    back: 'رجوع',
+    noInvitationTitle: 'لا توجد دعوة لهذا البريد بعد',
+    noInvitationBody: (email: string) =>
+      `افتح الرابط في رسالة الدعوة، أو اطلب من المسؤول أن يدعو ${email}.`,
   },
   invitation: {
     accept: 'قبول',

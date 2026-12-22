@@ -220,6 +220,25 @@ describe('deleteAccount', () => {
     expect(await prisma.member.count({ where: { userId: admin.id } })).toBe(1);
   });
 
+  it('stops sending browser notifications to the deleted account', async () => {
+    const { workspace, user } = await setupResident();
+    const { user: neighbour } = await addMember(workspace.id, 'neighbour@test.com');
+    for (const [userId, endpoint] of [
+      [user.id, 'https://fcm.googleapis.com/fcm/send/phone'],
+      [user.id, 'https://updates.push.services.mozilla.com/wpush/v2/laptop'],
+      [neighbour.id, 'https://fcm.googleapis.com/fcm/send/neighbour'],
+    ]) {
+      await prisma.pushSubscription.create({
+        data: { userId, endpoint, p256dh: 'key', auth: 'secret' },
+      });
+    }
+
+    await deleteAccount(user.id);
+
+    expect(await prisma.pushSubscription.count({ where: { userId: user.id } })).toBe(0);
+    expect(await prisma.pushSubscription.count({ where: { userId: neighbour.id } })).toBe(1);
+  });
+
   it('lets the email be used again for a new account', async () => {
     const { user } = await setupResident();
 
@@ -230,6 +249,14 @@ describe('deleteAccount', () => {
 
   it('refuses when the user is the last admin of a workspace', async () => {
     const { admin } = await createWorkspaceWithAdmin();
+    await prisma.pushSubscription.create({
+      data: {
+        userId: admin.id,
+        endpoint: 'https://fcm.googleapis.com/fcm/send/admin',
+        p256dh: 'key',
+        auth: 'secret',
+      },
+    });
 
     await expect(deleteAccount(admin.id)).rejects.toThrow(
       'You are the last admin of Test Building. Make another member an admin first.',
@@ -237,6 +264,7 @@ describe('deleteAccount', () => {
 
     const unchanged = await prisma.user.findUniqueOrThrow({ where: { id: admin.id } });
     expect(unchanged.email).toBe('admin@test.com');
+    expect(await prisma.pushSubscription.count({ where: { userId: admin.id } })).toBe(1);
   });
 
   it('allows an admin to leave when another admin exists', async () => {

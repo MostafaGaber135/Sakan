@@ -19,6 +19,8 @@ import { getClientIp } from '@/server/request';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData } from '@/lib/action-result';
 import { getLocale } from '@/server/i18n';
+import { googleSignInEnabled } from '@/server/auth/google';
+import { withParams } from '@/lib/search-params';
 import {
   isAwaitingVerification,
   rememberLocale,
@@ -205,4 +207,36 @@ export async function signOutAction() {
   });
 
   redirect(SIGN_IN_PATH);
+}
+
+/**
+ * Starts Google sign-in. Better Auth checks the state when Google sends the person back, then goes
+ * to `next`, or to the sign-in page with ?error= if it was cancelled or failed.
+ */
+export async function signInWithGoogleAction(formData: FormData) {
+  const next = nextPathOf(formData);
+  const signInPage = (error: string | null = null) =>
+    withParams(SIGN_IN_PATH, {}, { [NEXT_PARAM]: next === '/' ? null : next, error });
+  if (!googleSignInEnabled()) {
+    redirect(signInPage());
+  }
+
+  const limited = await checkRateLimits([rateLimitCheck('signInByIp', await getClientIp())]);
+  if (limited) {
+    redirect(signInPage('rate_limited'));
+  }
+
+  const { url } = await auth.api.signInSocial({
+    body: {
+      provider: 'google',
+      callbackURL: next,
+      errorCallbackURL: signInPage(),
+      disableRedirect: true,
+    },
+    headers: await headers(),
+  });
+  if (!url) {
+    redirect(signInPage('failed'));
+  }
+  redirect(url);
 }

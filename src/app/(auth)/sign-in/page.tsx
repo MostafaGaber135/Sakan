@@ -7,6 +7,10 @@ import { NEXT_PARAM, safeNextPath } from '@/lib/auth-ui';
 import { firstParam, withParams } from '@/lib/search-params';
 import { Alert } from '@/components/ui/alert';
 import { AuthHeading } from '@/components/auth/auth-heading';
+import { googleSignInEnabled } from '@/server/auth/google';
+import { AUTH_ERROR_PARAM, googleSignInProblem } from '@/lib/google-sign-in';
+import { GoogleSignIn } from '@/components/auth/google-sign-in';
+import { GoogleSignInProblemAlert } from '@/components/auth/google-sign-in-problem';
 import { SignInForm } from './sign-in-form';
 
 export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
@@ -16,7 +20,9 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
     redirect(next);
   }
 
-  const text = (await getDictionary()).auth.signIn;
+  const dictionary = await getDictionary();
+  const text = dictionary.auth.signIn;
+  const googleProblem = googleSignInProblem(firstParam(search, AUTH_ERROR_PARAM));
   const passwordReset = firstParam(search, 'reset') === 'done';
   const accountDeleted = firstParam(search, 'deleted') === '1';
 
@@ -34,6 +40,10 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
       {accountDeleted && (
         <Alert tone="info" icon={Info} title={text.deletedTitle} body={text.deletedBody} />
       )}
+      {googleProblem && (
+        <GoogleSignInProblemAlert problem={googleProblem} text={dictionary.auth.google} />
+      )}
+      {googleSignInEnabled() && <GoogleSignIn next={next} />}
       <SignInForm next={next} />
       <p className="text-center text-sm text-text-3">
         {text.newHere}{' '}

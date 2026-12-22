@@ -27,6 +27,36 @@ export async function createWorkspace(
   });
 }
 
+/**
+ * The onboarding form's workspace. A lock per person makes a double click or a second tab wait for
+ * the first, which then finds the membership and returns that workspace instead of a new one.
+ */
+export async function createFirstWorkspace(
+  userId: string,
+  name: string,
+  firstBuildingName = DEFAULT_BUILDING_NAME,
+) {
+  return prisma.$transaction(async (transaction) => {
+    await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`first-workspace:${userId}`}))`;
+    const existing = await transaction.member.findFirst({
+      where: { userId },
+      orderBy: { createdAt: 'asc' },
+      select: { workspaceId: true },
+    });
+    if (existing) {
+      return { workspaceId: existing.workspaceId, created: false };
+    }
+    const workspace = await transaction.workspace.create({
+      data: {
+        name,
+        members: { create: { userId, role: 'ADMIN' } },
+        buildings: { create: { name: firstBuildingName } },
+      },
+    });
+    return { workspaceId: workspace.id, created: true };
+  });
+}
+
 export async function listWorkspacesForUser(userId: string) {
   return prisma.workspace.findMany({
     where: {

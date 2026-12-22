@@ -9,6 +9,16 @@ export const auth = {
   code: 'Code from the email',
   resendCode: 'Send a new code',
   codeSent: 'Code sent',
+  google: {
+    continue: 'Continue with Google',
+    or: 'or',
+    cancelledTitle: 'Google sign-in was cancelled',
+    cancelledBody: 'Nothing changed. Try again, or use your email.',
+    unverifiedTitle: 'Google has not confirmed this email',
+    unverifiedBody: 'Confirm it in your Google account, or sign in with your email and a code.',
+    failedTitle: 'Google sign-in did not work',
+    failedBody: 'Please try again in a moment, or use your email.',
+  },
   signIn: {
     title: 'Sign in to Sakan',
     description: 'Use the email your building invited.',

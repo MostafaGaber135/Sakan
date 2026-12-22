@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Building2, Check, ChevronRight, Plus } from 'lucide-react';
+import { redirect } from 'next/navigation';
+import { Check, ChevronRight, Plus } from 'lucide-react';
 import { requireUser } from '@/server/auth/session';
 import { loadUserShell } from '@/server/shell';
 import { getLocale } from '@/server/i18n';
@@ -7,14 +8,13 @@ import { loadWorkspacesHome, type WorkspaceMoney } from '@/server/home';
 import { formatCairoDateTime } from '@/lib/format';
 import { balanceStatus } from '@/lib/balances';
 import type { Dictionary } from '@/lib/i18n';
-import { HOME_PATH, PROFILE_PATH, workspacePath } from '@/lib/paths';
+import { HOME_PATH, ONBOARDING_PATH, PROFILE_PATH, workspacePath } from '@/lib/paths';
 import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
 import { firstParam, withParams } from '@/lib/search-params';
 import { Pagination } from '@/components/ui/pagination';
 import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
 import { Card, CardFooter } from '@/components/ui/card';
-import { EmptyState } from '@/components/ui/empty-state';
 import { Money } from '@/components/ui/money';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pill } from '@/components/ui/pill';
@@ -101,6 +101,10 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
     loadWorkspacesHome(user),
     getLocale(),
   ]);
+  // Anyone not in a workspace yet starts with onboarding, which also lists their invitations.
+  if (data.workspaces.length === 0) {
+    redirect(ONBOARDING_PATH);
+  }
   const { dictionary } = shell;
   const text = dictionary.workspaces.home;
   const createButton = (
@@ -108,7 +112,6 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
       {text.create}
     </ButtonLink>
   );
-  const empty = data.workspaces.length === 0 && data.invitations.length === 0;
   const workspacePage = paginate(
     data.workspaces,
     parsePage(firstParam(search, PAGE_PARAM)),
@@ -126,64 +129,52 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
         </div>
         <CreateWorkspaceDialog />
 
-        {empty ? (
-          <Card className="md:py-6">
-            <EmptyState
-              icon={Building2}
-              title={text.emptyTitle}
-              body={text.emptyBody(shell.user.email)}
-              // On a computer the page header already has this button.
-              action={<span className="md:hidden">{createButton}</span>}
-            />
-          </Card>
-        ) : (
-          <div className="flex flex-wrap items-start gap-6">
-            <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
-              <Card className="overflow-hidden">
-                <ul>
-                  {data.invitations.map((invitation) => (
-                    <InvitationBanner
-                      key={invitation.id}
-                      token={invitation.token}
-                      title={text.invitedYou(invitation.invitedBy.name, invitation.workspace.name)}
-                      meta={text.invitationMeta(
-                        dictionary.roles[invitation.role],
-                        formatCairoDateTime(invitation.expiresAt, locale),
-                      )}
-                    />
-                  ))}
-                  {workspacePage.items.map((row) => (
-                    <WorkspaceItem key={row.id} row={row} dictionary={dictionary} />
-                  ))}
-                </ul>
-                <Pagination page={workspacePage} hrefFor={pageHref} noun={text.paginationNoun} />
-              </Card>
-              <ButtonLink href={CREATE_HREF} icon={Plus} block scroll={false} className="md:hidden">
-                {text.create}
+        <div className="flex flex-wrap items-start gap-6">
+          <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
+            <Card className="overflow-hidden">
+              <ul>
+                {data.invitations.map((invitation) => (
+                  <InvitationBanner
+                    key={invitation.id}
+                    token={invitation.token}
+                    title={text.invitedYou(invitation.invitedBy.name, invitation.workspace.name)}
+                    meta={text.invitationMeta(
+                      dictionary.roles[invitation.role],
+                      formatCairoDateTime(invitation.expiresAt, locale),
+                    )}
+                  />
+                ))}
+                {workspacePage.items.map((row) => (
+                  <WorkspaceItem key={row.id} row={row} dictionary={dictionary} />
+                ))}
+              </ul>
+              <Pagination page={workspacePage} hrefFor={pageHref} noun={text.paginationNoun} />
+            </Card>
+            <ButtonLink href={CREATE_HREF} icon={Plus} block scroll={false} className="md:hidden">
+              {text.create}
+            </ButtonLink>
+          </div>
+          <Card className="w-full flex-[1_1_280px] md:max-w-85">
+            <div className="flex flex-col items-start gap-4 p-5">
+              <Avatar name={shell.user.name} src={shell.user.avatarUrl} size="xl" />
+              <div className="flex flex-col gap-0.5">
+                <span className="text-h2">{shell.user.name}</span>
+                <span className="latin-digits text-sm text-text-3">{shell.user.email}</span>
+                {shell.user.emailVerified && (
+                  <Pill tone="success" icon={Check} className="mt-1.5 self-start">
+                    {text.emailConfirmed}
+                  </Pill>
+                )}
+              </div>
+              <ButtonLink href={PROFILE_PATH} block>
+                {text.profile}
               </ButtonLink>
             </div>
-            <Card className="w-full flex-[1_1_280px] md:max-w-85">
-              <div className="flex flex-col items-start gap-4 p-5">
-                <Avatar name={shell.user.name} src={shell.user.avatarUrl} size="xl" />
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-h2">{shell.user.name}</span>
-                  <span className="latin-digits text-sm text-text-3">{shell.user.email}</span>
-                  {shell.user.emailVerified && (
-                    <Pill tone="success" icon={Check} className="mt-1.5 self-start">
-                      {text.emailConfirmed}
-                    </Pill>
-                  )}
-                </div>
-                <ButtonLink href={PROFILE_PATH} block>
-                  {text.profile}
-                </ButtonLink>
-              </div>
-              <CardFooter className="text-xs text-text-3">
-                {text.devices(data.deviceCount)}
-              </CardFooter>
-            </Card>
-          </div>
-        )}
+            <CardFooter className="text-xs text-text-3">
+              {text.devices(data.deviceCount)}
+            </CardFooter>
+          </Card>
+        </div>
       </main>
     </div>
   );
