@@ -18,9 +18,19 @@ export function passwordStrength(password: string) {
   return { score, label: STRENGTH_LABELS[score] };
 }
 
+const REFERENCE_ORIGIN = 'https://sakan.invalid';
+// Browsers drop tabs and newlines and read "\" as "/", so "/\t/evil.com" would leave the site.
+const UNSAFE_CHARACTERS = /[\\\u0000-\u001f\u007f]/;
+
+/** Only a path on this site; anything else goes home. */
 export function safeNextPath(value: string | null | undefined) {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) {
+  if (!value || !value.startsWith('/') || value.startsWith('//') || UNSAFE_CHARACTERS.test(value)) {
     return HOME_PATH;
   }
-  return value;
+  try {
+    const url = new URL(value, REFERENCE_ORIGIN);
+    return url.origin === REFERENCE_ORIGIN ? `${url.pathname}${url.search}${url.hash}` : HOME_PATH;
+  } catch {
+    return HOME_PATH;
+  }
 }
