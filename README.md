@@ -63,15 +63,17 @@ cp .env.example .env
 
 Fill in `.env`:
 
-| Variable                | Purpose                                                  |
-| ----------------------- | -------------------------------------------------------- |
-| `DATABASE_URL`          | Development database                                     |
-| `BETTER_AUTH_SECRET`    | Random 32-byte secret (the command is in `.env.example`) |
-| `BETTER_AUTH_URL`       | `http://localhost:3000` locally                          |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob token for photos and receipts                |
-| `RESEND_API_KEY`        | Optional. Without it, emails are printed to the terminal |
-| `EMAIL_FROM`            | Sender address for emails                                |
-| `CRON_SECRET`           | Shared secret that protects the cron routes              |
+| Variable                               | Purpose                                                           |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| `DATABASE_URL`                         | Development database                                              |
+| `BETTER_AUTH_SECRET`                   | Random 32-byte secret (the command is in `.env.example`)          |
+| `BETTER_AUTH_URL`                      | `http://localhost:3000` locally                                   |
+| `BLOB_READ_WRITE_TOKEN`                | Vercel Blob token for photos and receipts                         |
+| `RESEND_API_KEY`                       | Optional. Without it, emails are printed to the terminal          |
+| `EMAIL_FROM`                           | Sender address for emails                                         |
+| `CRON_SECRET`                          | Shared secret that protects the cron routes                       |
+| `ASSISTANT_DAILY_TOKENS_PER_WORKSPACE` | Optional. Daily Claude tokens per workspace (default 200000)      |
+| `ASSISTANT_DAILY_TOKENS_TOTAL`         | Optional. Daily Claude tokens for all workspaces (default 500000) |
 
 Create `.env.test` with a single `DATABASE_URL` that points at the `sakan_test` database. The test setup refuses to run against any other database.
 

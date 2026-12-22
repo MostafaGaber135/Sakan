@@ -8,6 +8,7 @@ import {
   type ModelStream,
   type OpenModelStream,
 } from '@/server/assistant/run';
+import type { AssistantBudget, LimitReached } from '@/server/assistant/usage';
 
 vi.mock('@/server/assistant/tools', () => ({
   ASSISTANT_TOOLS: [],
@@ -50,6 +51,19 @@ function scriptedModel(replies: Reply[]) {
   return { openStream, requests };
 }
 
+/** Never at a limit, and keeps what was recorded. */
+function fakeBudget(limits: (LimitReached | null)[] = []) {
+  const recorded: Parameters<AssistantBudget['record']>[0][] = [];
+  let checks = 0;
+  const budget: AssistantBudget = {
+    limitReached: async () => limits[checks++] ?? null,
+    record: async (round) => {
+      recorded.push(round);
+    },
+  };
+  return { budget, recorded, checkCount: () => checks };
+}
+
 const viewer = {
   workspaceId: 'ws-1',
   userId: 'user-1',
@@ -61,6 +75,7 @@ async function collect(openStream: OpenModelStream) {
   const events: AssistantEvent[] = [];
   for await (const event of runAssistant({
     openStream,
+    budget: fakeBudget().budget,
     viewer,
     system: [{ type: 'text', text: 'system' }],
     turns: [{ role: 'user', text: 'How much do I owe?' }],
@@ -95,6 +110,7 @@ describe('runAssistant lookup status', () => {
     };
     const run = runAssistant({
       openStream: () => stream,
+      budget: fakeBudget().budget,
       viewer,
       system: [{ type: 'text', text: 'system' }],
       turns: [{ role: 'user', text: 'How much do I owe?' }],
@@ -198,6 +214,152 @@ describe('runAssistant', () => {
 
     expect((await collect(openStream)).at(-1)).toEqual({ type: 'error', reason: 'too-long' });
     expect(requests.length).toBeLessThanOrEqual(6);
+  });
+});
+
+describe('runAssistant daily limits', () => {
+  type Event = Anthropic.Beta.Messages.BetaRawMessageStreamEvent;
+
+  function messageStart(input: number): Event {
+    return {
+      type: 'message_start',
+      message: { usage: { input_tokens: input, output_tokens: 1 } },
+    } as unknown as Event;
+  }
+
+  function messageDelta(output: number): Event {
+    return {
+      type: 'message_delta',
+      delta: { stop_reason: 'end_turn' },
+      usage: { output_tokens: output, input_tokens: null },
+    } as unknown as Event;
+  }
+
+  const textEvent = (text: string) =>
+    ({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } }) as Event;
+
+  function streamOf(
+    events: Event[],
+    final: Partial<Anthropic.Beta.Messages.BetaMessage> | Error,
+  ): ModelStream {
+    return {
+      async *[Symbol.asyncIterator]() {
+        yield* events;
+      },
+      finalMessage: async () => {
+        if (final instanceof Error) {
+          throw final;
+        }
+        return final as Anthropic.Beta.Messages.BetaMessage;
+      },
+    };
+  }
+
+  function run(openStream: OpenModelStream, budget: AssistantBudget) {
+    return runAssistant({
+      openStream,
+      budget,
+      viewer,
+      system: [{ type: 'text', text: 'system' }],
+      turns: [{ role: 'user', text: 'How much do I owe?' }],
+    });
+  }
+
+  async function drain(events: AsyncGenerator<AssistantEvent>) {
+    const seen: AssistantEvent[] = [];
+    for await (const event of events) {
+      seen.push(event);
+    }
+    return seen;
+  }
+
+  it.each(['workspace', 'total'] as const)(
+    'does not call the model when the %s limit is already reached',
+    async (limit) => {
+      const { budget, recorded } = fakeBudget([limit]);
+      const openStream = vi.fn<OpenModelStream>();
+
+      expect(await drain(run(openStream, budget))).toEqual([
+        { type: 'error', reason: 'daily-limit' },
+      ]);
+      expect(openStream).not.toHaveBeenCalled();
+      expect(recorded).toEqual([]);
+    },
+  );
+
+  it('checks again before every round and stops between rounds', async () => {
+    const { budget, checkCount } = fakeBudget([null, 'workspace']);
+    const { openStream, requests } = scriptedModel([
+      { stopReason: 'tool_use', toolCalls: [{ id: 'call-1', name: 'my_units', input: {} }] },
+      { stopReason: 'end_turn', texts: ['never sent'] },
+    ]);
+
+    const events = await drain(run(openStream, budget));
+
+    expect(events.at(-1)).toEqual({ type: 'error', reason: 'daily-limit' });
+    expect(requests).toHaveLength(1);
+    expect(checkCount()).toBe(2);
+  });
+
+  it('records the final usage of every round, input and output', async () => {
+    const { budget, recorded } = fakeBudget();
+    const replies = [
+      streamOf([messageStart(1000), messageDelta(50)], {
+        content: [{ type: 'tool_use', id: 'c1', name: 'my_units', input: {} }],
+        stop_reason: 'tool_use',
+        usage: { input_tokens: 1000, output_tokens: 50, cache_read_input_tokens: 200 },
+      } as unknown as Anthropic.Beta.Messages.BetaMessage),
+      streamOf([messageStart(1300), textEvent('Hi'), messageDelta(20)], {
+        content: [{ type: 'text', text: 'Hi' }],
+        stop_reason: 'end_turn',
+        usage: { input_tokens: 1300, output_tokens: 20 },
+      } as unknown as Anthropic.Beta.Messages.BetaMessage),
+    ];
+    let opened = 0;
+
+    await drain(run(() => replies[opened++], budget));
+
+    expect(recorded).toEqual([
+      expect.objectContaining({
+        round: 0,
+        outcome: 'complete',
+        tokens: { input: 1000, output: 50, cacheRead: 200, cacheWrite: 0 },
+      }),
+      expect.objectContaining({
+        round: 1,
+        outcome: 'complete',
+        tokens: { input: 1300, output: 20, cacheRead: 0, cacheWrite: 0 },
+      }),
+    ]);
+  });
+
+  it('records what a failed reply used before it broke', async () => {
+    const { budget, recorded } = fakeBudget();
+    const stream = streamOf([messageStart(900), messageDelta(40)], new Error('connection lost'));
+
+    await expect(drain(run(() => stream, budget))).rejects.toThrow('connection lost');
+    expect(recorded).toEqual([
+      expect.objectContaining({
+        outcome: 'failed',
+        tokens: { input: 900, output: 40, cacheRead: 0, cacheWrite: 0 },
+      }),
+    ]);
+  });
+
+  it('records what a cancelled reply used so far', async () => {
+    const { budget, recorded } = fakeBudget();
+    const stream = streamOf([messageStart(700), textEvent('Hel'), messageDelta(5)], {});
+    const events = run(() => stream, budget);
+
+    expect((await events.next()).value).toEqual({ type: 'text', text: 'Hel' });
+    await events.return(undefined);
+
+    expect(recorded).toEqual([
+      expect.objectContaining({
+        outcome: 'cancelled',
+        tokens: { input: 700, output: 1, cacheRead: 0, cacheWrite: 0 },
+      }),
+    ]);
   });
 });
 

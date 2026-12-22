@@ -2,6 +2,7 @@ import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
 import type { AssistantEvent, AssistantTurn } from '@/lib/assistant';
 import { ASSISTANT_TOOLS, runAssistantTool, type AssistantViewer } from './tools';
+import { UsageTracker, type AssistantBudget, type RoundOutcome } from './usage';
 
 type StreamParams = Parameters<Anthropic['beta']['messages']['stream']>[0];
 type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;
@@ -29,6 +30,7 @@ export function openAnthropicStream(client: Anthropic): OpenModelStream {
 
 type RunInput = {
   openStream: OpenModelStream;
+  budget: AssistantBudget;
   viewer: AssistantViewer;
   system: Anthropic.Beta.Messages.BetaTextBlockParam[];
   turns: AssistantTurn[];
@@ -53,6 +55,7 @@ async function runToolCalls(viewer: AssistantViewer, calls: ToolUseBlock[]): Pro
 
 export async function* runAssistant({
   openStream,
+  budget,
   viewer,
   system,
   turns,
@@ -60,6 +63,11 @@ export async function* runAssistant({
   const messages: MessageParam[] = turns.map((turn) => ({ role: turn.role, content: turn.text }));
 
   for (let round = 0; round < MAX_ROUNDS; round += 1) {
+    // Checked before every round, as one question can take several.
+    if (await budget.limitReached()) {
+      yield { type: 'error', reason: 'daily-limit' };
+      return;
+    }
     const stream = openStream({
       model: MODEL,
       max_tokens: MAX_TOKENS,
@@ -72,21 +80,40 @@ export async function* runAssistant({
       fallbacks: 'default',
     });
     let lookingUp = false;
-    for await (const event of stream) {
-      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-        yield { type: 'text', text: event.delta.text };
+    const usage = new UsageTracker();
+    // Stays 'cancelled' if the member closes the answer while a yield is waiting.
+    let outcome: RoundOutcome = 'cancelled';
+    let message: Anthropic.Beta.Messages.BetaMessage;
+    try {
+      for await (const event of stream) {
+        usage.observe(event);
+        if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+          yield { type: 'text', text: event.delta.text };
+        }
+        // Tell the person at once, not after the model finishes writing the whole request.
+        if (
+          !lookingUp &&
+          event.type === 'content_block_start' &&
+          event.content_block.type === 'tool_use'
+        ) {
+          lookingUp = true;
+          yield { type: 'lookup' };
+        }
       }
-      // Tell the person at once, not after the model finishes writing the whole request.
-      if (
-        !lookingUp &&
-        event.type === 'content_block_start' &&
-        event.content_block.type === 'tool_use'
-      ) {
-        lookingUp = true;
-        yield { type: 'lookup' };
+      message = await stream.finalMessage();
+      if (message.usage) {
+        usage.finish(message.usage);
+      }
+      outcome = 'complete';
+    } catch (error) {
+      outcome = 'failed';
+      throw error;
+    } finally {
+      const tokens = usage.tokens();
+      if (tokens) {
+        await budget.record({ round, outcome, model: MODEL, tokens });
       }
     }
-    const message = await stream.finalMessage();
     messages.push({ role: 'assistant', content: message.content });
 
     switch (message.stop_reason) {

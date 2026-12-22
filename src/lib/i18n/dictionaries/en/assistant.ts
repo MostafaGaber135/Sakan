@@ -41,5 +41,6 @@ export const assistant = {
     busy: 'Sakai is busy right now. Try again in a minute.',
     failed: 'Something went wrong. Try again.',
     limited: 'You’ve asked a lot of questions. Try again later.',
+    'daily-limit': 'Sakai has answered all it can for today. Please try again tomorrow.',
   },
 };
