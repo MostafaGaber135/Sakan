@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/server/auth/session';
-import { createWorkspace } from '@/server/services/workspace';
-import { createWorkspaceSchema } from '@/lib/validators/workspace';
+import { createFirstWorkspace, createWorkspace } from '@/server/services/workspace';
+import { createWorkspaceSchema, firstWorkspaceSchema } from '@/lib/validators/workspace';
 import { HOME_PATH, workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData } from '@/lib/action-result';
@@ -39,4 +39,25 @@ export async function createWorkspaceAction(
   const workspace = await createWorkspace(user.id, input.value, dictionary.units.mainBuilding);
   revalidatePath(HOME_PATH, 'layout');
   redirect(workspacePath(workspace.id, 'units'));
+}
+
+export async function createFirstWorkspaceAction(
+  _prevState: WorkspaceFormState,
+  formData: FormData,
+): Promise<WorkspaceFormState> {
+  const user = await requireUser();
+  const input = parseFormData(firstWorkspaceSchema, formData);
+  const values = { name: String(formData.get('name') ?? '') };
+  if (!input.ok) {
+    return { ...input.state, values };
+  }
+
+  const dictionary = await getDictionary();
+  const { workspaceId } = await createFirstWorkspace(
+    user.id,
+    input.value.name,
+    dictionary.units.mainBuilding,
+  );
+  revalidatePath(HOME_PATH, 'layout');
+  redirect(workspacePath(workspaceId, 'units'));
 }

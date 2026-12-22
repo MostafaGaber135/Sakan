@@ -5,9 +5,6 @@ export const workspaces = {
     title: 'Your workspaces',
     description: 'Each workspace is one building or compound.',
     create: 'Create workspace',
-    emptyTitle: "You're not in any workspace yet",
-    emptyBody: (email: string) =>
-      `Ask your building's admin to invite ${email}, or create a workspace if you manage the building.`,
     owedByUnits: 'Owed by units',
     yourBalance: 'Your balance',
     yourUnits: (numbers: string) => `your unit ${numbers}`,
@@ -37,6 +34,23 @@ export const workspaces = {
     useAddress: 'Use this address',
     addressNotFound: 'No address was found for that spot. Type it in instead.',
     submit: 'Create workspace',
+  },
+  onboarding: {
+    title: 'Welcome to Sakan',
+    description: 'Start your own building or join one you were invited to.',
+    invitationsTitle: 'Your invitations',
+    invitationsBody: 'Accept to join with the role you were given.',
+    create: 'Create a building or compound',
+    createLead: 'If you manage a building or compound',
+    haveInvitation: 'I have an invitation',
+    haveInvitationLead: 'If a building admin invited you',
+    nameLabel: 'Building or compound name',
+    namePlaceholder: 'e.g. Nile Towers',
+    submit: 'Create',
+    back: 'Back',
+    noInvitationTitle: 'No invitation for this email yet',
+    noInvitationBody: (email: string) =>
+      `Open the link in your invitation email, or ask the admin to invite ${email}.`,
   },
   invitation: {
     accept: 'Accept',

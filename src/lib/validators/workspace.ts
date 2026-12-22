@@ -11,9 +11,14 @@ function coordinate(limit: number) {
   );
 }
 
+const workspaceName = z.string().trim().min(2, 'Name must be at least 2 characters').max(100);
+
+/** Onboarding asks only for the name; the address and pin can be added later. */
+export const firstWorkspaceSchema = z.object({ name: workspaceName });
+
 export const createWorkspaceSchema = z
   .object({
-    name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+    name: workspaceName,
     address: z
       .string()
       .trim()
