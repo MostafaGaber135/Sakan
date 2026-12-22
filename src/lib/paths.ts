@@ -4,6 +4,7 @@ export const SIGN_IN_PATH = '/sign-in';
 export const PROFILE_PATH = '/profile';
 export const ONBOARDING_PATH = '/onboarding';
 export const NOTIFICATIONS_PATH = '/notifications';
+export const PRIVACY_PATH = '/privacy';
 
 type WorkspaceSection =
   | 'members'
