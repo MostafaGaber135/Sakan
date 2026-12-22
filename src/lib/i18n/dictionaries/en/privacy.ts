@@ -41,6 +41,7 @@ export const privacy = {
         'Every member sees the other members’ names, email addresses, roles and photos, plus announcements, poll results, building expenses and the building-wide chat.',
         'Private and group chats are visible only to the people in them.',
         'Residents see their own units, statements and balances.',
+        'Anyone linked to a unit sees its full payment history, including entries from before they moved in.',
         'Admins and treasurers see the fees, payments and balances of every unit.',
         'Admins and staff see all maintenance requests. Other members see the requests they opened, requests for their own units, and requests for shared areas.',
         'Only admins see the activity log and manage members, units and invitations.',
@@ -85,7 +86,7 @@ export const privacy = {
       id: 'deletion',
       title: 'What happens when you delete your account',
       paragraphs: [
-        'Deleting your account signs you out everywhere and removes your sign-in methods, your membership in every building, your links to units, invitations sent to your email, and your profile photo. Your name and email address are removed from your account.',
+        'Deleting your account signs you out everywhere and removes your sign-in methods, your membership in every building, your links to units, invitations sent to your email, your browser notification subscriptions, and your profile photo. Your name and email address are removed from your account.',
         'Some records stay, because the building still needs them: payments, expenses and other records you took part in remain, shown as “Deleted user”. The chat messages and files you sent, and your notifications, are not deleted.',
       ],
     },
