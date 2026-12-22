@@ -4,6 +4,7 @@ import { assistantEnabled, getAnthropic } from '@/server/assistant/client';
 import { assistantSystem } from '@/server/assistant/prompt';
 import { eventStreamResponse } from '@/server/assistant/respond';
 import { openAnthropicStream, runAssistant } from '@/server/assistant/run';
+import { workspaceBudget } from '@/server/assistant/usage';
 import { getSession } from '@/server/auth/session';
 import { notFoundResponse, unauthorizedResponse } from '@/server/http';
 import { getLocale } from '@/server/i18n';
@@ -52,6 +53,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   return eventStreamResponse(
     runAssistant({
       openStream: openAnthropicStream(getAnthropic()),
+      budget: workspaceBudget(workspaceId),
       viewer: { workspaceId, userId: session.user.id, role: membership.role, now },
       system,
       turns: parsed.data.turns,

@@ -41,7 +41,7 @@ export function turnsForQuestion(answered: AssistantTurn[], question: string): A
   ];
 }
 
-export type AssistantFailure = 'refused' | 'too-long' | 'busy' | 'failed';
+export type AssistantFailure = 'refused' | 'too-long' | 'busy' | 'failed' | 'daily-limit';
 
 export type AssistantEvent =
   | { type: 'text'; text: string }

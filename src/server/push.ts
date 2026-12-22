@@ -3,6 +3,7 @@ import webpush, { WebPushError } from 'web-push';
 import { prisma } from '@/server/db';
 import { forgetPushEndpoint, listPushTargets } from '@/server/services/push-subscriptions';
 import { notificationContent } from '@/lib/chat-notifications';
+import { isAllowedPushEndpoint } from '@/lib/push-endpoints';
 import { dictionaryFor, parseLocale } from '@/lib/i18n';
 import { absoluteUrl } from '@/lib/app-url';
 import { chatPath } from '@/lib/paths';
@@ -10,6 +11,10 @@ import { chatPath } from '@/lib/paths';
 /** A message older than this is not worth buzzing a phone for once it comes back online. */
 const NOTIFICATION_TTL_SECONDS = 24 * 60 * 60;
 const GONE_STATUSES = new Set([404, 410]);
+const FIRST_REDIRECT = 300;
+const FIRST_CLIENT_ERROR = 400;
+/** A stuck push service should not hold the message send open. */
+const SEND_TIMEOUT_MS = 10_000;
 
 function readConfig() {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -83,23 +88,49 @@ export async function pushNewMessage(messageId: string) {
     }
     const targets = await listPushTargets(message.conversationId, message.authorId);
     await Promise.all(
-      targets.map(async (target) => {
-        try {
-          await webpush.sendNotification(
-            { endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } },
-            payloadFor(message, target.user.locale),
-            { TTL: NOTIFICATION_TTL_SECONDS },
-          );
-        } catch (error) {
-          if (error instanceof WebPushError && GONE_STATUSES.has(error.statusCode)) {
-            await forgetPushEndpoint(target.endpoint);
-            return;
-          }
-          throw error;
-        }
-      }),
+      targets.map((target) => deliverPush(target, payloadFor(message, target.user.locale))),
     );
   } catch (error) {
     console.error('[push] notification failed', error);
   }
+}
+
+type PushTarget = { endpoint: string; p256dh: string; auth: string };
+type SendNotification = typeof webpush.sendNotification;
+
+/**
+ * Checked again before sending, so a row saved before the check existed never reaches the network.
+ * web-push uses a bare https.request, which never follows a redirect: a 3xx comes back as an error,
+ * and a push service has no reason to send one, so the endpoint is dropped.
+ */
+export async function deliverPush(
+  target: PushTarget,
+  payload: string,
+  send: SendNotification = webpush.sendNotification.bind(webpush),
+) {
+  if (!isAllowedPushEndpoint(target.endpoint)) {
+    await forgetPushEndpoint(target.endpoint);
+    return 'rejected' as const;
+  }
+  try {
+    await send(
+      { endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } },
+      payload,
+      {
+        TTL: NOTIFICATION_TTL_SECONDS,
+        timeout: SEND_TIMEOUT_MS,
+      },
+    );
+    return 'sent' as const;
+  } catch (error) {
+    if (error instanceof WebPushError && droppedStatus(error.statusCode)) {
+      await forgetPushEndpoint(target.endpoint);
+      return 'forgotten' as const;
+    }
+    throw error;
+  }
+}
+
+function droppedStatus(status: number) {
+  return GONE_STATUSES.has(status) || (status >= FIRST_REDIRECT && status < FIRST_CLIENT_ERROR);
 }

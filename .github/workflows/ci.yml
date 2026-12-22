@@ -32,10 +32,16 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sakan_test
-      BETTER_AUTH_SECRET: 581fca38f72978aab27afc9e712f3d214042db1fc136b6700b44316908c82722
       BETTER_AUTH_URL: http://localhost:3000
 
     steps:
+      # A fresh secret on every run, so none is kept in the repository.
+      - name: Generate a throwaway auth secret
+        run: |
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+
       - name: Check out the code
         uses: actions/checkout@v4
 

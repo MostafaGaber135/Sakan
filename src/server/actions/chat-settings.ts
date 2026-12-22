@@ -8,6 +8,7 @@ import { archiveChat, muteChat, pinChat } from '@/server/services/chat-preferenc
 import { deletePushSubscription, savePushSubscription } from '@/server/services/push-subscriptions';
 import { tryDomainOperation } from '@/lib/action-result';
 import { isMuteOption, type MuteOption } from '@/lib/chat-preferences';
+import { isAllowedPushEndpoint } from '@/lib/push-endpoints';
 import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 
@@ -52,7 +53,7 @@ export async function archiveChatAction(
 }
 
 const subscriptionSchema = z.object({
-  endpoint: z.url().max(2000),
+  endpoint: z.url().max(2000).refine(isAllowedPushEndpoint),
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
 });
 
