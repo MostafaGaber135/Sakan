@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
+import { useActionState, useState, type ReactNode } from 'react';
 import { NEXT_PARAM } from '@/lib/auth-ui';
 import { signUpSchema } from '@/lib/validators/auth';
 import { signUpAction, type AuthFormState } from '@/server/actions/auth';
@@ -19,7 +19,9 @@ import { Message } from '@/components/i18n/message';
 
 const INITIAL_STATE: AuthFormState = {};
 
-export function SignUpForm({ next, signInHref }: { next: string; signInHref: string }) {
+type SignUpFormProps = { next: string; signInHref: string; google?: ReactNode };
+
+export function SignUpForm({ next, signInHref, google }: SignUpFormProps) {
   const [state, formAction, pending] = useActionState(signUpAction, INITIAL_STATE);
   const { formProps, errorFor } = useFormValidation(signUpSchema);
   const [password, setPassword] = useState('');
@@ -35,6 +37,7 @@ export function SignUpForm({ next, signInHref }: { next: string; signInHref: str
   return (
     <>
       <AuthHeading title={text.signUp.title} description={text.signUp.description} />
+      {google}
       <form action={formAction} {...formProps} className="flex flex-col gap-6">
         <input type="hidden" name={NEXT_PARAM} value={next} />
         <div className="flex flex-col gap-4">

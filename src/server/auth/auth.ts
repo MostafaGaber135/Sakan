@@ -7,6 +7,13 @@ import { prisma } from '@/server/db';
 import { sendEmailAfterResponse } from '@/server/email';
 import { requesterEmailLanguage } from '@/server/email-language';
 import { sendOtpEmail } from '@/server/auth/otp-email';
+import {
+  GOOGLE_PROVIDER_ID,
+  googleCredentials,
+  mapGoogleProfile,
+  withoutOAuthTokens,
+  type GoogleProfile,
+} from '@/server/auth/google';
 import { passwordChangedEmail } from '@/lib/emails';
 import {
   MAX_PASSWORD_LENGTH,
@@ -21,6 +28,10 @@ import { SECONDS_PER_DAY, SECONDS_PER_MINUTE } from '@/lib/time';
 const SESSION_TTL_SECONDS = 7 * SECONDS_PER_DAY;
 const SESSION_REFRESH_SECONDS = SECONDS_PER_DAY;
 const AUTH_API_RATE_LIMIT = { window: SECONDS_PER_MINUTE, max: 30 };
+const GOOGLE_SCOPES = ['openid', 'email', 'profile'];
+const GOOGLE_EMAIL_NOT_VERIFIED = 'google_email_not_verified';
+
+const google = googleCredentials();
 
 export const auth = betterAuth({
   baseURL: appUrl(),
@@ -47,6 +58,49 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
   },
+
+  // Only added when both keys are set; without them the button is hidden too.
+  socialProviders: google
+    ? {
+        google: {
+          ...google,
+          disableDefaultScope: true,
+          scope: GOOGLE_SCOPES,
+          prompt: 'select_account',
+          mapProfileToUser: (profile) => mapGoogleProfile(profile as GoogleProfile),
+        },
+      }
+    : {},
+
+  account: {
+    // Google is linked to an existing account only when both sides have proven the email; an
+    // unproven local account is cleaned up first (see secureUnverifiedAccount).
+    accountLinking: { enabled: true, requireLocalEmailVerified: true },
+    updateAccountOnSignIn: false,
+    encryptOAuthTokens: true,
+  },
+
+  user: {
+    validateUserInfo: ({ user, source }) => {
+      if (
+        source.method === 'oauth' &&
+        source.oauth?.providerId === GOOGLE_PROVIDER_ID &&
+        user.emailVerified !== true
+      ) {
+        return { error: GOOGLE_EMAIL_NOT_VERIFIED };
+      }
+    },
+  },
+
+  databaseHooks: {
+    account: {
+      create: { before: async (account) => ({ data: withoutOAuthTokens(account) }) },
+      update: { before: async (account) => ({ data: withoutOAuthTokens(account) }) },
+    },
+  },
+
+  // A failed or cancelled Google sign-in lands back on the sign-in page with ?error=.
+  onAPIError: { errorURL: `${appUrl()}/sign-in` },
 
   session: {
     expiresIn: SESSION_TTL_SECONDS,
@@ -80,6 +134,14 @@ export const auth = betterAuth({
     '/email-otp/reset-password',
     '/email-otp/request-email-change',
     '/email-otp/change-email',
+    // Google sign-in starts in a server action; only its callback is public.
+    '/sign-in/social',
+    '/link-social',
+    '/unlink-account',
+    '/list-accounts',
+    '/account-info',
+    '/get-access-token',
+    '/refresh-token',
   ],
 
   rateLimit: {

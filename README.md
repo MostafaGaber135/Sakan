@@ -72,6 +72,8 @@ Fill in `.env`:
 | `RESEND_API_KEY`                       | Optional. Without it, emails are printed to the terminal          |
 | `EMAIL_FROM`                           | Sender address for emails                                         |
 | `CRON_SECRET`                          | Shared secret that protects the cron routes                       |
+| `GOOGLE_CLIENT_ID`                     | Optional. With the secret, shows "Continue with Google"           |
+| `GOOGLE_CLIENT_SECRET`                 | Optional. Google OAuth client secret                              |
 | `ASSISTANT_DAILY_TOKENS_PER_WORKSPACE` | Optional. Daily Claude tokens per workspace (default 200000)      |
 | `ASSISTANT_DAILY_TOKENS_TOTAL`         | Optional. Daily Claude tokens for all workspaces (default 500000) |
 

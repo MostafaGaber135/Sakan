@@ -11,6 +11,16 @@ export const auth: typeof englishAuth = {
   code: 'الكود من الرسالة',
   resendCode: 'إرسال كود جديد',
   codeSent: 'تم إرسال الكود',
+  google: {
+    continue: 'المتابعة باستخدام Google',
+    or: 'أو',
+    cancelledTitle: 'تم إلغاء الدخول بحساب Google',
+    cancelledBody: 'لم يتغيّر شيء. حاول مرة أخرى أو استخدم بريدك الإلكتروني.',
+    unverifiedTitle: 'Google لم يؤكد هذا البريد',
+    unverifiedBody: 'أكّده من حساب Google، أو ادخل ببريدك الإلكتروني وكود.',
+    failedTitle: 'لم ينجح الدخول بحساب Google',
+    failedBody: 'حاول مرة أخرى بعد قليل، أو استخدم بريدك الإلكتروني.',
+  },
   signIn: {
     title: 'تسجيل الدخول إلى سكن',
     description: 'استخدم البريد الذي دعاك به مسؤول العقار.',
