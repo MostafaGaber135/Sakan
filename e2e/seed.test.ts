@@ -511,8 +511,9 @@ test('seed Nile Tower', async () => {
   console.log(`Seeded workspace ${workspaceId}. Sign in as mostafa.gaber@gmail.com / ${PASSWORD}`);
 }, 120_000);
 
-// After the reset above, so the demo building (DEMO_ENABLED=true in serve.sh) is there for demo.spec.ts.
-test('seed the demo building', async () => {
+// After the reset above, so both demo workspaces (DEMO_ENABLED=true in serve.sh) are there for
+// demo.spec.ts.
+test('seed the demo workspaces', async () => {
   const { refreshDemo } = await import('@/server/demo/refresh');
   await refreshDemo({ create: true, force: true });
-}, 120_000);
+}, 240_000);

@@ -1,9 +1,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '@/server/db';
-import { DEMO_ADMIN_ID, DEMO_RESIDENT_ID, DEMO_WORKSPACE_ID } from '@/lib/demo';
 import { signInAsDemoAction } from '@/server/actions/demo';
 import { resetDatabase } from '../helpers';
-import { freshRequest, outcomeOf, redirectTarget, seedDemo } from './fixtures';
+import { freshRequest, outcomeOf, redirectTarget, seedDemo, AR, EN } from './fixtures';
 
 const request = vi.hoisted(() => ({ current: { cookie: '', referer: null, ip: '' } as never }));
 const refresh = vi.hoisted(() => ({ fail: false }));
@@ -63,25 +62,25 @@ afterEach(() => {
 
 describe('signInAsDemoAction', () => {
   it('signs a visitor in to the shared admin account, with no address or browser kept', async () => {
-    expect(await signIn('admin')).toBe(`/workspaces/${DEMO_WORKSPACE_ID}`);
+    expect(await signIn('admin')).toBe(`/workspaces/${AR.workspaceId}`);
 
     const [session] = await prisma.session.findMany();
-    expect(session).toMatchObject({ userId: DEMO_ADMIN_ID, ipAddress: '', userAgent: '' });
+    expect(session).toMatchObject({ userId: AR.admin, ipAddress: '', userAgent: '' });
     const minutes = (session.expiresAt.getTime() - Date.now()) / 60_000;
     expect(minutes).toBeGreaterThan(115);
     expect(minutes).toBeLessThanOrEqual(120);
   });
 
   it('signs a visitor in as the resident', async () => {
-    expect(await signIn('resident')).toBe(`/workspaces/${DEMO_WORKSPACE_ID}`);
-    expect(await prisma.session.findFirstOrThrow()).toMatchObject({ userId: DEMO_RESIDENT_ID });
+    expect(await signIn('resident')).toBe(`/workspaces/${AR.workspaceId}`);
+    expect(await prisma.session.findFirstOrThrow()).toMatchObject({ userId: AR.resident });
   });
 
   it('gives each visitor their own session, so one signing out leaves the others in', async () => {
     await signIn('admin');
     await signIn('admin');
 
-    expect(await prisma.session.count({ where: { userId: DEMO_ADMIN_ID } })).toBe(2);
+    expect(await prisma.session.count({ where: { userId: AR.admin } })).toBe(2);
   });
 
   it('is unavailable when the demo is off', async () => {
@@ -112,7 +111,7 @@ describe('signInAsDemoAction', () => {
     refresh.fail = true;
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(await signIn('admin')).toBe(`/workspaces/${DEMO_WORKSPACE_ID}`);
+    expect(await signIn('admin')).toBe(`/workspaces/${AR.workspaceId}`);
 
     expect(await prisma.session.count()).toBe(1);
     expect(logged).toHaveBeenCalled();
@@ -132,5 +131,35 @@ describe('signInAsDemoAction', () => {
 
     expect(response.status).toBe(404);
     expect(await prisma.session.count()).toBe(0);
+  });
+});
+
+describe('the language the visitor is reading in', () => {
+  it.each([
+    ['admin', AR.admin],
+    ['resident', AR.resident],
+  ])('Arabic opens the Arabic workspace as the %s', async (role, userId) => {
+    request.current = { ...freshRequest(), cookie: 'sakan-locale=ar' } as never;
+
+    expect(await signIn(role)).toBe(`/workspaces/${AR.workspaceId}`);
+    expect(await prisma.session.findFirstOrThrow()).toMatchObject({ userId });
+  });
+
+  it.each([
+    ['admin', EN.admin],
+    ['resident', EN.resident],
+  ])('English opens the English workspace as the %s', async (role, userId) => {
+    request.current = { ...freshRequest(), cookie: 'sakan-locale=en' } as never;
+
+    expect(await signIn(role)).toBe(`/workspaces/${EN.workspaceId}`);
+    expect(await prisma.session.findFirstOrThrow()).toMatchObject({ userId });
+  });
+
+  it('follows the browser when the visitor has not chosen a language', async () => {
+    request.current = { ...freshRequest(), acceptLanguage: 'en-GB,en;q=0.9' } as never;
+    expect(await signIn('admin')).toBe(`/workspaces/${EN.workspaceId}`);
+
+    request.current = { ...freshRequest(), acceptLanguage: 'ar-EG,ar;q=0.9' } as never;
+    expect(await signIn('admin')).toBe(`/workspaces/${AR.workspaceId}`);
   });
 });

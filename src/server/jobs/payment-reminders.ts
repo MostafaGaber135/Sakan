@@ -8,7 +8,7 @@ import { paymentReminderEmail } from '@/lib/emails';
 import { listUnitBalances } from '@/server/services/ledger';
 import { sendEmails, type EmailMessage } from '@/server/email';
 import { storedEmailLanguage } from '@/server/email-language';
-import { DEMO_WORKSPACE_ID } from '@/lib/demo';
+import { ALL_DEMO_WORKSPACE_IDS } from '@/lib/demo';
 
 type Workspace = { id: string; name: string };
 type OwingUnit = Awaited<ReturnType<typeof listUnitBalances>>[number];
@@ -83,7 +83,7 @@ export async function runPaymentReminders(now = new Date()) {
   const baseUrl = appUrl();
   // The demo building's people are fake and must never be emailed.
   const workspaces = await prisma.workspace.findMany({
-    where: { id: { not: DEMO_WORKSPACE_ID } },
+    where: { id: { notIn: ALL_DEMO_WORKSPACE_IDS } },
     select: { id: true, name: true },
   });
 

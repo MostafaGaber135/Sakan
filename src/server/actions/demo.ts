@@ -9,12 +9,11 @@ import { demoEnabled } from '@/server/demo/config';
 import { refreshDemo } from '@/server/demo/refresh';
 import { checkRateLimits } from '@/server/rate-limit';
 import { getClientIp } from '@/server/request';
+import { getLocale } from '@/server/i18n';
 import { rateLimitCheck } from '@/lib/rate-limits';
-import { DEMO_WORKSPACE_ID, type DemoRole } from '@/lib/demo';
+import { DEMO_ROLES, DEMO_WORKSPACE_IDS } from '@/lib/demo';
 import { SIGN_IN_PATH, workspacePath } from '@/lib/paths';
 import { DEMO_SIGN_IN_ERROR_PARAM, type DemoSignInProblem } from '@/lib/demo-sign-in';
-
-const ROLES: readonly DemoRole[] = ['admin', 'resident'];
 
 function signInPage(problem: DemoSignInProblem) {
   return `${SIGN_IN_PATH}?${DEMO_SIGN_IN_ERROR_PARAM}=${problem}`;
@@ -26,7 +25,8 @@ function addressKey(ip: string) {
 }
 
 /**
- * One click, no password: a new session on a shared demo account. A stale demo is refreshed first;
+ * One click, no password: a new session on a shared demo account, in the workspace that matches the
+ * language the visitor is reading the page in. A stale demo is refreshed first;
  * if that fails or another visitor is already refreshing it, the visitor goes in with what is there.
  */
 export async function signInAsDemoAction(formData: FormData) {
@@ -34,7 +34,7 @@ export async function signInAsDemoAction(formData: FormData) {
   if (!demoEnabled()) {
     redirect(signInPage('unavailable'));
   }
-  const role = ROLES.find((candidate) => candidate === formData.get('role'));
+  const role = DEMO_ROLES.find((candidate) => candidate === formData.get('role'));
   if (!role) {
     redirect(signInPage('unavailable'));
   }
@@ -46,8 +46,9 @@ export async function signInAsDemoAction(formData: FormData) {
     redirect(signInPage('busy'));
   }
 
+  const locale = await getLocale();
   try {
-    await refreshDemo();
+    await refreshDemo({ locales: [locale] });
   } catch (error) {
     // Never the visitor's address: only what went wrong.
     console.error('[demo] refresh failed, keeping the current data', {
@@ -57,12 +58,12 @@ export async function signInAsDemoAction(formData: FormData) {
 
   let signedIn = false;
   try {
-    await auth.api.demoSignIn({ body: { role }, headers: await headers() });
+    await auth.api.demoSignIn({ body: { role, locale }, headers: await headers() });
     signedIn = true;
   } catch (error) {
     console.error('[demo] sign-in failed', {
       message: error instanceof Error ? error.message : String(error),
     });
   }
-  redirect(signedIn ? workspacePath(DEMO_WORKSPACE_ID) : signInPage('unavailable'));
+  redirect(signedIn ? workspacePath(DEMO_WORKSPACE_IDS[locale]) : signInPage('unavailable'));
 }

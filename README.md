@@ -91,16 +91,16 @@ pnpm dev
 
 ## Scripts
 
-| Command                | What it does                          |
-| ---------------------- | ------------------------------------- |
-| `pnpm dev`             | Start the dev server                  |
-| `pnpm build`           | Production build                      |
-| `pnpm lint`            | ESLint                                |
-| `pnpm typecheck`       | Generate route types, then run `tsc`  |
-| `pnpm test`            | Run all tests once                    |
-| `pnpm test:db:migrate` | Apply migrations to the test database |
-| `pnpm demo:seed`       | Create or refresh the demo building   |
-| `pnpm format`          | Format with Prettier                  |
+| Command                | What it does                                                |
+| ---------------------- | ----------------------------------------------------------- |
+| `pnpm dev`             | Start the dev server                                        |
+| `pnpm build`           | Production build                                            |
+| `pnpm lint`            | ESLint                                                      |
+| `pnpm typecheck`       | Generate route types, then run `tsc`                        |
+| `pnpm test`            | Run all tests once                                          |
+| `pnpm test:db:migrate` | Apply migrations to the test database                       |
+| `pnpm demo:seed`       | Create or refresh both demo workspaces (Arabic and English) |
+| `pnpm format`          | Format with Prettier                                        |
 
 ## Tests
 

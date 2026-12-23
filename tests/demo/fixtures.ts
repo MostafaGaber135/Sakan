@@ -4,13 +4,39 @@ import { getURLFromRedirectError } from 'next/dist/client/components/redirect';
 import { prisma } from '@/server/db';
 import { auth } from '@/server/auth/auth';
 import { refreshDemo } from '@/server/demo/refresh';
-import { DEMO_BLOCKED_PARAM, DEMO_BLOCKED_VALUE } from '@/lib/demo';
+import {
+  DEMO_BLOCKED_PARAM,
+  DEMO_BLOCKED_VALUE,
+  DEMO_WORKSPACE_IDS,
+  demoId,
+  demoLoginId,
+  demoUserIds,
+  type DemoLocale,
+} from '@/lib/demo';
 
 export { cookieStoreOf, freshRequest, headersOf, type FakeRequest } from './fake-request';
 
 export async function seedDemo(now = new Date()) {
   return refreshDemo({ create: true, force: true, now });
 }
+
+/** One demo workspace's IDs, for tests that run against both. */
+export function demoCopy(locale: DemoLocale) {
+  return {
+    locale,
+    workspaceId: DEMO_WORKSPACE_IDS[locale],
+    admin: demoLoginId(locale, 'admin'),
+    resident: demoLoginId(locale, 'resident'),
+    userIds: demoUserIds(locale),
+    id: (key: string) => demoId(locale, key),
+  };
+}
+
+export const AR = demoCopy('ar');
+export const EN = demoCopy('en');
+export const DEMO_COPIES = [AR, EN];
+/** Every demo account in both workspaces. */
+export const ALL_DEMO_USER_IDS = [...AR.userIds, ...EN.userIds];
 
 /** A signed session cookie for any user, as the browser would send it. */
 export async function sessionCookieFor(userId: string, minutes = 60) {

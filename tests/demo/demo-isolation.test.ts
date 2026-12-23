@@ -2,9 +2,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { workUnitAsyncStorage } from 'next/dist/server/app-render/work-unit-async-storage.external';
 import { isHTTPAccessFallbackError } from 'next/dist/client/components/http-access-fallback/http-access-fallback';
 import { prisma } from '@/server/db';
-import { DEMO_ADMIN_ID, DEMO_RESIDENT_ID, DEMO_WORKSPACE_ID } from '@/lib/demo';
 import { addMember, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
-import { freshRequest, outcomeOf, seedDemo, sessionCookieFor } from './fixtures';
+import { freshRequest, outcomeOf, seedDemo, sessionCookieFor, AR, EN } from './fixtures';
 
 const request = vi.hoisted(() => ({ current: { cookie: '', referer: null, ip: '' } as never }));
 
@@ -65,7 +64,7 @@ beforeAll(async () => {
 }, 120_000);
 
 beforeEach(async () => {
-  request.current = { ...freshRequest(), cookie: await sessionCookieFor(DEMO_ADMIN_ID) } as never;
+  request.current = { ...freshRequest(), cookie: await sessionCookieFor(AR.admin) } as never;
 });
 
 async function get(load: () => Promise<{ GET: unknown }>, params: Record<string, string>) {
@@ -94,7 +93,7 @@ describe('a demo visitor and another building', () => {
   it('can download the demo building’s own balances', async () => {
     const balances = await get(
       () => import('@/app/workspaces/[workspaceId]/finance/balances.csv/route'),
-      { workspaceId: DEMO_WORKSPACE_ID },
+      { workspaceId: AR.workspaceId },
     );
 
     expect(balances.status).toBe(200);
@@ -103,7 +102,7 @@ describe('a demo visitor and another building', () => {
   it('cannot open its attachments, even through the demo building’s address', async () => {
     const load = () => import('@/app/workspaces/[workspaceId]/attachments/[attachmentId]/route');
 
-    for (const workspaceId of [real.workspaceId, DEMO_WORKSPACE_ID]) {
+    for (const workspaceId of [real.workspaceId, AR.workspaceId]) {
       const response = await get(load, { workspaceId, attachmentId: real.attachmentId });
       expect(response.status).toBe(404);
     }
@@ -114,7 +113,7 @@ describe('a demo visitor and another building', () => {
       import('@/app/api/workspaces/[workspaceId]/chat/[chatId]/media/[messageId]/route');
     const photo = () => import('@/app/api/workspaces/[workspaceId]/chat/[chatId]/photo/route');
 
-    for (const workspaceId of [real.workspaceId, DEMO_WORKSPACE_ID]) {
+    for (const workspaceId of [real.workspaceId, AR.workspaceId]) {
       const params = { workspaceId, chatId: real.chatId, messageId: real.messageId };
       expect((await get(media, params)).status).toBe(404);
       expect((await get(photo, params)).status).toBe(404);
@@ -138,13 +137,13 @@ describe('a demo visitor and another building', () => {
     });
 
     expect(response.status).toBe(404);
-    expect(await getViewableAvatar(DEMO_ADMIN_ID, real.adminId)).toBeNull();
+    expect(await getViewableAvatar(AR.admin, real.adminId)).toBeNull();
   });
 
   it('cannot open any of its pages', async () => {
     const { requireMember } = await import('@/server/auth/permissions');
 
-    for (const userId of [DEMO_ADMIN_ID, DEMO_RESIDENT_ID]) {
+    for (const userId of [AR.admin, AR.resident, EN.admin, EN.resident]) {
       request.current = { ...freshRequest(), cookie: await sessionCookieFor(userId) } as never;
       const { thrown } = await outcomeOf(() =>
         workUnitAsyncStorage.run({ type: 'request', phase: 'render' } as never, () =>
@@ -155,14 +154,74 @@ describe('a demo visitor and another building', () => {
     }
   });
 
-  it('only ever belongs to the demo building', async () => {
-    const memberships = await prisma.member.findMany({
-      where: { userId: { startsWith: 'demo-user-' } },
-      select: { workspaceId: true },
-    });
+  it('only ever belongs to its own demo building', async () => {
+    for (const copy of [AR, EN]) {
+      const memberships = await prisma.member.findMany({
+        where: { userId: { in: copy.userIds } },
+        select: { workspaceId: true },
+      });
 
-    expect(new Set(memberships.map((member) => member.workspaceId))).toEqual(
-      new Set([DEMO_WORKSPACE_ID]),
-    );
+      expect(new Set(memberships.map((member) => member.workspaceId))).toEqual(
+        new Set([copy.workspaceId]),
+      );
+    }
   });
+});
+
+describe('the two demo buildings and each other', () => {
+  const pairs = [
+    ['Arabic', AR, EN],
+    ['English', EN, AR],
+  ] as const;
+
+  it.each(pairs)(
+    'the %s visitor cannot download the other one’s balances or activity',
+    async (_language, mine, other) => {
+      request.current = { ...freshRequest(), cookie: await sessionCookieFor(mine.admin) } as never;
+
+      const own = await get(
+        () => import('@/app/workspaces/[workspaceId]/finance/balances.csv/route'),
+        { workspaceId: mine.workspaceId },
+      );
+      const balances = await get(
+        () => import('@/app/workspaces/[workspaceId]/finance/balances.csv/route'),
+        { workspaceId: other.workspaceId },
+      );
+      const activity = await get(
+        () => import('@/app/workspaces/[workspaceId]/audit/activity.csv/route'),
+        { workspaceId: other.workspaceId },
+      );
+
+      expect(own.status).toBe(200);
+      expect(balances.status).toBe(404);
+      expect(activity.status).toBe(404);
+    },
+  );
+
+  it.each(pairs)(
+    'the %s visitor cannot open the other one’s pages, chats or people',
+    async (_language, mine, other) => {
+      const { requireMember } = await import('@/server/auth/permissions');
+      const { getViewableAvatar } = await import('@/server/services/profile');
+
+      for (const userId of [mine.admin, mine.resident]) {
+        request.current = { ...freshRequest(), cookie: await sessionCookieFor(userId) } as never;
+        const { thrown } = await outcomeOf(() =>
+          workUnitAsyncStorage.run({ type: 'request', phase: 'render' } as never, () =>
+            requireMember(other.workspaceId),
+          ),
+        );
+        expect(isHTTPAccessFallbackError(thrown)).toBe(true);
+
+        const chats = await get(
+          () => import('@/app/api/workspaces/[workspaceId]/chat/activity/route'),
+          {
+            workspaceId: other.workspaceId,
+          },
+        );
+        expect(await chats.json()).toEqual({ latest: null });
+        expect(await getViewableAvatar(userId, other.admin)).toBeNull();
+      }
+    },
+  );
 });

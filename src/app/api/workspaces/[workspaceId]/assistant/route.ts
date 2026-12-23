@@ -6,7 +6,7 @@ import { eventStreamResponse } from '@/server/assistant/respond';
 import { openAnthropicStream, runAssistant } from '@/server/assistant/run';
 import { workspaceBudget } from '@/server/assistant/usage';
 import { getRouteSession } from '@/server/auth/session';
-import { isDemoUserId } from '@/lib/demo';
+import { demoLocaleOfWorkspace, isDemoUserId } from '@/lib/demo';
 import { cannedAssistantAnswer } from '@/server/demo/assistant';
 import { notFoundResponse, unauthorizedResponse } from '@/server/http';
 import { getLocale } from '@/server/i18n';
@@ -46,7 +46,9 @@ export async function POST(request: Request, { params }: RouteContext) {
   }
   if (isDemo) {
     const question = parsed.data.turns[parsed.data.turns.length - 1].text;
-    return eventStreamResponse(cannedAssistantAnswer(question, await getLocale()));
+    // Answers in the workspace's language, like everything else in it.
+    const locale = demoLocaleOfWorkspace(workspaceId) ?? (await getLocale());
+    return eventStreamResponse(cannedAssistantAnswer(question, locale));
   }
   const limited = await checkRateLimits([rateLimitCheck('assistantQuestion', session.user.id)]);
   if (limited) {
