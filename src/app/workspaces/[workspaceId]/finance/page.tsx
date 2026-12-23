@@ -189,6 +189,7 @@ export default async function FinancePage({
                       return link({ sort: next.sort, dir: next.direction });
                     }}
                     recordHref={(unitId) => `${link({ unit: unitId })}#record-payment`}
+                    statementHref={(unitId) => unitStatementPath(workspaceId, unitId)}
                     totals={totals}
                     footer={<Pagination page={page} hrefFor={pageHref} noun={text.noun} />}
                   />

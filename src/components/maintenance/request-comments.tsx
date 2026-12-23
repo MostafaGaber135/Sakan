@@ -27,7 +27,11 @@ type RequestCommentsProps = {
 
 function Bubble({ children }: { children: string }) {
   return (
-    <div className="rounded-md border border-border bg-surface px-3.5 py-2.5 text-sm whitespace-pre-wrap">
+    // A note reads in the language it was typed in, whatever the page's language.
+    <div
+      dir="auto"
+      className="rounded-md border border-border bg-surface px-3.5 py-2.5 text-start text-sm whitespace-pre-wrap"
+    >
       {children}
     </div>
   );

@@ -49,6 +49,20 @@ export const finance = {
     saved: 'Fee plan saved',
     changedNote: 'New rates apply from the next charge.',
     unchangedNote: 'No changes. New rates apply from the next charge.',
+    confirmTitle: 'Change the fee rate?',
+    confirmBody:
+      'Every unit is charged the new rate from the next monthly charge. Charges already made stay as they are.',
+    currentRate: 'Current rate',
+    newRate: 'New rate',
+    rate: (amount: string, per: string) => `${amount} ${per}`,
+    currentTotal: 'Monthly total now',
+    newTotal: 'New monthly total',
+    bigger: (factor: string) =>
+      `The new rate is ${factor} times the current one. Check that it is the rate, not a payment.`,
+    smaller: (factor: string) =>
+      `The new rate is ${factor} times smaller than the current one. Check it before saving.`,
+    keep: 'Keep current rate',
+    confirm: 'Change rate',
   },
   charges: {
     title: 'Generate monthly charges',

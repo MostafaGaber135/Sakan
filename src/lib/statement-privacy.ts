@@ -40,6 +40,7 @@ type LedgerRow = {
   expenseId: string | null;
   reversesId: string | null;
   reversal: { id: string } | null;
+  reverses?: { period: string | null; description: string; expenseId: string | null } | null;
   description: string;
   createdBy: unknown;
   attachments: unknown[];
@@ -61,6 +62,8 @@ function summaryRow<Row extends LedgerRow>(
     expenseId: null,
     reversesId: null,
     reversal: null,
+    // Never say which charge an adjustment cancels: it may be an earlier occupant's.
+    reverses: null,
     description: '',
     createdBy: null,
     attachments: [],

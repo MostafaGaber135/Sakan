@@ -5,6 +5,7 @@ import { requireMember } from '@/server/auth/permissions';
 import { loadManagerDashboard, loadResidentHome, loadStaffHome } from '@/server/dashboard';
 import { formatCairoLongDate, greetingFor } from '@/lib/format';
 import { PageHeader } from '@/components/ui/page-header';
+import { SakaiLauncher } from '@/components/assistant/sakai-assistant';
 import { getDictionary, getLocale } from '@/server/i18n';
 import { ManagerActions, ManagerDashboard } from '@/components/dashboard/manager-dashboard';
 import { ResidentHome } from '@/components/dashboard/resident-home';
@@ -53,22 +54,28 @@ export default async function WorkspaceDashboardPage({
 
   return (
     <PageReveal>
-      <PageHeader
-        eyebrow={formatCairoLongDate(now, locale)}
-        title={dictionary.dashboard.greeting(greetingFor(now, locale), firstName(user.name))}
-        description={
-          hasPlace(workspace) && (
-            <BuildingPlace place={workspace} openOnMap={dictionary.dashboard.openOnMap} />
-          )
-        }
-        actions={
-          isManager && (
-            <div className="hidden gap-2 md:flex">
-              <ManagerActions workspaceId={workspaceId} />
-            </div>
-          )
-        }
-      />
+      {/* Home has no phone header: Sakai's button sits beside the greeting instead. */}
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <PageHeader
+            eyebrow={formatCairoLongDate(now, locale)}
+            title={dictionary.dashboard.greeting(greetingFor(now, locale), firstName(user.name))}
+            description={
+              hasPlace(workspace) && (
+                <BuildingPlace place={workspace} openOnMap={dictionary.dashboard.openOnMap} />
+              )
+            }
+            actions={
+              isManager && (
+                <div className="hidden gap-2 md:flex">
+                  <ManagerActions workspaceId={workspaceId} />
+                </div>
+              )
+            }
+          />
+        </div>
+        <SakaiLauncher placement="header" className="-me-1.5 md:hidden" />
+      </div>
       <DashboardBody workspaceId={workspaceId} membership={membership} now={now} />
     </PageReveal>
   );

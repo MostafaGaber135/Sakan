@@ -53,7 +53,8 @@ type CancelText = Dictionary['finance']['cancel'];
 function RowTitle({ row, text }: { row: StatementRow; text: CancelText }) {
   return (
     <p className="flex flex-wrap items-center gap-2 font-medium">
-      <span className={cx(row.cancelled && 'text-text-3 line-through')}>{row.title}</span>
+      {/* Notes and bill names are typed by people, in either language: isolate them. */}
+      <bdi className={cx(row.cancelled && 'text-text-3 line-through')}>{row.title}</bdi>
       {row.cancelled && <Pill tone="neutral">{text.cancelled}</Pill>}
     </p>
   );
@@ -118,7 +119,11 @@ function DescriptionCell({
   return (
     <div className="flex flex-col items-start">
       <RowTitle row={row} text={cancelText} />
-      {row.detail && <p className="text-xs text-text-3">{row.detail}</p>}
+      {row.detail && (
+        <p className="text-xs text-text-3">
+          <bdi>{row.detail}</bdi>
+        </p>
+      )}
       <CancelPayment
         row={row}
         workspaceId={workspaceId}
@@ -232,7 +237,7 @@ export async function StatementList({
           <div className="flex min-w-0 flex-1 flex-col items-start">
             <RowTitle row={row} text={cancelText} />
             <p className="text-xs text-text-3">
-              {row.detail ?? formatCairoDateTime(row.createdAt, locale)}
+              {row.detail ? <bdi>{row.detail}</bdi> : formatCairoDateTime(row.createdAt, locale)}
             </p>
             <CancelPayment
               row={row}

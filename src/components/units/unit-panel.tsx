@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/pill';
 import { AddResidentForm } from './add-resident-form';
 import { ResidentActions } from './resident-actions';
 import { MoveInDateButton } from './move-in-date-button';
+import { isolate } from '@/lib/bidi';
 
 type Residency = {
   id: string;
@@ -124,7 +125,7 @@ export async function UnitPanel({
         <div className="min-w-0 flex-1">
           <h2 className="text-h2">{unit.number}</h2>
           <p className="text-sm text-text-3">
-            {text.meta(unit.buildingName, unit.floor, unit.areaSqm, unit.occupants)}
+            {text.meta(isolate(unit.buildingName), unit.floor, unit.areaSqm, unit.occupants)}
           </p>
         </div>
         {canManage && (

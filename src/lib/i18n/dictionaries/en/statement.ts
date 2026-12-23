@@ -57,6 +57,7 @@ export const statement = {
     sharedBill: 'Shared bill',
     paymentCancelled: 'Payment cancelled',
     chargeCancelled: 'Charge cancelled',
+    chargeCancelledFor: (what: string) => `Charge cancelled: ${what}`,
     carriedOver: 'Balance carried over when you moved in',
     away: 'Balance changes while you were not living here',
     adjustment: 'Adjustment',

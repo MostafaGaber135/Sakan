@@ -10,6 +10,7 @@ import { voidExpenseAction } from '@/server/actions/expense';
 import { CancelEntryButton } from '@/components/money/cancel-entry-button';
 import { Money } from '@/components/ui/money';
 import { Pill } from '@/components/ui/pill';
+import { isolate } from '@/lib/bidi';
 import {
   SortHeader,
   Table,
@@ -72,12 +73,12 @@ function ExpenseDescription({
   return (
     <div className="flex flex-col items-start">
       <p className="flex flex-wrap items-center gap-2 font-medium">
-        <span className={cx(cancelled && 'text-text-3 line-through')}>{expense.description}</span>
+        <bdi className={cx(cancelled && 'text-text-3 line-through')}>{expense.description}</bdi>
         {cancelled && <Pill tone="neutral">{text.expenseCancelled}</Pill>}
       </p>
       <p className="text-xs text-text-3">
         {cancelled && expense.voidReason
-          ? `${expense.createdBy.name} · ${expense.voidReason}`
+          ? `${isolate(expense.createdBy.name)} · ${isolate(expense.voidReason)}`
           : expense.createdBy.name}
       </p>
       {canManage && !cancelled && (

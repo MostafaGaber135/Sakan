@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { csvCell, toCsv } from '@/lib/csv';
-import { chargePreview, feePlanPreview } from '@/lib/fees';
+import { chargePreview, feePlanChange, feePlanPreview } from '@/lib/fees';
 
 const UNITS = [
   { id: 'a', number: 'A-301', areaSqm: 165 },
@@ -22,6 +22,53 @@ describe('feePlanPreview', () => {
 
   it('has nothing to preview without units', () => {
     expect(feePlanPreview(PER_SQM, [])).toBeNull();
+  });
+});
+
+describe('feePlanChange', () => {
+  it('shows the old and new rate and the monthly total each gives', () => {
+    const change = feePlanChange(PER_SQM, { method: 'BY_AREA', amountPiasters: 1_500 }, UNITS);
+
+    expect(change).toMatchObject({
+      current: PER_SQM,
+      next: { method: 'BY_AREA', amountPiasters: 1_500 },
+      currentTotalPiasters: 500_000,
+      nextTotalPiasters: 600_000,
+      suspiciousFactor: null,
+      grows: true,
+    });
+  });
+
+  it('asks nothing for a first plan or when nothing changes', () => {
+    expect(feePlanChange(null, PER_SQM, UNITS)).toBeNull();
+    expect(feePlanChange(PER_SQM, { ...PER_SQM }, UNITS)).toBeNull();
+  });
+
+  it('flags a rate that looks like a payment typed into the rate field', () => {
+    // EGP 12.50 per m² becomes EGP 2,062.50: a whole month's fee for one unit.
+    const change = feePlanChange(PER_SQM, { method: 'BY_AREA', amountPiasters: 206_250 }, UNITS);
+
+    expect(change?.suspiciousFactor).toBe(165);
+    expect(change?.grows).toBe(true);
+    expect(change?.nextTotalPiasters).toBe(82_500_000);
+  });
+
+  it('flags a rate cut to a small part of the old one', () => {
+    const change = feePlanChange(PER_SQM, { method: 'BY_AREA', amountPiasters: 125 }, UNITS);
+
+    expect(change?.suspiciousFactor).toBe(10);
+    expect(change?.grows).toBe(false);
+  });
+
+  it('compares totals, not rates, when the way of charging changes', () => {
+    const change = feePlanChange(PER_SQM, { method: 'FIXED', amountPiasters: 150_000 }, UNITS);
+
+    expect(change).toMatchObject({
+      currentTotalPiasters: 500_000,
+      nextTotalPiasters: 450_000,
+      suspiciousFactor: null,
+      grows: null,
+    });
   });
 });
 

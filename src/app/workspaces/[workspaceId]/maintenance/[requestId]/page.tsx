@@ -45,6 +45,7 @@ import { summarizeReactions } from '@/lib/reactions';
 import { PriorityPill, StagePill } from '@/components/maintenance/request-pills';
 import { StatusActions } from '@/components/maintenance/status-actions';
 import { DIALOG_PARAM, REPORT_DIALOG } from '@/lib/dialogs';
+import { isolate } from '@/lib/bidi';
 
 type Request = NonNullable<Awaited<ReturnType<typeof getMaintenanceRequest>>>;
 
@@ -59,7 +60,7 @@ function locationOf(
   const { id, number, floor, building } = request.unit;
   return {
     short: unitLabels.get(id) ?? number,
-    full: text.detail.unitLocation(number, building.name, floor),
+    full: text.detail.unitLocation(number, isolate(building.name), floor),
   };
 }
 

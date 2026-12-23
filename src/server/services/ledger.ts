@@ -354,6 +354,8 @@ export async function getUnitStatement(workspaceId: string, unitId: string) {
       attachments: { select: { id: true, pathname: true } },
       expense: { select: { amountPiasters: true, splitMethod: true } },
       reversal: { select: { id: true } },
+      // What a reversal cancels, so its line can name the month or the bill.
+      reverses: { select: { period: true, description: true, expenseId: true } },
     },
   });
 

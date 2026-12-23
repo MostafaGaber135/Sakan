@@ -651,7 +651,7 @@ test.describe('admin workspace', () => {
   });
 
   // Replies are faked in the browser, so these never call the Claude API.
-  test('Sakai answers from a floating button and keeps the conversation', async ({ browser }) => {
+  test('Sakai answers from its top bar button and keeps the conversation', async ({ browser }) => {
     const { context, page } = await signedInPage(browser, 'resident');
     const workspace = await findWorkspaceId(page, 'Nile Tower');
     const sentTurns: unknown[] = [];

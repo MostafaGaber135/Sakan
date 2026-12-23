@@ -110,6 +110,7 @@ const unitStatement: ToolSpec<z.ZodObject<{ unitNumber: z.ZodString }>> = {
             date: entry.createdAt.toISOString().slice(0, 10),
             type: entry.summary ? SUMMARY_TYPES[entry.summary] : entry.type,
             description: entry.summary ? '' : entry.description,
+            cancelsPeriod: (!entry.summary && entry.reverses?.period) || undefined,
             amount: formatPiasters(entry.amountPiasters),
             cancelled: isCancelled(entry),
           })),

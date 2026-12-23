@@ -27,6 +27,24 @@ type RecordPaymentCardProps = {
 
 const INITIAL_STATE: FormState = {};
 
+/** The statement's "Record payment" button and the mobile button link here. */
+const RECORD_PAYMENT_ANCHOR = 'record-payment';
+
+/** Brings the form into view and puts the cursor in the amount, ready to type. */
+function focusAmount(card: HTMLElement | null) {
+  const input = card?.querySelector<HTMLInputElement>('input[data-field="amount"]');
+  if (!card || !input) {
+    return;
+  }
+  const top = card.getBoundingClientRect().top;
+  if (top < 0 || top > window.innerHeight * 0.5) {
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+  }
+  input.focus({ preventScroll: true });
+  input.select();
+}
+
 function unitOptionLabel(unit: PayableUnit, text: Dictionary['finance']['payment']) {
   if (unit.balance > 0) {
     return text.owes(unit.label, formatEGP(unit.balance));
@@ -59,6 +77,7 @@ function suggestedAmount(unit: PayableUnit | undefined) {
 
 export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordPaymentCardProps) {
   const formRef = useRef<HTMLFormElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const showToast = useToast();
   const dictionary = useDictionary();
   const text = dictionary.finance.payment;
@@ -77,6 +96,20 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
   const paymentKey = useRef<string | null>(null);
   useEffect(() => {
     paymentKey.current ??= crypto.randomUUID();
+  }, []);
+  // Opened from a statement or a "Record payment" link: the unit is chosen, so go to the amount.
+  useEffect(() => {
+    const focusIfLinked = () => {
+      if (window.location.hash === `#${RECORD_PAYMENT_ANCHOR}`) {
+        focusAmount(cardRef.current);
+      }
+    };
+    const frame = requestAnimationFrame(focusIfLinked);
+    window.addEventListener('hashchange', focusIfLinked);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('hashchange', focusIfLinked);
+    };
   }, []);
   const submit = (formData: FormData) => {
     paymentKey.current ??= crypto.randomUUID();
@@ -101,7 +134,7 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
   const errors = state.fieldErrors ?? {};
 
   return (
-    <Card id="record-payment" className="scroll-mt-20">
+    <Card ref={cardRef} id={RECORD_PAYMENT_ANCHOR} className="scroll-mt-20">
       <CardHeader title={text.title} />
       <form key={formKey} ref={formRef} action={submit} className="flex flex-col gap-4 p-5">
         <Field label={text.unit} error={errors.unitId?.[0]}>

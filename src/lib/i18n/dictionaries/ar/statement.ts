@@ -66,6 +66,7 @@ export const statement: typeof englishStatement = {
     sharedBill: 'فاتورة مقسمة',
     paymentCancelled: 'إلغاء دفعة',
     chargeCancelled: 'إلغاء مستحق',
+    chargeCancelledFor: (what) => `إلغاء مستحق: ${what}`,
     carriedOver: 'الرصيد المُرحّل عند سكنك',
     away: 'تغيّر الرصيد أثناء عدم سكنك',
     adjustment: 'تسوية',

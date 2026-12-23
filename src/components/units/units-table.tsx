@@ -90,7 +90,7 @@ function UnitName({ unit, repeated }: { unit: UnitRow; repeated: boolean }) {
       <span className="whitespace-nowrap">{unit.number}</span>
       {repeated && (
         <span className="text-xs font-normal whitespace-nowrap text-text-3">
-          {unit.building.name}
+          <bdi>{unit.building.name}</bdi>
         </span>
       )}
     </span>

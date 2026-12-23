@@ -342,14 +342,6 @@
   }
 }
 
-@utility page-bottom-assistant {
-  padding-bottom: 9rem;
-
-  @media (width >= 48rem) {
-    padding-bottom: 6rem;
-  }
-}
-
 @utility card-lift {
   transition:
     transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
