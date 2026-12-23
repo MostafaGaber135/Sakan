@@ -7,6 +7,7 @@ import { isAllowedPushEndpoint } from '@/lib/push-endpoints';
 import { dictionaryFor, parseLocale } from '@/lib/i18n';
 import { absoluteUrl } from '@/lib/app-url';
 import { chatPath } from '@/lib/paths';
+import { isDemoWorkspace } from '@/lib/demo';
 
 /** A message older than this is not worth buzzing a phone for once it comes back online. */
 const NOTIFICATION_TTL_SECONDS = 24 * 60 * 60;
@@ -83,7 +84,12 @@ export async function pushNewMessage(messageId: string) {
   }
   try {
     const message = await loadMessage(messageId);
-    if (!message || message.kind === 'SYSTEM') {
+    // Nothing from the demo building ever reaches a phone.
+    if (
+      !message ||
+      message.kind === 'SYSTEM' ||
+      isDemoWorkspace(message.conversation.workspaceId)
+    ) {
       return;
     }
     const targets = await listPushTargets(message.conversationId, message.authorId);

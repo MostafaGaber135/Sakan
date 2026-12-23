@@ -4,6 +4,7 @@ import { Resend } from 'resend';
 import { sendInBatches, type BatchOutcome } from '@/lib/email-batches';
 import { emailLogoUrl } from '@/lib/email-layout';
 import { EMAIL_LOGO_PNG_BASE64 } from './email-logo';
+import { isDemoEmail } from '@/lib/demo';
 
 export type EmailMessage = {
   to: string;
@@ -63,7 +64,15 @@ export function withInlineLogo(payload: Payload) {
   };
 }
 
+/** Demo addresses can never receive mail, and the demo must never cause any to be sent. */
+function isDeliverable(message: EmailMessage) {
+  return !isDemoEmail(message.to);
+}
+
 export async function sendEmail(message: EmailMessage) {
+  if (!isDeliverable(message)) {
+    return;
+  }
   if (!resend) {
     logInsteadOfSending(message);
     return;
@@ -98,7 +107,8 @@ async function sendOne(client: Resend, [message]: EmailMessage[]): Promise<Batch
 }
 
 /** Never throws; returns how many were sent and failed. */
-export async function sendEmails(messages: EmailMessage[]) {
+export async function sendEmails(all: EmailMessage[]) {
+  const messages = all.filter(isDeliverable);
   if (!resend) {
     messages.forEach(logInsteadOfSending);
     return { sent: messages.length, failed: 0 };

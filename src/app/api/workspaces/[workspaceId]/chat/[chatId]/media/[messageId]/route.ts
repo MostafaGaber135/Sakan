@@ -1,4 +1,4 @@
-import { getSession } from '@/server/auth/session';
+import { getRouteSession } from '@/server/auth/session';
 import { findMediaForMember } from '@/server/services/chat-media';
 import { readFilePart } from '@/server/storage';
 import { notFoundResponse } from '@/server/http';
@@ -40,7 +40,10 @@ function headersFor(
 }
 
 export async function GET(request: Request, { params }: RouteContext) {
-  const session = await getSession();
+  const session = await getRouteSession(request);
+  if (session instanceof Response) {
+    return session;
+  }
   if (!session) {
     return notFoundResponse();
   }

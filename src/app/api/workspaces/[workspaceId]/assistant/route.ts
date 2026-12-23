@@ -5,7 +5,9 @@ import { assistantSystem } from '@/server/assistant/prompt';
 import { eventStreamResponse } from '@/server/assistant/respond';
 import { openAnthropicStream, runAssistant } from '@/server/assistant/run';
 import { workspaceBudget } from '@/server/assistant/usage';
-import { getSession } from '@/server/auth/session';
+import { getRouteSession } from '@/server/auth/session';
+import { isDemoUserId } from '@/lib/demo';
+import { cannedAssistantAnswer } from '@/server/demo/assistant';
 import { notFoundResponse, unauthorizedResponse } from '@/server/http';
 import { getLocale } from '@/server/i18n';
 import { checkRateLimits } from '@/server/rate-limit';
@@ -20,10 +22,15 @@ type RouteContext = {
 
 /** Sakai only reads what this member is allowed to see. */
 export async function POST(request: Request, { params }: RouteContext) {
-  if (!assistantEnabled()) {
+  // Asking is a read, so demo visitors may; they get canned answers and nothing reaches Claude.
+  const session = await getRouteSession(request, { demo: 'allow' });
+  if (session instanceof Response) {
+    return session;
+  }
+  const isDemo = isDemoUserId(session?.user.id);
+  if (!assistantEnabled() && !isDemo) {
     return notFoundResponse();
   }
-  const session = await getSession();
   if (!session) {
     return unauthorizedResponse();
   }
@@ -36,6 +43,10 @@ export async function POST(request: Request, { params }: RouteContext) {
   const parsed = assistantRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return new Response('Bad request', { status: 400 });
+  }
+  if (isDemo) {
+    const question = parsed.data.turns[parsed.data.turns.length - 1].text;
+    return eventStreamResponse(cannedAssistantAnswer(question, await getLocale()));
   }
   const limited = await checkRateLimits([rateLimitCheck('assistantQuestion', session.user.id)]);
   if (limited) {

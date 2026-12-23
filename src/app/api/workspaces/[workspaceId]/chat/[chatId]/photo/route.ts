@@ -1,4 +1,4 @@
-import { getSession } from '@/server/auth/session';
+import { getRouteSession } from '@/server/auth/session';
 import { getViewableGroupPhoto } from '@/server/services/chat-groups';
 import { readFile } from '@/server/storage';
 import { notFoundResponse, privateFileResponse } from '@/server/http';
@@ -10,8 +10,11 @@ type RouteContext = {
   params: Promise<{ workspaceId: string; chatId: string }>;
 };
 
-export async function GET(_request: Request, { params }: RouteContext) {
-  const session = await getSession();
+export async function GET(request: Request, { params }: RouteContext) {
+  const session = await getRouteSession(request);
+  if (session instanceof Response) {
+    return session;
+  }
   if (!session) {
     return notFoundResponse();
   }

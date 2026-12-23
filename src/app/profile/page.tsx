@@ -23,6 +23,8 @@ import { DevicesCard } from '@/components/profile/devices-card';
 import { EmailCard } from '@/components/profile/email-card';
 import { PasswordCard } from '@/components/profile/password-card';
 import { ProfileCard } from '@/components/profile/profile-card';
+import { isDemoUserId } from '@/lib/demo';
+import { Alert } from '@/components/ui/alert';
 
 const SECTION_IDS = {
   profile: 'profile',
@@ -39,11 +41,13 @@ export default async function ProfilePage({ searchParams }: PageProps<'/profile'
   }
   const search = await searchParams;
   const userId = session.user.id;
+  // Shared by every demo visitor: listing its sessions would show one visitor another's devices.
+  const isDemo = isDemoUserId(userId);
 
   const [shell, profile, sessions, passwordChangedAt, soleAdminOf, locale] = await Promise.all([
     loadUserShell(),
     getProfile(userId),
-    listUserSessions(userId),
+    isDemo ? Promise.resolve([]) : listUserSessions(userId),
     getPasswordChangedAt(userId),
     listSoleAdminWorkspaces(userId),
     getLocale(),
@@ -107,7 +111,13 @@ export default async function ProfilePage({ searchParams }: PageProps<'/profile'
               changedOn={passwordChangedAt ? formatCairoDate(passwordChangedAt, locale) : null}
               otherDevices={devices.filter((device) => !device.current).length}
             />
-            <DevicesCard devices={devices} />
+            {isDemo ? (
+              <div id={SECTION_IDS.devices}>
+                <Alert tone="info" title={dictionary.demo.devicesHidden} />
+              </div>
+            ) : (
+              <DevicesCard devices={devices} />
+            )}
             <DeleteAccountCard
               blockingWorkspaces={soleAdminOf.map((workspace) => ({
                 name: workspace.name,

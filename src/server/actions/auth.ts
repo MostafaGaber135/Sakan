@@ -1,5 +1,6 @@
 'use server';
 
+import { rejectDemoSession } from '@/server/auth/session';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { APIError } from 'better-auth/api';
@@ -67,6 +68,7 @@ export async function signUpAction(
   _prevState: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  await rejectDemoSession();
   const input = parseFormData(signUpSchema, formData);
   const values = {
     name: String(formData.get('name') ?? ''),
@@ -111,6 +113,7 @@ export async function signInAction(
   _prevState: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  await rejectDemoSession();
   const input = parseFormData(signInSchema, formData);
   const values = { email: String(formData.get('email') ?? '') };
 
@@ -151,6 +154,7 @@ export async function resendVerificationAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  await rejectDemoSession();
   const input = parseFormData(requestPasswordResetSchema, formData);
   if (!input.ok) {
     return input.state;
@@ -172,6 +176,7 @@ export async function verifyEmailCodeAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  await rejectDemoSession();
   const input = parseFormData(verifyEmailCodeSchema, formData);
   if (!input.ok) {
     return input.state;
@@ -214,6 +219,7 @@ export async function signOutAction() {
  * to `next`, or to the sign-in page with ?error= if it was cancelled or failed.
  */
 export async function signInWithGoogleAction(formData: FormData) {
+  await rejectDemoSession();
   const next = nextPathOf(formData);
   const signInPage = (error: string | null = null) =>
     withParams(SIGN_IN_PATH, {}, { [NEXT_PARAM]: next === '/' ? null : next, error });

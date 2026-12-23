@@ -19,6 +19,7 @@ import { chat } from './ar/chat';
 import { assistant } from './ar/assistant';
 import { share } from './ar/share';
 import { privacy } from './ar/privacy';
+import { demo } from './ar/demo';
 
 export const ar: Dictionary = {
   ...core,
@@ -41,4 +42,5 @@ export const ar: Dictionary = {
   assistant,
   share,
   privacy,
+  demo,
 };

@@ -1,4 +1,4 @@
-import { getSession } from '@/server/auth/session';
+import { getRouteSession } from '@/server/auth/session';
 import { latestChatActivity, recordSeen } from '@/server/services/chat';
 import { unauthorizedResponse } from '@/server/http';
 
@@ -7,8 +7,11 @@ type RouteContext = {
 };
 
 /** Open chat pages poll this and only re-render when it changes. */
-export async function GET(_request: Request, { params }: RouteContext) {
-  const session = await getSession();
+export async function GET(request: Request, { params }: RouteContext) {
+  const session = await getRouteSession(request);
+  if (session instanceof Response) {
+    return session;
+  }
   if (!session) {
     return unauthorizedResponse();
   }

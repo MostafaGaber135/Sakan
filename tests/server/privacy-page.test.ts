@@ -66,7 +66,7 @@ describe('privacy page', () => {
   });
 
   it('is not redirected by the proxy', async () => {
-    const response = proxy(new NextRequest(`https://sakan.example${PRIVACY_PATH}`));
+    const response = await proxy(new NextRequest(`https://sakan.example${PRIVACY_PATH}`));
 
     expect(response.status).toBe(200);
     expect(response.headers.get('location')).toBeNull();

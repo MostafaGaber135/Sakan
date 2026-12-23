@@ -7,8 +7,9 @@ import { markAllNotificationsRead, markNotificationRead } from '@/server/service
 import { notificationHref } from '@/lib/notifications';
 import { NOTIFICATIONS_PATH } from '@/lib/paths';
 
+/** Opening is a read: demo visitors may, and markNotificationRead leaves their account unchanged. */
 export async function openNotificationAction(notificationId: string) {
-  const user = await requireUser();
+  const user = await requireUser({ demo: 'allow' });
 
   const notification = await markNotificationRead(user.id, notificationId);
   revalidatePath('/', 'layout');

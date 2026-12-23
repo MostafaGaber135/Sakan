@@ -2,6 +2,7 @@ import 'server-only';
 import { after } from 'next/server';
 import { prisma } from '@/server/db';
 import { importGooglePhoto } from '@/server/auth/google-photo';
+import { isDemoEmail } from '@/lib/demo';
 
 export const GOOGLE_PROVIDER_ID = 'google';
 
@@ -104,7 +105,8 @@ async function photoWanted(email: string, googleId: string) {
  */
 export async function mapGoogleProfile(profile: GoogleProfile) {
   const email = profile.email?.toLowerCase() ?? '';
-  if (profile.email_verified === true && email) {
+  // A demo email is refused in validateUserInfo; it must not touch the demo account first.
+  if (profile.email_verified === true && email && !isDemoEmail(email)) {
     const photo = profile.picture;
     if (photo && (await photoWanted(email, profile.sub))) {
       after(() => importGooglePhoto(email, profile.sub, photo));

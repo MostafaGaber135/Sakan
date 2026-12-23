@@ -76,6 +76,7 @@ Fill in `.env`:
 | `GOOGLE_CLIENT_SECRET`                 | Optional. Google OAuth client secret                              |
 | `ASSISTANT_DAILY_TOKENS_PER_WORKSPACE` | Optional. Daily Claude tokens per workspace (default 200000)      |
 | `ASSISTANT_DAILY_TOKENS_TOTAL`         | Optional. Daily Claude tokens for all workspaces (default 500000) |
+| `DEMO_ENABLED`                         | Optional. `true` shows the demo buttons (run `pnpm demo:seed`)    |
 
 Create `.env.test` with a single `DATABASE_URL` that points at the `sakan_test` database. The test setup refuses to run against any other database.
 
@@ -98,6 +99,7 @@ pnpm dev
 | `pnpm typecheck`       | Generate route types, then run `tsc`  |
 | `pnpm test`            | Run all tests once                    |
 | `pnpm test:db:migrate` | Apply migrations to the test database |
+| `pnpm demo:seed`       | Create or refresh the demo building   |
 | `pnpm format`          | Format with Prettier                  |
 
 ## Tests

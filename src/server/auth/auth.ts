@@ -24,12 +24,15 @@ import {
 } from '@/lib/auth-policy';
 import { appUrl, PRODUCTION_URL } from '@/lib/app-url';
 import { SECONDS_PER_DAY, SECONDS_PER_MINUTE } from '@/lib/time';
+import { isDemoEmail, isDemoUserId } from '@/lib/demo';
+import { demoAuthPlugin, DEMO_SIGN_IN_PATH } from '@/server/demo/auth-plugin';
 
 const SESSION_TTL_SECONDS = 7 * SECONDS_PER_DAY;
 const SESSION_REFRESH_SECONDS = SECONDS_PER_DAY;
 const AUTH_API_RATE_LIMIT = { window: SECONDS_PER_MINUTE, max: 30 };
 const GOOGLE_SCOPES = ['openid', 'email', 'profile'];
 const GOOGLE_EMAIL_NOT_VERIFIED = 'google_email_not_verified';
+const DEMO_EMAIL_REFUSED = 'demo_email';
 
 const google = googleCredentials();
 
@@ -82,6 +85,10 @@ export const auth = betterAuth({
 
   user: {
     validateUserInfo: ({ user, source }) => {
+      // The demo subdomain belongs to the seeded demo accounts only.
+      if (isDemoEmail(user.email)) {
+        return { error: DEMO_EMAIL_REFUSED };
+      }
       if (
         source.method === 'oauth' &&
         source.oauth?.providerId === GOOGLE_PROVIDER_ID &&
@@ -93,9 +100,28 @@ export const auth = betterAuth({
   },
 
   databaseHooks: {
+    // Demo accounts are created by the seed script only, and never get a password or Google.
+    user: {
+      create: { before: async (user) => (isDemoEmail(user.email) ? false : { data: user }) },
+      update: {
+        before: async (user) => (user.email && isDemoEmail(user.email) ? false : { data: user }),
+      },
+    },
     account: {
-      create: { before: async (account) => ({ data: withoutOAuthTokens(account) }) },
+      create: {
+        before: async (account) =>
+          isDemoUserId(account.userId) ? false : { data: withoutOAuthTokens(account) },
+      },
       update: { before: async (account) => ({ data: withoutOAuthTokens(account) }) },
+    },
+    // Shared accounts: one visitor must never see another's IP address or device.
+    session: {
+      create: {
+        before: async (session) =>
+          isDemoUserId(session.userId)
+            ? { data: { ...session, ipAddress: '', userAgent: '' } }
+            : { data: session },
+      },
     },
   },
 
@@ -142,6 +168,8 @@ export const auth = betterAuth({
     '/account-info',
     '/get-access-token',
     '/refresh-token',
+    // Demo sign-in runs only through auth.api, from its rate-limited server action.
+    DEMO_SIGN_IN_PATH,
   ],
 
   rateLimit: {
@@ -159,6 +187,7 @@ export const auth = betterAuth({
       changeEmail: { enabled: true },
       sendVerificationOTP: sendOtpEmail,
     }),
+    demoAuthPlugin(),
     nextCookies(),
   ],
 });

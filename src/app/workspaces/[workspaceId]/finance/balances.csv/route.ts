@@ -15,9 +15,12 @@ function plainAmount(piasters: number) {
   return formatAmount(piasters).replace(/,/g, '');
 }
 
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function GET(request: Request, { params }: RouteContext) {
   const { workspaceId } = await params;
-  const membership = await getRouteMember(workspaceId);
+  const membership = await getRouteMember(request, workspaceId);
+  if (membership instanceof Response) {
+    return membership;
+  }
   if (!membership || !can(membership.role, 'payments:record')) {
     return notFoundResponse();
   }

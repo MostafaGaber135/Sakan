@@ -5,6 +5,7 @@ import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { invitationExpiry, isInvitationUsable } from '@/lib/invitations';
 import type { CreateInvitationInput } from '@/lib/validators/invitation';
+import { DEMO_EMAIL_RESERVED, isDemoEmail } from '@/lib/demo';
 
 const INVITATION_TOKEN_BYTES = 32;
 
@@ -16,6 +17,9 @@ export async function createInvitation(
   input: CreateInvitationInput,
 ) {
   const email = input.email.toLowerCase();
+  if (isDemoEmail(email)) {
+    throw new InvitationError(DEMO_EMAIL_RESERVED);
+  }
 
   const existingMember = await prisma.member.findFirst({
     where: { workspaceId, user: { email } },

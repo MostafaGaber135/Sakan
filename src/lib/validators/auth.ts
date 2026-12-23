@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEMO_EMAIL_RESERVED, isDemoEmail } from '@/lib/demo';
 import {
   MAX_PASSWORD_LENGTH,
   missingPasswordRules,
@@ -37,7 +38,7 @@ export const signUpSchema = z
       .trim()
       .min(2, 'Name must be at least 2 characters.')
       .max(MAX_NAME_LENGTH, `Name must be at most ${MAX_NAME_LENGTH} characters.`),
-    email: emailField,
+    email: emailField.refine((email) => !isDemoEmail(email), DEMO_EMAIL_RESERVED),
     password: newPasswordField,
     confirmPassword: z.string().min(1, 'Repeat your password.'),
   })

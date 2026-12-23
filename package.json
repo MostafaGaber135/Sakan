@@ -13,7 +13,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:db:migrate": "dotenv run -f .env.test --override -- prisma migrate deploy"
+    "test:db:migrate": "dotenv run -f .env.test --override -- prisma migrate deploy",
+    "demo:seed": "tsx --conditions=react-server scripts/demo-seed.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.3.0",
@@ -56,6 +57,7 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "prisma": "7.10.1",
     "tailwindcss": "^4",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.0.5"
   },
