@@ -12,4 +12,6 @@ export type ShellUser = {
   avatarUrl: string | null;
   theme: ThemePreference;
   unreadNotifications: number;
+  /** A shared demo account: shows the demo banner. */
+  demo?: boolean;
 };

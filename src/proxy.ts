@@ -1,8 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { buildContentSecurityPolicy, createNonce, CSP_HEADER, NONCE_HEADER } from '@/lib/csp';
+import { refuseDemoApiWrite } from '@/server/demo/proxy-guard';
+
+const API_PREFIX = '/api/';
 
 /** A fresh script nonce per page; Next.js reads it from the CSP header. */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith(API_PREFIX)) {
+    return (await refuseDemoApiWrite(request)) ?? NextResponse.next();
+  }
+
   const nonce = createNonce();
   const policy = buildContentSecurityPolicy({
     nonce,
@@ -21,12 +28,14 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      // Pages only: API routes, build assets, icons and the service worker carry no inline scripts.
+      // Pages: API routes, build assets, icons and the service worker carry no inline scripts.
       source: '/((?!api|_next/static|_next/image|icon|apple-icon|sw.js|manifest.webmanifest).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },
       ],
     },
+    // API routes: only to turn away demo visitors' writes (see server/demo/proxy-guard.ts).
+    '/api/:path*',
   ],
 };

@@ -2,6 +2,7 @@ import 'server-only';
 import { prisma } from '@/server/db';
 import { isMuted } from '@/lib/chat-preferences';
 import { chatAudience } from './chat';
+import { isDemoUserId } from '@/lib/demo';
 
 export type BrowserSubscription = { endpoint: string; keys: { p256dh: string; auth: string } };
 
@@ -24,7 +25,10 @@ export async function forgetPushEndpoint(endpoint: string) {
 }
 
 export async function listPushTargets(chatId: string, authorId: string, now = new Date()) {
-  const audience = (await chatAudience(chatId)).filter((userId) => userId !== authorId);
+  // Demo accounts are shared and must never get a notification.
+  const audience = (await chatAudience(chatId)).filter(
+    (userId) => userId !== authorId && !isDemoUserId(userId),
+  );
   if (audience.length === 0) {
     return [];
   }

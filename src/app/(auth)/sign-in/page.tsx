@@ -11,6 +11,9 @@ import { googleSignInEnabled } from '@/server/auth/google';
 import { AUTH_ERROR_PARAM, googleSignInProblem } from '@/lib/google-sign-in';
 import { GoogleSignIn } from '@/components/auth/google-sign-in';
 import { GoogleSignInProblemAlert } from '@/components/auth/google-sign-in-problem';
+import { demoEnabled } from '@/server/demo/config';
+import { DemoSignIn } from '@/components/demo/demo-sign-in';
+import { DEMO_SIGN_IN_ERROR_PARAM, demoSignInProblem } from '@/lib/demo-sign-in';
 import { SignInForm } from './sign-in-form';
 
 export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
@@ -25,6 +28,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
   const googleProblem = googleSignInProblem(firstParam(search, AUTH_ERROR_PARAM));
   const passwordReset = firstParam(search, 'reset') === 'done';
   const accountDeleted = firstParam(search, 'deleted') === '1';
+  const demoProblem = demoSignInProblem(firstParam(search, DEMO_SIGN_IN_ERROR_PARAM));
 
   return (
     <>
@@ -43,6 +47,8 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
       {googleProblem && (
         <GoogleSignInProblemAlert problem={googleProblem} text={dictionary.auth.google} />
       )}
+      {demoProblem && <Alert tone="warning" icon={Info} title={dictionary.demo[demoProblem]} />}
+      {demoEnabled() && <DemoSignIn />}
       {googleSignInEnabled() && <GoogleSignIn next={next} />}
       <SignInForm next={next} />
       <p className="text-center text-sm text-text-3">

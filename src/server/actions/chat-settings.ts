@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { requireMember } from '@/server/auth/permissions';
-import { requireUser } from '@/server/auth/session';
+import { rejectDemoSession, requireUser } from '@/server/auth/session';
 import { archiveChat, muteChat, pinChat } from '@/server/services/chat-preferences';
 import { deletePushSubscription, savePushSubscription } from '@/server/services/push-subscriptions';
 import { tryDomainOperation } from '@/lib/action-result';
@@ -30,6 +30,8 @@ export async function muteChatAction(
   chatId: string,
   option: MuteOption | null,
 ): Promise<FormState> {
+  // Signed in first, so a demo visitor is refused even with an option that is not on the list.
+  await rejectDemoSession();
   if (option !== null && !isMuteOption(option)) {
     return { error: 'Chat not found.' };
   }

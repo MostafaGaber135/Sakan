@@ -20,6 +20,7 @@ import { NewChatButtons } from '@/components/chat/new-chat-buttons';
 import { ChatPoller } from '@/components/chat/chat-poller';
 import { RealtimeProvider } from '@/components/chat/realtime';
 import { realtimeConfig } from '@/server/realtime';
+import { isDemoUserId } from '@/lib/demo';
 import { pushPublicKey } from '@/server/push';
 import { NotificationsToggle } from '@/components/chat/notifications-toggle';
 import { ChatDirectory } from '@/components/chat/chat-directory';
@@ -127,7 +128,12 @@ export default async function ChatLayout({
     }));
 
   return (
-    <RealtimeProvider config={realtimeConfig()} userId={user.id} workspaceId={workspaceId}>
+    <RealtimeProvider
+      // Demo accounts are shared, so visitors would see each other typing: they poll instead.
+      config={isDemoUserId(user.id) ? null : realtimeConfig()}
+      userId={user.id}
+      workspaceId={workspaceId}
+    >
       <ChatPoller
         activityUrl={chatActivityPath(workspaceId)}
         latest={latest?.toISOString() ?? null}

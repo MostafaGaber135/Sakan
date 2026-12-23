@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/server/db';
 import { MEMBER_ROLES, can } from '@/lib/permissions';
+import { isDemoUserId } from '@/lib/demo';
 import {
   NOTIFICATION_PAGE_SIZE,
   notificationRecipients,
@@ -114,7 +115,8 @@ export async function markNotificationRead(userId: string, notificationId: strin
     where: { ...visibleTo(userId), id: notificationId },
     select: { id: true, workspaceId: true, requestId: true, readAt: true },
   });
-  if (notification && !notification.readAt) {
+  // Demo visitors share the account, so opening one must not change it for the next visitor.
+  if (notification && !notification.readAt && !isDemoUserId(userId)) {
     await prisma.notification.update({
       where: { id: notification.id },
       data: { readAt: new Date() },

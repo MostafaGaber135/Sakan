@@ -25,6 +25,7 @@ export const RATE_LIMITS = {
   chatMessage: { limit: 60, windowSeconds: SECONDS_PER_MINUTE },
   chatGroup: { limit: 10, windowSeconds: SECONDS_PER_HOUR },
   assistantQuestion: { limit: 30, windowSeconds: SECONDS_PER_HOUR },
+  demoSignIn: { limit: 20, windowSeconds: TEN_MINUTES },
 } as const satisfies Record<string, RateLimitRule>;
 
 type RateLimitName = keyof typeof RATE_LIMITS;
@@ -46,6 +47,7 @@ const KEY_SCOPES: Record<RateLimitName, string> = {
   chatMessage: 'chat-message:user',
   chatGroup: 'chat-group:user',
   assistantQuestion: 'assistant-question:user',
+  demoSignIn: 'demo-sign-in:ip-hash',
 };
 
 export function rateLimitCheck(name: RateLimitName, subject: string) {

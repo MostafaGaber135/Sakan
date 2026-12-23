@@ -1,5 +1,5 @@
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
-import { getSession } from '@/server/auth/session';
+import { getRouteSession } from '@/server/auth/session';
 import { findChatForMember } from '@/server/services/chat';
 import { checkRateLimits } from '@/server/rate-limit';
 import { unauthorizedResponse } from '@/server/http';
@@ -27,7 +27,10 @@ function kindFromPayload(payload: string | null) {
  * and type limits.
  */
 export async function POST(request: Request, { params }: RouteContext) {
-  const session = await getSession();
+  const session = await getRouteSession(request);
+  if (session instanceof Response) {
+    return session;
+  }
   if (!session) {
     return unauthorizedResponse();
   }

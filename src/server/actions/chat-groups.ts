@@ -6,6 +6,7 @@ import { after } from 'next/server';
 import { announceChatChange } from '@/server/realtime';
 import { redirect } from 'next/navigation';
 import { requireMember } from '@/server/auth/permissions';
+import { rejectDemoSession } from '@/server/auth/session';
 import { checkRateLimits } from '@/server/rate-limit';
 import { rateLimitCheck } from '@/lib/rate-limits';
 import { readUploadedBytes } from '@/lib/uploads';
@@ -83,6 +84,8 @@ export async function addGroupMembersAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  // Signed in first, so a demo visitor is refused even with input that fails to parse.
+  await rejectDemoSession();
   const input = groupMembersSchema.safeParse({ memberIds: memberIdsOf(formData) });
   if (!input.success) {
     return { fieldErrors: z.flattenError(input.error).fieldErrors };
@@ -122,6 +125,7 @@ export async function updateGroupInfoAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  await rejectDemoSession();
   const input = parseFormData(groupInfoSchema, formData);
   if (!input.ok) {
     return input.state;

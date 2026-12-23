@@ -6,6 +6,14 @@ import type { Locale } from './locales';
  */
 const ARABIC_MESSAGES: Record<string, string> = {
   // Accounts and sign-in
+  'This email address is reserved for the demo.': 'هذا البريد محجوز للنسخة التجريبية.',
+  'This is a demo, so changes are not saved.': 'هذه نسخة تجريبية، لذلك لا تُحفظ التغييرات.',
+  'A real account already uses a demo ID or email, so the demo was not written.':
+    'حساب حقيقي يستخدم معرّفًا أو بريدًا تجريبيًا، لذلك لم تُكتب النسخة التجريبية.',
+  'A demo account belongs to another building, so nothing changed.':
+    'حساب تجريبي عضو في عمارة أخرى، لذلك لم يتغير شيء.',
+  'A real account belongs to the demo building, so nothing changed.':
+    'حساب حقيقي عضو في العمارة التجريبية، لذلك لم يتغير شيء.',
   'Email or password is incorrect.': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
   'Enter your email.': 'أدخل بريدك الإلكتروني.',
   'Enter a valid email.': 'أدخل بريدًا إلكترونيًا صحيحًا.',

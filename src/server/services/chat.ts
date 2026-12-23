@@ -5,6 +5,7 @@ import { isUniqueConstraintError } from '@/server/db-errors';
 import { DomainError } from '@/lib/errors';
 import { BUILDING_CHAT_KEY, directChatKey } from '@/lib/chat';
 import { byPinThenActivity, isArchived, isMuted } from '@/lib/chat-preferences';
+import { isDemoUserId } from '@/lib/demo';
 
 export class ChatError extends DomainError {}
 
@@ -138,6 +139,10 @@ export function markReadQuery(
 
 /** If that read anything new the chat counts as changed, so senders' read ticks update. */
 export async function markChatRead(chatId: string, userId: string, now = new Date()) {
+  // A shared demo account must not leave read marks for the next visitor.
+  if (isDemoUserId(userId)) {
+    return false;
+  }
   const [chat, before] = await Promise.all([
     prisma.conversation.findUniqueOrThrow({ where: { id: chatId } }),
     prisma.conversationParticipant.findUnique({
@@ -183,6 +188,9 @@ const SEEN_PRECISION_MS = 60 * 1000;
 
 /** Written at most once a minute. */
 export async function recordSeen(userId: string, now = new Date()) {
+  if (isDemoUserId(userId)) {
+    return;
+  }
   await prisma.user.updateMany({
     where: {
       id: userId,

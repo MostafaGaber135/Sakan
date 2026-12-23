@@ -9,10 +9,13 @@ type RouteContext = {
   params: Promise<{ workspaceId: string; attachmentId: string }>;
 };
 
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function GET(request: Request, { params }: RouteContext) {
   const { workspaceId, attachmentId } = await params;
 
-  const membership = await getRouteMember(workspaceId);
+  const membership = await getRouteMember(request, workspaceId);
+  if (membership instanceof Response) {
+    return membership;
+  }
   if (!membership) {
     return notFoundResponse();
   }

@@ -18,6 +18,7 @@ import { countUnreadMessages } from '@/server/services/chat';
 import type { NavCounts } from '@/lib/navigation';
 import type { Dictionary } from '@/lib/i18n';
 import { shortPlaceName } from '@/lib/text';
+import { isDemoUserId } from '@/lib/demo';
 
 type UnitRef = { id: string; number: string };
 
@@ -55,6 +56,7 @@ export const loadUserShell = cache(async () => {
       avatarUrl: getAvatarUrl(profile),
       theme,
       unreadNotifications,
+      demo: isDemoUserId(user.id),
     },
     workspaces: workspaces.map((workspace) => ({
       id: workspace.id,
@@ -121,6 +123,7 @@ export async function loadWorkspaceShell(workspaceId: string) {
     },
     nav: { workspaceId, role: membership.role, myUnit: myUnits[0], counts, dictionary },
     summary: `${shortPlaceName(workspace.name)} · ${dictionary.shell.unitCount(unitCount)}`,
-    assistant: assistantEnabled(),
+    // Demo visitors get canned answers, so they see Sakai even without an API key.
+    assistant: assistantEnabled() || isDemoUserId(membership.userId),
   };
 }

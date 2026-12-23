@@ -6,6 +6,9 @@ import { announceChatChange, announceTyping } from '@/server/realtime';
 import { pushNewMessage } from '@/server/push';
 import { notFound, redirect } from 'next/navigation';
 import { requireMember } from '@/server/auth/permissions';
+import { requireUser } from '@/server/auth/session';
+import type { DemoAccess } from '@/server/demo/guard';
+import { getMembership } from '@/server/services/workspace';
 import { checkRateLimits } from '@/server/rate-limit';
 import { getDictionary, getLocale } from '@/server/i18n';
 import { toThread } from '@/server/chat-view';
@@ -24,6 +27,7 @@ import { chatPath, chatStarredPath, workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import type { ThreadPage } from '@/lib/chat-thread';
 import { findChatForMember, startDirectChat } from '@/server/services/chat';
+import { isDemoUserId } from '@/lib/demo';
 import {
   deleteMessageForEveryone,
   deleteMessageForMe,
@@ -36,8 +40,12 @@ import {
   toggleStar,
 } from '@/server/services/chat-messages';
 
-async function requireChat(workspaceId: string, chatId: string) {
-  const { user } = await requireMember(workspaceId);
+/** `demo: 'allow'` only for reads: it skips the demo guard but still checks membership. */
+async function requireChat(workspaceId: string, chatId: string, demo?: DemoAccess) {
+  const user = demo ? await requireUser({ demo }) : (await requireMember(workspaceId)).user;
+  if (demo && !(await getMembership(workspaceId, user.id))) {
+    notFound();
+  }
   const chat = await findChatForMember(workspaceId, chatId, user.id);
   if (!chat) {
     notFound();
@@ -242,8 +250,12 @@ export async function forwardMessageAction(
   return { success: true };
 }
 
+/** Demo visitors may type, but nobody is told: they share one account. */
 export async function typingAction(workspaceId: string, chatId: string, socketId: string) {
-  const { user } = await requireChat(workspaceId, chatId);
+  const { user } = await requireChat(workspaceId, chatId, 'allow');
+  if (isDemoUserId(user.id)) {
+    return;
+  }
   await announceTyping(chatId, { id: user.id, name: user.name }, socketId);
 }
 
@@ -252,7 +264,8 @@ export async function loadOlderMessagesAction(
   chatId: string,
   before: { id: string; createdAt: string },
 ): Promise<ThreadPage> {
-  const { user } = await requireChat(workspaceId, chatId);
+  // Only reads, so demo visitors may scroll back.
+  const { user } = await requireChat(workspaceId, chatId, 'allow');
   const cursor = { id: before.id, createdAt: new Date(before.createdAt) };
   const [page, dictionary, locale] = await Promise.all([
     listMessages(chatId, user.id, { before: cursor }),

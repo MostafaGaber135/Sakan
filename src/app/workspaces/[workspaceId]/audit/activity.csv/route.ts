@@ -19,7 +19,10 @@ type RouteContext = { params: Promise<{ workspaceId: string }> };
 
 export async function GET(request: Request, { params }: RouteContext) {
   const { workspaceId } = await params;
-  const membership = await getRouteMember(workspaceId);
+  const membership = await getRouteMember(request, workspaceId);
+  if (membership instanceof Response) {
+    return membership;
+  }
   if (!membership || !can(membership.role, 'audit:view')) {
     return notFoundResponse();
   }

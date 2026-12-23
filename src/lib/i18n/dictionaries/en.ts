@@ -18,6 +18,7 @@ import { chat } from './en/chat';
 import { assistant } from './en/assistant';
 import { share } from './en/share';
 import { privacy } from './en/privacy';
+import { demo } from './en/demo';
 
 export const en = {
   ...core,
@@ -40,6 +41,7 @@ export const en = {
   assistant,
   share,
   privacy,
+  demo,
 };
 
 export type Dictionary = typeof en;

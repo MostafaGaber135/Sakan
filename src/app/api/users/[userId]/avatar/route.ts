@@ -1,5 +1,4 @@
-import { headers } from 'next/headers';
-import { auth } from '@/server/auth/auth';
+import { getRouteSession } from '@/server/auth/session';
 import { getViewableAvatar } from '@/server/services/profile';
 import { readFile } from '@/server/storage';
 import { notFoundResponse, privateFileResponse } from '@/server/http';
@@ -10,10 +9,13 @@ type RouteContext = {
   params: Promise<{ userId: string }>;
 };
 
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function GET(request: Request, { params }: RouteContext) {
   const { userId } = await params;
 
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getRouteSession(request);
+  if (session instanceof Response) {
+    return session;
+  }
   if (!session) {
     return notFoundResponse();
   }

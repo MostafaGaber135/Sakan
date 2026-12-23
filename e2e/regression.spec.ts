@@ -857,7 +857,7 @@ test.describe('platform', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
     await page.getByLabel(/Email|البريد/).fill('mostafa.gaber@gmail.com');
     await page.getByLabel(/^(Password|كلمة المرور)$/).fill(DEMO_PASSWORD);
-    await page.locator('button[type="submit"]').click();
+    await page.getByRole('button', { name: /^(Sign in|تسجيل الدخول)$/ }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
 
     await page.getByRole('button', { name: 'قائمة الحساب' }).click();

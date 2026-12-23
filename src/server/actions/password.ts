@@ -1,5 +1,7 @@
 'use server';
 
+import { rejectDemoSession } from '@/server/auth/session';
+import { isDemoEmail } from '@/lib/demo';
 import { redirect } from 'next/navigation';
 import { APIError } from 'better-auth/api';
 import { auth } from '@/server/auth/auth';
@@ -16,6 +18,7 @@ export async function requestPasswordResetAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  await rejectDemoSession();
   const input = parseFormData(requestPasswordResetSchema, formData);
   if (!input.ok) {
     return input.state;
@@ -26,6 +29,10 @@ export async function requestPasswordResetAction(
     success: true,
     message: 'If an account uses this email, a code is on its way. Check your inbox.',
   };
+  // Demo accounts have no password to reset; the answer matches an unknown email.
+  if (isDemoEmail(email)) {
+    return success;
+  }
 
   const limitedIp = await checkRateLimits([
     rateLimitCheck('passwordResetByIp', await getClientIp()),
@@ -48,6 +55,7 @@ export async function resetPasswordAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  await rejectDemoSession();
   const input = parseFormData(resetPasswordSchema, formData);
   if (!input.ok) {
     return input.state;

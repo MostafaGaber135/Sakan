@@ -1,4 +1,4 @@
-import { getSession } from '@/server/auth/session';
+import { getRouteSession } from '@/server/auth/session';
 import { getPusher } from '@/server/realtime';
 import { findChatWorkspaceForMember } from '@/server/services/chat';
 import { getMembership } from '@/server/services/workspace';
@@ -29,7 +29,10 @@ export async function POST(request: Request) {
   if (!pusher) {
     return notFoundResponse();
   }
-  const session = await getSession();
+  const session = await getRouteSession(request);
+  if (session instanceof Response) {
+    return session;
+  }
   if (!session) {
     return unauthorizedResponse();
   }
