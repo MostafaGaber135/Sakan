@@ -134,6 +134,48 @@ test.describe('final polish', () => {
     }
   }
 
+  for (const section of ['finance', 'maintenance']) {
+    for (const locale of ['en', 'ar'] as const) {
+      test(`the page action never covers the ${section} list on a phone in ${locale}`, async ({
+        browser,
+      }) => {
+        const { context, page } = await signedInPage(browser, 'admin', 390);
+        const errors = collectErrors(page);
+        const workspace = await findWorkspaceId(page, 'Nile Tower');
+        await context.addCookies([
+          { name: 'sakan-locale', value: locale, url: BASE_URL, sameSite: 'Lax' },
+        ]);
+        await page.goto(`/workspaces/${workspace}/${section}`);
+        await waitForPage(page);
+        await expect(page.locator('html')).toHaveAttribute('lang', locale);
+
+        // In the header, beside Sakai's button: never over the list.
+        const action = page.locator('[data-header-action]');
+        await expect(action).toBeVisible();
+        expect(await action.evaluate((element) => element.closest('header') !== null)).toBe(true);
+        expect(await page.locator('main li').count()).toBeGreaterThan(0);
+        expect(await scanForCoveredData(page)).toEqual([]);
+        expect(errors).toEqual([]);
+        await context.close();
+      });
+    }
+  }
+
+  test('"Record payment" in the phone header opens the form with the amount focused', async ({
+    browser,
+  }) => {
+    const { context, page } = await signedInPage(browser, 'treasurer', 390);
+    const workspace = await findWorkspaceId(page, 'Nile Tower');
+    await page.goto(`/workspaces/${workspace}/finance`);
+    await waitForPage(page);
+
+    await page.locator('[data-header-action]').click();
+
+    await expect(page).toHaveURL(/#record-payment$/);
+    await expect(page.locator('#record-payment').getByLabel('Amount')).toBeFocused();
+    await context.close();
+  });
+
   test('a unit in the Finance balances links to its statement', async ({ browser }) => {
     const { context, page } = await signedInPage(browser, 'treasurer');
     const workspace = await findWorkspaceId(page, 'Nile Tower');

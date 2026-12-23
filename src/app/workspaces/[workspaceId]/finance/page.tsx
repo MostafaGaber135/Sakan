@@ -13,7 +13,7 @@ import { MONTHLY_CHARGES_SCHEDULE, nextMonthlyRun } from '@/lib/schedule';
 import { firstParam, nextSort, withParams } from '@/lib/search-params';
 import { getDictionary, getLocale } from '@/server/i18n';
 import { ButtonLink } from '@/components/ui/button';
-import { FloatingAction } from '@/components/ui/floating-action';
+import { HeaderAction } from '@/components/ui/header-action';
 import { SplitLayout } from '@/components/ui/split-layout';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -73,7 +73,17 @@ export default async function FinancePage({
   return (
     <PageFeedbackProvider>
       <PageReveal>
-        <MobileHeader title={text.mobileTitle} backHref={workspacePath(workspaceId)} />
+        <MobileHeader
+          title={text.mobileTitle}
+          backHref={workspacePath(workspaceId)}
+          action={
+            showPaymentCard && (
+              <HeaderAction href="#record-payment" icon={Plus}>
+                {text.recordPayment}
+              </HeaderAction>
+            )
+          }
+        />
         <div className="hidden md:block">
           <PageHeader
             title={text.title}
@@ -203,11 +213,6 @@ export default async function FinancePage({
             )}
           </section>
         </SplitLayout>
-        {showPaymentCard && (
-          <FloatingAction href="#record-payment" icon={Plus}>
-            {text.recordPayment}
-          </FloatingAction>
-        )}
       </PageReveal>
     </PageFeedbackProvider>
   );

@@ -330,13 +330,6 @@
 @utility page-bottom-tabs {
   padding-bottom: 5rem;
 
-  /* A floating page action sits 40px tall above the tab bar. */
-  @media (width < 48rem) {
-    &:has([data-floating-action]) {
-      padding-bottom: 8rem;
-    }
-  }
-
   @media (width >= 48rem) {
     padding-bottom: 2.5rem;
   }

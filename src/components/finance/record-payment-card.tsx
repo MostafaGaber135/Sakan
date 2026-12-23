@@ -105,10 +105,23 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
       }
     };
     const frame = requestAnimationFrame(focusIfLinked);
+    // A link to the form on this page (the phone header's button). Next.js changes the hash with
+    // history.pushState, which fires no hashchange, so watch the click itself.
+    const onClick = (event: MouseEvent) => {
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>(`a[href$="#${RECORD_PAYMENT_ANCHOR}"]`)
+          : null;
+      if (link && new URL(link.href).pathname === window.location.pathname) {
+        requestAnimationFrame(() => focusAmount(cardRef.current));
+      }
+    };
     window.addEventListener('hashchange', focusIfLinked);
+    document.addEventListener('click', onClick);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('hashchange', focusIfLinked);
+      document.removeEventListener('click', onClick);
     };
   }, []);
   const submit = (formData: FormData) => {
