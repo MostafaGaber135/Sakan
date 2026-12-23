@@ -62,3 +62,6 @@ docs/motion/*.webm
 # the project uses pnpm; keep other package managers' lockfiles out
 package-lock.json
 yarn.lock
+
+# local AI tool settings
+.claude/

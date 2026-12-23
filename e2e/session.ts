@@ -5,10 +5,10 @@ import { ENGLISH } from './playwright.config';
 export const DEMO_PASSWORD = 'password123';
 
 export const PEOPLE = {
-  admin: 'mostafa.gaber@gmail.com',
-  treasurer: 'mariam.adel@gmail.com',
-  staff: 'ahmed.samir@gmail.com',
-  resident: 'laila.gaber@gmail.com',
+  admin: 'mostafa.gaber@example.com',
+  treasurer: 'mariam.adel@example.com',
+  staff: 'ahmed.samir@example.com',
+  resident: 'laila.gaber@example.com',
 } as const;
 
 export type Persona = keyof typeof PEOPLE;
