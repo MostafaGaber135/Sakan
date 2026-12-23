@@ -25,7 +25,7 @@ import { maintenanceRequestPath, workspacePath } from '@/lib/paths';
 import { firstParam, withParams, type SearchParams } from '@/lib/search-params';
 import { shortPlaceName } from '@/lib/text';
 import { ButtonLink } from '@/components/ui/button';
-import { FloatingAction } from '@/components/ui/floating-action';
+import { HeaderAction } from '@/components/ui/header-action';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SearchInput } from '@/components/ui/input';
@@ -178,7 +178,14 @@ export default async function MaintenancePage({
 
   return (
     <PageReveal>
-      <MobileHeader title={text.mobileTitle} />
+      <MobileHeader
+        title={text.mobileTitle}
+        action={
+          <HeaderAction href={reportHref} icon={Plus} scroll={false}>
+            {text.report}
+          </HeaderAction>
+        }
+      />
       <div className="hidden md:block">
         <PageHeader
           title={title}
@@ -303,10 +310,6 @@ export default async function MaintenancePage({
           {seesAllUnits && <p className="text-sm text-text-3">{text.residentsSee}</p>}
         </>
       )}
-
-      <FloatingAction href={reportHref} icon={Plus} scroll={false}>
-        {text.report}
-      </FloatingAction>
     </PageReveal>
   );
 }
