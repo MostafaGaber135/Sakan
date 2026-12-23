@@ -3,8 +3,7 @@ import { Plus, Wrench } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import { getAvatarUrl } from '@/server/services/profile';
 import { listAssignees, listMaintenanceRequests } from '@/server/services/maintenance';
-import { listUnits } from '@/server/services/unit';
-import { withUnitLabels } from '@/lib/unit-label';
+import { listUnitLabels, listUnits } from '@/server/services/unit';
 import { listUserUnits } from '@/server/services/resident';
 import { can } from '@/lib/permissions';
 import type { Dictionary } from '@/lib/i18n';
@@ -26,6 +25,7 @@ import { maintenanceRequestPath, workspacePath } from '@/lib/paths';
 import { firstParam, withParams, type SearchParams } from '@/lib/search-params';
 import { shortPlaceName } from '@/lib/text';
 import { ButtonLink } from '@/components/ui/button';
+import { FloatingAction } from '@/components/ui/floating-action';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SearchInput } from '@/components/ui/input';
@@ -61,7 +61,11 @@ function priorityOptions(dictionary: Dictionary) {
 type Request = Awaited<ReturnType<typeof listMaintenanceRequests>>[number];
 type Link = (changes: Record<string, string | null>) => string;
 
-function toRow(workspaceId: string, request: Request): RequestRow {
+function toRow(
+  workspaceId: string,
+  request: Request,
+  unitLabels: ReadonlyMap<string, string>,
+): RequestRow {
   return {
     id: request.id,
     href: maintenanceRequestPath(workspaceId, request.id),
@@ -69,7 +73,7 @@ function toRow(workspaceId: string, request: Request): RequestRow {
     status: request.status,
     stage: requestStage(request),
     priority: request.priority,
-    unitNumber: request.unit?.number ?? null,
+    unitNumber: request.unit ? (unitLabels.get(request.unit.id) ?? request.unit.number) : null,
     assignedToId: request.assignedToId,
     assignee: request.assignedTo
       ? { name: request.assignedTo.name, avatarUrl: getAvatarUrl(request.assignedTo) }
@@ -144,16 +148,17 @@ export default async function MaintenancePage({
   const canAssign = can(membership.role, 'maintenance:manage');
   const defaultAssignee = membership.role === 'STAFF' ? ASSIGNED_TO_ME : ANY_ASSIGNEE;
 
-  const [requests, units, assignees, dictionary] = await Promise.all([
+  const [requests, units, unitLabels, assignees, dictionary] = await Promise.all([
     listMaintenanceRequests(workspaceId, { userId: viewerId, role: membership.role }),
     seesAllUnits ? listUnits(workspaceId) : listUserUnits(workspaceId, viewerId),
+    listUnitLabels(workspaceId),
     seesAllUnits ? listAssignees(workspaceId) : Promise.resolve([]),
     getDictionary(),
   ]);
   const text = dictionary.maintenance;
   const stageLabels = dictionary.labels.requestStages;
 
-  const rows = requests.map((request) => toRow(workspaceId, request));
+  const rows = requests.map((request) => toRow(workspaceId, request, unitLabels));
   const query = parseMaintenanceListQuery(search, defaultAssignee);
   const list = shapeRequestList(rows, query, viewerId);
   const myRows =
@@ -183,7 +188,10 @@ export default async function MaintenancePage({
       </div>
       <ReportProblemDialog
         workspaceId={workspaceId}
-        units={withUnitLabels(units).map((unit) => ({ id: unit.id, label: unit.label }))}
+        units={units.map((unit) => ({
+          id: unit.id,
+          label: unitLabels.get(unit.id) ?? unit.number,
+        }))}
         defaultUnitId={seesAllUnits ? null : (units[0]?.id ?? null)}
       />
       {canAssign && (
@@ -291,25 +299,14 @@ export default async function MaintenancePage({
             />
           </div>
           <RequestsList rows={list.visible} groupEarlier={query.stage === 'ALL'} />
-          <Pagination
-            page={list.page}
-            hrefFor={pageHref}
-            noun={text.noun}
-            className="border-t-0 px-0 md:hidden"
-          />
+          <Pagination page={list.page} hrefFor={pageHref} noun={text.noun} placement="list" />
           {seesAllUnits && <p className="text-sm text-text-3">{text.residentsSee}</p>}
         </>
       )}
 
-      <ButtonLink
-        href={reportHref}
-        variant="primary"
-        icon={Plus}
-        scroll={false}
-        className="fixed inset-e-4 bottom-20 z-20 shadow-2 md:hidden"
-      >
+      <FloatingAction href={reportHref} icon={Plus} scroll={false}>
         {text.report}
-      </ButtonLink>
+      </FloatingAction>
     </PageReveal>
   );
 }

@@ -9,7 +9,7 @@ export default async function NotificationsLoading() {
     <main
       aria-busy="true"
       aria-label={text.loading}
-      className="mx-auto flex w-full max-w-180 animate-fade-in-late flex-col gap-6 px-4 pt-4 pb-16 md:px-10 md:pt-24"
+      className="mx-auto flex w-full max-w-180 animate-fade-in-late flex-col gap-6 px-4 pt-4 page-bottom md:px-10 md:pt-24"
     >
       <Skeleton className="h-7 w-44" />
       <div className="flex flex-col rounded-md border border-border bg-surface">

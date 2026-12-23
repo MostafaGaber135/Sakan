@@ -121,3 +121,18 @@ export function formatCairoSpreadsheetDateTime(date: Date) {
   );
   return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
 }
+
+/**
+ * A list in the reader's language: "Gas, Maintenance, Other" in English and "الغاز، والصيانة،
+ * وأخرى" in Arabic. "and" joins the last two ("Mona and Hala", "منى وهالة"); "unit" only separates.
+ */
+export function formatList(
+  items: readonly string[],
+  locale: Locale = DEFAULT_FORMAT_LOCALE,
+  type: 'and' | 'unit' = 'and',
+) {
+  return new Intl.ListFormat(intlLocaleOf(locale), {
+    type: type === 'and' ? 'conjunction' : 'unit',
+    style: 'long',
+  }).format(items);
+}

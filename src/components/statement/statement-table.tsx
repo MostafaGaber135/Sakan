@@ -130,7 +130,7 @@ export async function StatementTable({
   const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
   const text = dictionary.statement;
   return (
-    <TableWrap>
+    <TableWrap footer={footer}>
       <Table>
         <thead>
           <tr>
@@ -186,7 +186,6 @@ export async function StatementTable({
           </Td>
         </TotalRow>
       </Table>
-      {footer}
     </TableWrap>
   );
 }

@@ -318,6 +318,38 @@
   }
 }
 
+/*
+ * The one bottom spacing for every page: just enough to clear what floats over the page's end.
+ * Sakai's button is 56px, 80px up on phones (above the 64px tab bar) and 32px up on wider screens,
+ * so the last line stops 8px above it. Without Sakai, only the phone tab bar needs clearing.
+ */
+@utility page-bottom {
+  padding-bottom: 2.5rem;
+}
+
+@utility page-bottom-tabs {
+  padding-bottom: 5rem;
+
+  /* A floating page action sits 40px tall above the tab bar. */
+  @media (width < 48rem) {
+    &:has([data-floating-action]) {
+      padding-bottom: 8rem;
+    }
+  }
+
+  @media (width >= 48rem) {
+    padding-bottom: 2.5rem;
+  }
+}
+
+@utility page-bottom-assistant {
+  padding-bottom: 9rem;
+
+  @media (width >= 48rem) {
+    padding-bottom: 6rem;
+  }
+}
+
 @utility card-lift {
   transition:
     transform 150ms cubic-bezier(0.16, 1, 0.3, 1),

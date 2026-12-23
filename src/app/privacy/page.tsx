@@ -22,7 +22,7 @@ export default async function PrivacyPage() {
         <Brand name={brand} />
         <LanguageSwitch />
       </header>
-      <main className="mx-auto max-w-3xl px-6 pb-16 md:px-8">
+      <main className="mx-auto max-w-3xl px-6 page-bottom md:px-8">
         <article className="rounded-lg border border-border bg-surface px-6 py-8 md:px-10 md:py-10">
           <h1 className="text-2xl font-semibold tracking-[-0.01em] text-text">{text.title}</h1>
           <p className="mt-2 text-sm text-text-3">{text.updated}</p>

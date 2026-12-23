@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/server/db';
-import { demoEmail } from '@/lib/demo';
+import { DEMO_PEOPLE, demoEmail } from '@/lib/demo';
 import { AR, EN, DEMO_COPIES } from './fixtures';
 import { DemoConflictError, refreshDemo } from '@/server/demo/refresh';
 import { addMember, createUser, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
@@ -267,6 +267,54 @@ describe('refreshDemo', { timeout: 180_000 }, () => {
       'refreshed',
     );
     expect(await demoLedger()).toEqual(ledgerBefore);
+  });
+
+  it('moves join dates of members that already exist back before their first payment', async () => {
+    const now = new Date();
+    await refreshDemo({ create: true, now });
+    // Members written before join dates existed all joined on the day of the seed.
+    const demoWorkspaces = { workspaceId: { in: DEMO_COPIES.map((copy) => copy.workspaceId) } };
+    await prisma.member.updateMany({ where: demoWorkspaces, data: { createdAt: now } });
+    const { workspace: real } = await realBuilding();
+    const realBefore = await snapshotOf(real.id);
+
+    // The next visit after the demo goes stale, as on the live site; no seed, no force.
+    expect(await refreshDemo({ now: daysAfter(now, 1) })).toBe('refreshed');
+
+    const joinedIn = async (copy: (typeof DEMO_COPIES)[number]) =>
+      Promise.all(
+        DEMO_PEOPLE.map(async (person) => {
+          const member = await prisma.member.findUniqueOrThrow({
+            where: {
+              workspaceId_userId: { workspaceId: copy.workspaceId, userId: copy.id(person.key) },
+            },
+          });
+          const firstPayment = await prisma.ledgerEntry.findFirst({
+            where: {
+              type: 'PAYMENT',
+              unit: { residents: { some: { userId: copy.id(person.key) } } },
+            },
+            orderBy: { createdAt: 'asc' },
+            select: { createdAt: true },
+          });
+          return { joined: member.createdAt, firstPayment: firstPayment?.createdAt ?? null };
+        }),
+      );
+    const arabic = await joinedIn(AR);
+    const english = await joinedIn(EN);
+
+    expect(english.map((row) => row.joined)).toEqual(arabic.map((row) => row.joined));
+    const days = new Set(arabic.map((row) => row.joined.toISOString().slice(0, 10)));
+    expect(days.size).toBe(DEMO_PEOPLE.length);
+    for (const { joined, firstPayment } of arabic) {
+      expect(joined.getTime()).toBeGreaterThanOrEqual(Date.UTC(2024, 0, 1));
+      expect(joined.getTime()).toBeLessThan(Date.UTC(2026, 6, 1));
+      if (firstPayment) {
+        expect(joined.getTime()).toBeLessThan(firstPayment.getTime());
+      }
+    }
+    expect(arabic.filter((row) => row.firstPayment).length).toBeGreaterThan(10);
+    expect(await snapshotOf(real.id)).toBe(realBefore);
   });
 
   it('keeps each workspace’s people to themselves', async () => {

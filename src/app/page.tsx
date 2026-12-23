@@ -5,9 +5,10 @@ import { requireUser } from '@/server/auth/session';
 import { loadUserShell } from '@/server/shell';
 import { getLocale } from '@/server/i18n';
 import { loadWorkspacesHome, type WorkspaceMoney } from '@/server/home';
-import { formatCairoDateTime } from '@/lib/format';
+import { formatCairoDateTime, formatList } from '@/lib/format';
 import { balanceStatus } from '@/lib/balances';
-import type { Dictionary } from '@/lib/i18n';
+import type { Dictionary, Locale } from '@/lib/i18n';
+import { IsolatedParts } from '@/components/ui/isolated-parts';
 import { HOME_PATH, ONBOARDING_PATH, PROFILE_PATH, workspacePath } from '@/lib/paths';
 import { PAGE_PARAM, paginate, parsePage } from '@/lib/pagination';
 import { firstParam, withParams } from '@/lib/search-params';
@@ -57,16 +58,23 @@ function MoneyColumn({ money, dictionary }: { money: WorkspaceMoney; dictionary:
   );
 }
 
-function describeWorkspace(row: WorkspaceRow, dictionary: Dictionary) {
+function describeWorkspace(row: WorkspaceRow, dictionary: Dictionary, locale: Locale) {
   const text = dictionary.workspaces.home;
-  const place = row.address ? [row.address] : [];
   if (row.role === 'RESIDENT' && row.myUnits.length > 0) {
-    return [...place, text.yourUnits(row.myUnits.join(', '))].join(' · ');
+    return [row.address, text.yourUnits(formatList(row.myUnits, locale, 'unit'))];
   }
-  return [...place, text.buildings(row.buildingCount), text.units(row.unitCount)].join(' · ');
+  return [row.address, text.buildings(row.buildingCount), text.units(row.unitCount)];
 }
 
-function WorkspaceItem({ row, dictionary }: { row: WorkspaceRow; dictionary: Dictionary }) {
+function WorkspaceItem({
+  row,
+  dictionary,
+  locale,
+}: {
+  row: WorkspaceRow;
+  dictionary: Dictionary;
+  locale: Locale;
+}) {
   return (
     <li className="border-b border-border last:border-b-0">
       <Link
@@ -75,8 +83,12 @@ function WorkspaceItem({ row, dictionary }: { row: WorkspaceRow; dictionary: Dic
       >
         <WorkspaceMark name={row.name} large />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-h3">{row.name}</span>
-          <span className="text-sm text-text-3">{describeWorkspace(row, dictionary)}</span>
+          <span className="text-h3">
+            <bdi>{row.name}</bdi>
+          </span>
+          <span className="text-sm text-text-3">
+            <IsolatedParts parts={describeWorkspace(row, dictionary, locale)} />
+          </span>
         </div>
         <MoneyColumn money={row.money} dictionary={dictionary} />
         <Pill tone={row.role === 'ADMIN' ? 'solid' : 'outline'} className="w-21 justify-center">
@@ -122,17 +134,18 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
   return (
     <div className="min-h-dvh bg-bg">
       <Topbar user={shell.user} />
-      <main className="mx-auto flex w-full max-w-270 flex-col gap-6 px-4 pt-4 pb-16 md:px-10 md:pt-10">
+      <main className="mx-auto flex w-full max-w-270 flex-col gap-6 px-4 pt-4 page-bottom md:px-10 md:pt-10">
         <MobileHeader title={text.title} />
         <div className="hidden md:block">
           <PageHeader title={text.title} description={text.description} actions={createButton} />
         </div>
         <CreateWorkspaceDialog />
 
-        <div className="flex flex-wrap items-start gap-6">
+        {/* Side by side, the two cards share one height; the profile card's footer stays at the bottom. */}
+        <div className="flex flex-wrap items-stretch gap-6">
           <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
-            <Card className="overflow-hidden">
-              <ul>
+            <Card className="overflow-hidden md:flex-1">
+              <ul className="flex-1">
                 {data.invitations.map((invitation) => (
                   <InvitationBanner
                     key={invitation.id}
@@ -145,7 +158,7 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
                   />
                 ))}
                 {workspacePage.items.map((row) => (
-                  <WorkspaceItem key={row.id} row={row} dictionary={dictionary} />
+                  <WorkspaceItem key={row.id} row={row} dictionary={dictionary} locale={locale} />
                 ))}
               </ul>
               <Pagination page={workspacePage} hrefFor={pageHref} noun={text.paginationNoun} />

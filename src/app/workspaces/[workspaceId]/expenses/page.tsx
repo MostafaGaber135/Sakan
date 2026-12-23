@@ -150,12 +150,13 @@ export default async function ExpensesPage({
               }}
               totalLabel={text.totalLabel(totals.count, monthAndYear)}
               totalPiasters={totals.totalPiasters}
-            />
-            <Pagination
-              page={expensePage}
-              hrefFor={(number) => link({ [PAGE_PARAM]: String(number) })}
-              noun={text.noun}
-              className="border-t-0 px-0"
+              footer={
+                <Pagination
+                  page={expensePage}
+                  hrefFor={(number) => link({ [PAGE_PARAM]: String(number) })}
+                  noun={text.noun}
+                />
+              }
             />
           </div>
           <CategoryCard rows={categoryRows(summary.byCategory)} />

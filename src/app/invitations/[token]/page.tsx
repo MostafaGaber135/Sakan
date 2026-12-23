@@ -94,8 +94,10 @@ type DetailsProps = {
 
 function InvitationDetails({ invitation, email, dictionary, locale }: DetailsProps) {
   const text = dictionary.workspaces.invitation;
+  // Isolated, so an Arabic name or address keeps its word order inside English text.
   const place = [invitation.workspace.name, invitation.workspace.address]
     .filter(Boolean)
+    .map((part) => `\u2068${part}\u2069`)
     .join(' · ');
   const role = dictionary.roles[invitation.role].toLowerCase();
   return (

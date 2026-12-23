@@ -24,6 +24,7 @@ import { MobileHeader } from '@/components/shell/mobile-header';
 import { AddBuildingDialog, UnitDialog } from '@/components/units/unit-dialogs';
 import { UnitPanel, type UnitPanelData } from '@/components/units/unit-panel';
 import { UnitsList, UnitsTable } from '@/components/units/units-table';
+import { unitLabels } from '@/lib/unit-label';
 import {
   ADD_BUILDING_DIALOG,
   ADD_UNIT_DIALOG,
@@ -93,6 +94,9 @@ export default async function UnitsPage({
   const sorted = sortUnits(inBuilding, query.sort, query.direction);
   const unitPage = paginate(sorted, parsePage(firstParam(search, PAGE_PARAM)));
   const rows = unitPage.items;
+  // Named against every unit shown under this tab, on every page, so two "101"s are told apart;
+  // a single building's tab never repeats its own name.
+  const labels = unitLabels(inBuilding);
   const pageHref = (number: number) => link({ [PAGE_PARAM]: String(number) });
   const selected = units.find((unit) => unit.id === query.selectedUnitId);
   const panel = await loadPanel(workspaceId, selected, showBalances);
@@ -242,15 +246,17 @@ export default async function UnitsPage({
                   }}
                   totals={unitTotals(sorted)}
                   compact={Boolean(panel)}
+                  labels={labels}
+                  footer={<Pagination page={unitPage} hrefFor={pageHref} noun={text.noun} />}
                 />
               </div>
-              <Pagination
-                page={unitPage}
-                hrefFor={pageHref}
-                noun={text.noun}
-                className="border-t-0 px-0"
+              <UnitsList
+                rows={rows}
+                showBalances={showBalances}
+                unitHref={unitHref}
+                labels={labels}
               />
-              <UnitsList rows={rows} showBalances={showBalances} unitHref={unitHref} />
+              <Pagination page={unitPage} hrefFor={pageHref} noun={text.noun} placement="list" />
             </div>
             {panel && (
               <UnitPanel

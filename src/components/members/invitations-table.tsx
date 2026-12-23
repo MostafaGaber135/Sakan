@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Mail } from 'lucide-react';
 import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import type { MemberRole } from '@/generated/prisma/client';
@@ -36,10 +37,12 @@ export async function InvitationsTable({
   invitations,
   workspaceId,
   now,
+  footer,
 }: {
   invitations: OpenInvitation[];
   workspaceId: string;
   now: Date;
+  footer?: ReactNode;
 }) {
   const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
   const text = dictionary.members.invitations;
@@ -52,7 +55,7 @@ export async function InvitationsTable({
   }
 
   return (
-    <TableWrap>
+    <TableWrap footer={footer}>
       <Table>
         <thead>
           <tr>

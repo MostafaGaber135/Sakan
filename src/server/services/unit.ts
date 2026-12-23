@@ -3,6 +3,7 @@ import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { isUniqueConstraintError } from '@/server/db-errors';
 import type { UnitInput } from '@/lib/validators/unit';
+import { unitLabels } from '@/lib/unit-label';
 
 export class UnitError extends DomainError {}
 
@@ -25,6 +26,18 @@ export async function listUnits(workspaceId: string) {
     orderBy: [{ building: { createdAt: 'asc' } }, { floor: 'asc' }, { number: 'asc' }],
     include: { building: { select: { name: true } } },
   });
+}
+
+/**
+ * Every unit's label across the whole workspace, so a number that repeats in another building
+ * carries the building name wherever it shows, even on a page that lists only some units.
+ */
+export async function listUnitLabels(workspaceId: string) {
+  const units = await prisma.unit.findMany({
+    where: { workspaceId },
+    select: { id: true, number: true, building: { select: { name: true } } },
+  });
+  return unitLabels(units);
 }
 
 export async function createUnit(workspaceId: string, input: UnitInput) {

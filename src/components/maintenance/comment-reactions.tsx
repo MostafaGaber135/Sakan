@@ -9,7 +9,8 @@ import {
   type ReactionSummary,
 } from '@/lib/reactions';
 import { toggleReactionAction } from '@/server/actions/maintenance';
-import { useDictionary } from '@/components/i18n/locale-provider';
+import { useDictionary, useLocale } from '@/components/i18n/locale-provider';
+import { formatList } from '@/lib/format';
 import { EmojiPicker } from '@/components/ui/emoji-picker';
 import { useToast } from '@/components/ui/toast';
 
@@ -29,6 +30,7 @@ export function CommentReactions({
   viewerName,
 }: CommentReactionsProps) {
   const text = useDictionary().reactions;
+  const locale = useLocale();
   const showToast = useToast();
   const [shown, toggleShown] = useOptimistic(reactions, (current, emoji: ReactionEmoji) =>
     toggleInSummary(current, emoji, viewerName),
@@ -52,7 +54,7 @@ export function CommentReactions({
           type="button"
           aria-pressed={reaction.mine}
           aria-label={text.summary(reaction.emoji, reaction.count, reaction.mine)}
-          title={reaction.names.join('، ')}
+          title={formatList(reaction.names, locale)}
           onClick={() => toggle(reaction.emoji)}
           className={cx(
             'flex h-7 items-center gap-1 rounded-full border px-2 text-sm tabular-nums',

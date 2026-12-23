@@ -5,12 +5,27 @@ import { cx } from '@/lib/class-names';
 
 export type SortDirection = 'asc' | 'desc';
 
-export function TableWrap({ className, ...props }: ComponentProps<'div'>) {
+/**
+ * The card around a table. Only the table scrolls sideways; the footer (the count and pages, from
+ * Pagination) stays put along the card's bottom edge.
+ */
+export function TableWrap({
+  className,
+  children,
+  footer,
+  ...props
+}: ComponentProps<'div'> & { footer?: ReactNode }) {
   return (
     <div
-      className={cx('overflow-x-auto rounded-md border border-border bg-surface', className)}
+      className={cx(
+        'flex min-w-0 flex-col overflow-hidden rounded-md border border-border bg-surface',
+        className,
+      )}
       {...props}
-    />
+    >
+      <div className="overflow-x-auto">{children}</div>
+      {footer && <div className="mt-auto">{footer}</div>}
+    </div>
   );
 }
 

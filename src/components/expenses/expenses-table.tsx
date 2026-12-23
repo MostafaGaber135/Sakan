@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ExpenseCategory, SplitMethod } from '@/generated/prisma/client';
 import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import { formatCairoDayMonth } from '@/lib/format';
@@ -39,6 +40,8 @@ type ExpensesTableProps = {
   sortHref: (column: 'date' | 'amount') => string;
   totalLabel: string;
   totalPiasters: number;
+  /** The count and page links, along the card's bottom edge. */
+  footer?: ReactNode;
 };
 
 function SplitPill({
@@ -97,6 +100,7 @@ export async function ExpensesTable({
   sortHref,
   totalLabel,
   totalPiasters,
+  footer,
 }: ExpensesTableProps) {
   const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
   const text = dictionary.expenses.table;
@@ -104,7 +108,7 @@ export async function ExpensesTable({
     sort.column === column ? sort.direction : undefined;
 
   return (
-    <TableWrap>
+    <TableWrap footer={footer} className="h-full">
       <Table>
         <thead>
           <tr>

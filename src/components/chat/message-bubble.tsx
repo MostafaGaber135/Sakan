@@ -10,7 +10,8 @@ import {
   type ThreadMessage,
   type ThreadQuote,
 } from '@/lib/chat-thread';
-import { useDictionary } from '@/components/i18n/locale-provider';
+import { useDictionary, useLocale } from '@/components/i18n/locale-provider';
+import { formatList } from '@/lib/format';
 import { Avatar } from '@/components/ui/avatar';
 import { LocationMap } from './location-map';
 import { LocationViewer } from './location-viewer';
@@ -58,11 +59,12 @@ function Reactions({
   onReact: MessageHandlers['onReact'];
 }) {
   const text = useDictionary().chat.message;
+  const locale = useLocale();
   const current = myReaction(message.reactions);
   return (
     <ul className={cx('-mt-1.5 flex gap-1 px-2', message.mine ? 'justify-end' : 'justify-start')}>
       {message.reactions.map((reaction) => {
-        const label = text.reaction(reaction.emoji, reaction.names.join(', '));
+        const label = text.reaction(reaction.emoji, formatList(reaction.names, locale));
         return (
           <li key={reaction.emoji}>
             <button

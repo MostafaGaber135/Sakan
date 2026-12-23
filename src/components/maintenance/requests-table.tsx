@@ -7,6 +7,7 @@ import { formatCairoDayMonthTime } from '@/lib/format';
 import { isActiveStage, type ListedRequest, type RequestStage } from '@/lib/maintenance-list';
 import { Avatar } from '@/components/ui/avatar';
 import { ButtonLink } from '@/components/ui/button';
+import { IsolatedParts } from '@/components/ui/isolated-parts';
 import { SortHeader, Table, TableWrap, Td, Th, type SortDirection } from '@/components/ui/table';
 import { PriorityPill, StagePill } from './request-pills';
 import type { Dictionary, Locale } from '@/lib/i18n';
@@ -97,7 +98,7 @@ export async function RequestsTable({
   const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
   const text = dictionary.maintenance;
   return (
-    <TableWrap>
+    <TableWrap footer={footer}>
       <Table>
         <thead>
           <tr>
@@ -116,7 +117,7 @@ export async function RequestsTable({
               const canAssign = assignHref && row.stage === 'OPEN';
               return (
                 <MotionTr key={row.id}>
-                  <Td>
+                  <Td className="min-w-56">
                     <Link
                       href={row.href}
                       prefetch={false}
@@ -129,7 +130,7 @@ export async function RequestsTable({
                     </Link>
                     <ActivityCounts row={row} text={text} />
                   </Td>
-                  <Td className={active ? 'text-text-2' : 'text-text-3'}>
+                  <Td className={cx('whitespace-nowrap', active ? 'text-text-2' : 'text-text-3')}>
                     {locationLabel(row, text)}
                   </Td>
                   <Td>
@@ -154,20 +155,21 @@ export async function RequestsTable({
           </MotionRows>
         </tbody>
       </Table>
-      {footer}
     </TableWrap>
   );
 }
 
 function RequestItem({ row, text, locale }: { row: RequestRow; text: Text; locale: Locale }) {
   const active = isActiveStage(row.stage);
-  const meta = [
-    locationLabel(row, text),
-    row.assignee?.name,
-    formatCairoDayMonthTime(row.updatedAt, locale),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const meta = (
+    <IsolatedParts
+      parts={[
+        locationLabel(row, text),
+        row.assignee?.name,
+        formatCairoDayMonthTime(row.updatedAt, locale),
+      ]}
+    />
+  );
 
   return (
     <li className="border-t border-border first:border-t-0">
