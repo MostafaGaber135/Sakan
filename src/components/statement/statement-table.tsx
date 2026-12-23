@@ -6,7 +6,8 @@ import { cx } from '@/lib/class-names';
 import { formatCairoDateTime } from '@/lib/format';
 import { formatAmount, formatEGP } from '@/lib/money';
 import type { Dictionary } from '@/lib/i18n';
-import { voidPaymentAction } from '@/server/actions/ledger';
+import { chargeAgainAction, voidChargeAction, voidPaymentAction } from '@/server/actions/ledger';
+import { ChargeAgainButton } from './charge-again-button';
 import { CancelEntryButton } from '@/components/money/cancel-entry-button';
 import { Money } from '@/components/ui/money';
 import { Pill } from '@/components/ui/pill';
@@ -29,6 +30,10 @@ export type StatementRow = {
   /** Only the original gets marked; the reversal already says what it is. */
   cancelled: boolean;
   canCancel: boolean;
+  canCancelCharge: boolean;
+  /** A cancelled monthly fee with nothing charged in its place: this month can be charged again. */
+  rechargePeriod: string | null;
+  unitId: string;
 };
 
 type StatementTableProps = {
@@ -65,17 +70,36 @@ function CancelPayment({
   unitNumber: string;
   text: CancelText;
 }) {
-  if (!row.canCancel) {
-    return null;
+  if (row.canCancel) {
+    return (
+      <CancelEntryButton
+        action={voidPaymentAction.bind(null, workspaceId, row.id)}
+        label={text.paymentButton}
+        title={text.paymentTitle}
+        body={text.paymentBody(formatEGP(-row.amountPiasters), unitNumber)}
+      />
+    );
   }
-  return (
-    <CancelEntryButton
-      action={voidPaymentAction.bind(null, workspaceId, row.id)}
-      label={text.paymentButton}
-      title={text.paymentTitle}
-      body={text.paymentBody(formatEGP(-row.amountPiasters), unitNumber)}
-    />
-  );
+  if (row.canCancelCharge) {
+    return (
+      <CancelEntryButton
+        action={voidChargeAction.bind(null, workspaceId, row.id)}
+        label={text.paymentButton}
+        title={text.chargeTitle}
+        body={text.chargeBody(formatEGP(row.amountPiasters), unitNumber)}
+      />
+    );
+  }
+  if (row.rechargePeriod) {
+    return (
+      <ChargeAgainButton
+        action={chargeAgainAction.bind(null, workspaceId, row.unitId)}
+        period={row.rechargePeriod}
+        unitNumber={unitNumber}
+      />
+    );
+  }
+  return null;
 }
 
 function DescriptionCell({

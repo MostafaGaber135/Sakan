@@ -3,7 +3,12 @@ import { prisma, type DbClient } from '@/server/db';
 import { isUniqueConstraintError } from '@/server/db-errors';
 import { DomainError } from '@/lib/errors';
 import { withUnitLabels } from '@/lib/unit-label';
-import { calculateMonthlyFee, isValidPeriod, periodRange, type FeePlanInput } from '@/lib/money';
+import {
+  cairoPeriodRange,
+  calculateMonthlyFee,
+  isValidPeriod,
+  type FeePlanInput,
+} from '@/lib/money';
 
 export class LedgerError extends DomainError {}
 
@@ -13,7 +18,12 @@ type PaymentInput = {
   unitId: string;
   amountPiasters: number;
   description: string;
+  /** From the payment form: the same key twice means the same payment, recorded once. */
+  idempotencyKey?: string | null;
 };
+
+const KEY_REUSED =
+  'This payment form was already used for a different payment. Reload the page and try again.';
 
 export async function getFeePlan(workspaceId: string) {
   return prisma.feePlan.findUnique({ where: { workspaceId } });
@@ -33,6 +43,11 @@ export async function updateFeePlan(
   });
 }
 
+/**
+ * Records a payment once per idempotency key. A repeat of the same request (a double click, a
+ * retry after a timeout) returns the payment already recorded, marked duplicate, and adds nothing.
+ * The same key with a different unit, amount or note is refused, never matched to the old one.
+ */
 export async function recordPayment(
   workspaceId: string,
   recordedById: string,
@@ -41,17 +56,65 @@ export async function recordPayment(
 ) {
   assertPositiveAmount(input.amountPiasters);
   await assertUnitInWorkspace(workspaceId, input.unitId, db);
+  const description = input.description || DEFAULT_PAYMENT_DESCRIPTION;
+  const key = input.idempotencyKey || null;
 
-  return db.ledgerEntry.create({
+  if (key) {
+    const earlier = await findPaymentByKey(workspaceId, key, db);
+    if (earlier) {
+      return { ...matchRepeat(earlier, input, description), duplicate: true };
+    }
+  }
+
+  const entry = await db.ledgerEntry.create({
     data: {
       workspaceId,
       unitId: input.unitId,
       type: 'PAYMENT',
       amountPiasters: -input.amountPiasters,
-      description: input.description || DEFAULT_PAYMENT_DESCRIPTION,
+      description,
+      idempotencyKey: key,
       createdById: recordedById,
     },
   });
+  return { ...entry, duplicate: false };
+}
+
+async function findPaymentByKey(workspaceId: string, key: string, db: DbClient = prisma) {
+  return db.ledgerEntry.findUnique({
+    where: { workspaceId_idempotencyKey: { workspaceId, idempotencyKey: key } },
+  });
+}
+
+function matchRepeat<Entry extends { unitId: string; amountPiasters: number; description: string }>(
+  earlier: Entry,
+  input: PaymentInput,
+  description: string,
+) {
+  const same =
+    earlier.unitId === input.unitId &&
+    earlier.amountPiasters === -input.amountPiasters &&
+    earlier.description === description;
+  if (!same) {
+    throw new LedgerError(KEY_REUSED);
+  }
+  return earlier;
+}
+
+/**
+ * Two requests with one key can both find nothing and both insert; the unique index lets one
+ * through and fails the other's transaction. Call this after such a failure, outside it.
+ */
+export async function findRepeatedPayment(workspaceId: string, input: PaymentInput) {
+  if (!input.idempotencyKey) {
+    return null;
+  }
+  const earlier = await findPaymentByKey(workspaceId, input.idempotencyKey);
+  if (!earlier) {
+    return null;
+  }
+  const description = input.description || DEFAULT_PAYMENT_DESCRIPTION;
+  return { ...matchRepeat(earlier, input, description), duplicate: true };
 }
 
 const LIVE_PAYMENT = { type: 'PAYMENT', reversesId: null, reversal: { is: null } } as const;
@@ -90,6 +153,129 @@ export async function voidPayment(
     }
     throw error;
   }
+}
+
+const CHARGE_NOT_FOUND = 'Charge not found or already cancelled.';
+
+/**
+ * Cancels a wrong charge with an opposite entry linked to it. The month's fee stays on record as
+ * charged, so the monthly job never writes it again; chargeAgain can, by hand. Cancelling a charge
+ * that was already paid leaves the unit in credit. Shares of a bill are cancelled with the bill.
+ */
+export async function voidCharge(
+  workspaceId: string,
+  voidedById: string,
+  input: { ledgerEntryId: string; reason: string },
+  db: DbClient = prisma,
+) {
+  const charge = await db.ledgerEntry.findFirst({
+    where: {
+      id: input.ledgerEntryId,
+      workspaceId,
+      type: 'CHARGE',
+      reversesId: null,
+      reversal: { is: null },
+    },
+    select: { id: true, unitId: true, amountPiasters: true, expenseId: true, period: true },
+  });
+  if (!charge) {
+    throw new LedgerError(CHARGE_NOT_FOUND);
+  }
+  if (charge.expenseId) {
+    throw new LedgerError('This is a share of a bill. Cancel the bill on the Expenses page.');
+  }
+
+  try {
+    const reversal = await db.ledgerEntry.create({
+      data: {
+        workspaceId,
+        unitId: charge.unitId,
+        type: 'CHARGE',
+        amountPiasters: -charge.amountPiasters,
+        description: input.reason,
+        reversesId: charge.id,
+        createdById: voidedById,
+      },
+    });
+    return { ...reversal, period: charge.period };
+  } catch (error) {
+    // Someone else cancelled it a moment earlier.
+    if (isUniqueConstraintError(error)) {
+      throw new LedgerError(CHARGE_NOT_FOUND);
+    }
+    throw error;
+  }
+}
+
+/**
+ * Charges one unit's monthly fee for a month again, after every earlier charge for that month was
+ * cancelled. Each time is a new version, so two people doing it at once charge it once.
+ */
+export async function chargeAgain(
+  workspaceId: string,
+  createdById: string,
+  input: { unitId: string; period: string },
+  db: DbClient = prisma,
+) {
+  if (!isValidPeriod(input.period)) {
+    throw new LedgerError('The period must look like 2026-11.');
+  }
+  const [plan, unit] = await Promise.all([
+    db.feePlan.findUnique({ where: { workspaceId } }),
+    db.unit.findFirst({
+      where: { id: input.unitId, workspaceId },
+      select: { id: true, areaSqm: true },
+    }),
+  ]);
+  if (!unit) {
+    throw new LedgerError('Unit not found.');
+  }
+  if (!plan) {
+    throw new LedgerError('Set a fee plan before generating charges.');
+  }
+
+  const earlier = await db.ledgerEntry.findMany({
+    where: { unitId: unit.id, type: 'CHARGE', period: input.period, reversesId: null },
+    select: { chargeVersion: true, reversal: { select: { id: true } } },
+  });
+  if (earlier.some((charge) => charge.reversal === null)) {
+    throw new LedgerError(`This unit is already charged for ${input.period}.`);
+  }
+  const chargeVersion = Math.max(-1, ...earlier.map((charge) => charge.chargeVersion)) + 1;
+
+  try {
+    return await db.ledgerEntry.create({
+      data: {
+        workspaceId,
+        unitId: unit.id,
+        type: 'CHARGE',
+        amountPiasters: calculateMonthlyFee(plan, unit),
+        period: input.period,
+        chargeVersion,
+        description: `Monthly fee ${input.period}`,
+        createdById,
+      },
+    });
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      throw new LedgerError(`This unit is already charged for ${input.period}.`);
+    }
+    throw error;
+  }
+}
+
+/** Monthly fees cancelled with nothing charged in their place: candidates for chargeAgain. */
+export async function listRechargeablePeriods(workspaceId: string, unitId: string) {
+  const charges = await prisma.ledgerEntry.findMany({
+    where: { workspaceId, unitId, type: 'CHARGE', period: { not: null }, reversesId: null },
+    select: { period: true, reversal: { select: { id: true } } },
+  });
+  const live = new Set(charges.filter((c) => c.reversal === null).map((c) => c.period));
+  return new Set(
+    charges
+      .filter((charge) => charge.reversal !== null && !live.has(charge.period))
+      .map((charge) => charge.period as string),
+  );
 }
 
 export async function generateMonthlyCharges(
@@ -257,7 +443,9 @@ export async function listUnitBalanceDetails(workspaceId: string) {
 }
 
 export async function getCollectedInPeriod(workspaceId: string, period: string) {
-  const { start, end } = periodRange(period);
+  // Payments are timestamps, so the month runs from midnight to midnight in Cairo, in whichever
+  // offset (winter or summer time) applies at each end.
+  const { start, end } = cairoPeriodRange(period);
   const result = await prisma.ledgerEntry.aggregate({
     where: { workspaceId, ...LIVE_PAYMENT, createdAt: { gte: start, lt: end } },
     _sum: { amountPiasters: true },

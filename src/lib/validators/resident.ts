@@ -14,3 +14,7 @@ export const addResidentSchema = z.object({
 export type AddResidentInput = Omit<z.infer<typeof addResidentSchema>, 'movedIn'> & {
   movedIn?: string;
 };
+
+export const moveInSchema = z.object({
+  movedIn: z.iso.date('Choose the move-in date.'),
+});

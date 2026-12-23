@@ -30,6 +30,14 @@ export const units: typeof englishUnits = {
       `الدور ${floor} · ${area} م² · ${arabicCount(people, OCCUPANTS)}`,
   },
   panel: {
+    moveIn: {
+      button: 'تغيير تاريخ السكن',
+      title: (name) => `متى سكن ${name}؟`,
+      body: 'يرى الساكن كشف حساب وحدته من هذا اليوم. كل ما قبله يظهر كسطر واحد للرصيد المُرحّل، بدون مدفوعات السكان السابقين. إذا كان هذا التاريخ هو يوم إضافته إلى سكن، فاختر اليوم الذي سكن فيه فعلًا ليرى مدفوعاته القديمة.',
+      label: 'تاريخ السكن',
+      save: 'حفظ التاريخ',
+      cancel: 'إلغاء',
+    },
     meta: (building, floor, area, occupants) =>
       `${building} · الدور ${floor} · ${area} م² · ${arabicCount(occupants, OCCUPANTS)}`,
     edit: (number) => `تعديل ${number}`,

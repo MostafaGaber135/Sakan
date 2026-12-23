@@ -34,6 +34,13 @@ import {
   type StatementRow,
 } from '@/components/statement/statement-table';
 
+function summaryTitle(
+  kind: 'carried' | 'away' | 'adjustment',
+  text: { carriedOver: string; away: string; adjustment: string },
+) {
+  return kind === 'carried' ? text.carriedOver : kind === 'away' ? text.away : text.adjustment;
+}
+
 export default async function StatementPage({
   params,
   searchParams,
@@ -41,11 +48,11 @@ export default async function StatementPage({
   const { workspaceId, unitId } = await params;
   const search = await searchParams;
   const { membership } = await requireMember(workspaceId);
-  const { unit, entries, residentNames, feePlan, splitUnits, isManager } = await loadUnitStatement(
-    workspaceId,
-    unitId,
-    { userId: membership.userId, role: membership.role },
-  );
+  const { unit, entries, residentNames, feePlan, splitUnits, isManager, rechargeable } =
+    await loadUnitStatement(workspaceId, unitId, {
+      userId: membership.userId,
+      role: membership.role,
+    });
 
   const now = new Date();
   const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
@@ -60,7 +67,11 @@ export default async function StatementPage({
   const context = { unitId: unit.id, unit, feePlan, splitUnits };
 
   const rows: StatementRow[] = view.entries.map((entry) => {
-    const { title, detail } = describeStatementEntry(entry, context, text.entry);
+    const { title, detail } = entry.summary
+      ? { title: summaryTitle(entry.summary, text.entry), detail: null }
+      : describeStatementEntry(entry, context, text.entry);
+    const isMonthlyFee =
+      entry.type === 'CHARGE' && entry.period !== null && entry.reversesId === null;
     const receipt = entry.attachments[0];
     return {
       id: entry.id,
@@ -76,6 +87,12 @@ export default async function StatementPage({
       canAttachReceipt: isManager && entry.type === 'PAYMENT' && !isCancelled(entry) && !receipt,
       cancelled: entry.reversal !== null,
       canCancel: isManager && entry.type === 'PAYMENT' && !isCancelled(entry),
+      canCancelCharge: isManager && isMonthlyFee && !isCancelled(entry),
+      rechargePeriod:
+        isManager && isMonthlyFee && entry.reversal !== null && rechargeable.has(entry.period!)
+          ? entry.period
+          : null,
+      unitId: unit.id,
     };
   });
 

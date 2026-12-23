@@ -1,7 +1,7 @@
 'use client';
 
 import { Message } from '@/components/i18n/message';
-import { useActionState, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import type { FormState } from '@/lib/form-state';
 import { formatEGP, parseEgpToPiasters, toAmountInput } from '@/lib/money';
 import { recordPaymentAction } from '@/server/actions/ledger';
@@ -72,6 +72,17 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
     recordPaymentAction.bind(null, workspaceId),
     INITIAL_STATE,
   );
+  // One key per payment: made when the form opens, sent again with a double click or a retry, so
+  // the server records the payment once. Only a recorded payment makes a new one.
+  const paymentKey = useRef<string | null>(null);
+  useEffect(() => {
+    paymentKey.current ??= crypto.randomUUID();
+  }, []);
+  const submit = (formData: FormData) => {
+    paymentKey.current ??= crypto.randomUUID();
+    formData.set('idempotencyKey', paymentKey.current);
+    formAction(formData);
+  };
 
   useActionSuccess(state, (result) => {
     showToast({
@@ -81,7 +92,7 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
         ? text.recordedBody(formatEGP(parseEgpToPiasters(amount) ?? 0), unit.label)
         : undefined,
     });
-    // Clearing the amount stops a second click from recording the payment twice.
+    paymentKey.current = crypto.randomUUID();
     setAmount('');
     setFormKey((key) => key + 1);
   });
@@ -92,7 +103,7 @@ export function RecordPaymentCard({ workspaceId, units, defaultUnitId }: RecordP
   return (
     <Card id="record-payment" className="scroll-mt-20">
       <CardHeader title={text.title} />
-      <form key={formKey} ref={formRef} action={formAction} className="flex flex-col gap-4 p-5">
+      <form key={formKey} ref={formRef} action={submit} className="flex flex-col gap-4 p-5">
         <Field label={text.unit} error={errors.unitId?.[0]}>
           <Select
             name="unitId"

@@ -35,8 +35,9 @@ const LEDGER = withBalances([
 ]);
 
 describe('statement ranges', () => {
-  it('starts "last 3 months" on the first of the oldest month', () => {
-    expect(rangeStart('3m', NOW)?.toISOString()).toBe('2026-08-01T00:00:00.000Z');
+  it('starts "last 3 months" on the first of the oldest month, at midnight in Cairo', () => {
+    // 1 August 2026 00:00 in Cairo is 21:00 UTC the day before (summer time, UTC+3).
+    expect(rangeStart('3m', NOW)?.toISOString()).toBe('2026-07-31T21:00:00.000Z');
     expect(rangeStart('all', NOW)).toBeNull();
   });
 

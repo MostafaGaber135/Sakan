@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { Pencil, Vote, X } from 'lucide-react';
 import type { ResidentType } from '@/generated/prisma/client';
-import type { CalendarDay } from '@/lib/calendar';
+import { toIsoDate, type CalendarDay } from '@/lib/calendar';
+import { cairoDateOf } from '@/lib/dates';
 import { formatCairoDate } from '@/lib/format';
 import type { Dictionary, Locale } from '@/lib/i18n';
 import { getDictionary, getLocale } from '@/server/i18n';
@@ -12,6 +13,7 @@ import { Money } from '@/components/ui/money';
 import { Badge } from '@/components/ui/pill';
 import { AddResidentForm } from './add-resident-form';
 import { ResidentActions } from './resident-actions';
+import { MoveInDateButton } from './move-in-date-button';
 
 type Residency = {
   id: string;
@@ -53,6 +55,7 @@ function ResidentRow({
   canManage,
   dictionary,
   locale,
+  today,
 }: {
   workspaceId: string;
   unitNumber: string;
@@ -60,6 +63,7 @@ function ResidentRow({
   canManage: boolean;
   dictionary: Dictionary;
   locale: Locale;
+  today: CalendarDay;
 }) {
   const text = dictionary.units.panel;
   return (
@@ -77,7 +81,14 @@ function ResidentRow({
           )}
         </p>
         {canManage && (
-          <div className="mt-2">
+          <div className="mt-2 flex flex-col items-start gap-1.5">
+            <MoveInDateButton
+              workspaceId={workspaceId}
+              residencyId={residency.id}
+              residentName={residency.user.name}
+              movedIn={cairoDateOf(residency.startDate)}
+              today={toIsoDate(today)}
+            />
             <ResidentActions
               workspaceId={workspaceId}
               residencyId={residency.id}
@@ -171,6 +182,7 @@ export async function UnitPanel({
                 canManage={canManage}
                 dictionary={dictionary}
                 locale={locale}
+                today={today}
               />
             ))}
           </ul>

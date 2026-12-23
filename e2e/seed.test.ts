@@ -1,7 +1,8 @@
 import { test } from 'vitest';
 import { hashPassword } from 'better-auth/crypto';
 import { prisma } from '@/server/db';
-import { generateMonthlyCharges, recordPayment, updateFeePlan } from '@/server/services/ledger';
+import { updateFeePlan } from '@/server/services/ledger';
+import { calculateMonthlyFee } from '@/lib/money';
 import { recordExpense } from '@/server/services/expense';
 import { recordAudit } from '@/server/services/audit';
 
@@ -129,13 +130,26 @@ test('seed Nile Tower', async () => {
   }
   const unit = (number: string) => units.get(number)!;
 
-  await updateFeePlan(workspaceId, { method: 'BY_AREA', amountPiasters: 1250 });
+  // Ledger entries can only be inserted (a database trigger refuses updates), so each one is
+  // written with its date in place rather than dated afterwards.
+  const plan = await updateFeePlan(workspaceId, { method: 'BY_AREA', amountPiasters: 1250 });
+  const allUnits = await prisma.unit.findMany({
+    where: { workspaceId },
+    select: { id: true, areaSqm: true },
+  });
   for (const period of ['2026-08', '2026-09', '2026-10', '2026-11']) {
-    await generateMonthlyCharges(workspaceId, period, period === '2026-11' ? admin : null);
     const [year, month] = period.split('-').map(Number);
-    await prisma.ledgerEntry.updateMany({
-      where: { workspaceId, period },
-      data: { createdAt: new Date(Date.UTC(year, month - 1, 1, 4, 0)) },
+    await prisma.ledgerEntry.createMany({
+      data: allUnits.map((row) => ({
+        workspaceId,
+        unitId: row.id,
+        type: 'CHARGE' as const,
+        amountPiasters: calculateMonthlyFee(plan, row),
+        period,
+        description: `Monthly fee ${period}`,
+        createdById: period === '2026-11' ? admin : null,
+        createdAt: new Date(Date.UTC(year, month - 1, 1, 4, 0)),
+      })),
     });
   }
 
@@ -151,14 +165,16 @@ test('seed Nile Tower', async () => {
     ['A-201', 350_000, 'Payment · cash', '2026-10-07T15:00:00Z'],
   ];
   for (const [number, amountPiasters, description, createdAt] of payments) {
-    const entry = await recordPayment(workspaceId, treasurer, {
-      unitId: unit(number),
-      amountPiasters,
-      description,
-    });
-    await prisma.ledgerEntry.update({
-      where: { id: entry.id },
-      data: { createdAt: at(createdAt) },
+    await prisma.ledgerEntry.create({
+      data: {
+        workspaceId,
+        unitId: unit(number),
+        type: 'PAYMENT',
+        amountPiasters: -amountPiasters,
+        description,
+        createdById: treasurer,
+        createdAt: at(createdAt),
+      },
     });
   }
 

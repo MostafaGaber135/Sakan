@@ -54,3 +54,37 @@ export function cairoToday(now = new Date()) {
   const [year, month, day] = toCairoLocalInput(now).slice(0, 10).split('-').map(Number);
   return { year, month, day };
 }
+
+/** The Cairo calendar day an instant falls on, as YYYY-MM-DD. */
+export function cairoDateOf(instant: Date) {
+  return toCairoLocalInput(instant).slice(0, 10);
+}
+
+const STEP_MS = 15 * MS_PER_MINUTE;
+const SEARCH_FROM_HOURS = 4;
+
+/**
+ * The first instant of a Cairo calendar day. Usually local midnight, but when daylight saving time
+ * starts at midnight that hour does not exist, so the day starts at 01:00. Searches forward in
+ * quarter hours from a moment that is still the day before in every offset Cairo uses.
+ */
+export function startOfCairoDay(isoDate: string) {
+  const asIfUtc = Date.parse(`${isoDate}T00:00:00Z`);
+  for (
+    let at = asIfUtc - SEARCH_FROM_HOURS * MINUTES_PER_HOUR * MS_PER_MINUTE;
+    at <= asIfUtc + SEARCH_FROM_HOURS * MINUTES_PER_HOUR * MS_PER_MINUTE;
+    at += STEP_MS
+  ) {
+    if (cairoDateOf(new Date(at)) === isoDate) {
+      return new Date(at);
+    }
+  }
+  throw new Error(`No start found for ${isoDate} in Cairo.`);
+}
+
+/** The first instant of the Cairo day after the one this instant falls on. */
+export function startOfNextCairoDay(instant: Date) {
+  const [year, month, day] = cairoDateOf(instant).split('-').map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  return startOfCairoDay(next);
+}

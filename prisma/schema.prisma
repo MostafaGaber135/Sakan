@@ -237,6 +237,7 @@ enum LedgerEntryType {
   ADJUSTMENT
 }
 
+/// Append-only: a database trigger refuses UPDATE and DELETE. Corrections are new, opposite entries.
 model LedgerEntry {
   id             String          @id @default(cuid())
   workspaceId    String
@@ -248,6 +249,12 @@ model LedgerEntry {
   description    String
   /// Set on the entry that cancels another one; it carries the same type and the opposite amount.
   reversesId     String?         @unique
+  /// A month's fee for a unit is version 0. Charging it again by hand, after every earlier version
+  /// was cancelled, writes 1, 2, …; the monthly job only ever writes 0, so it never brings a
+  /// cancelled fee back.
+  chargeVersion  Int             @default(0)
+  /// Sent with a payment form, so a double click or a retry records one payment, not two.
+  idempotencyKey String?
   createdById    String?
   createdAt      DateTime        @default(now())
 
@@ -259,8 +266,9 @@ model LedgerEntry {
   reversal    LedgerEntry? @relation("LedgerReversal")
   attachments Attachment[]
 
-  @@unique([unitId, type, period])
+  @@unique([unitId, type, period, chargeVersion])
   @@unique([unitId, expenseId])
+  @@unique([workspaceId, idempotencyKey])
   @@index([workspaceId])
   @@index([unitId])
 }

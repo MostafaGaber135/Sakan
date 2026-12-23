@@ -1,3 +1,4 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { ENGLISH } from './playwright.config';
 
@@ -22,8 +23,21 @@ export async function signIn(page: Page, persona: Persona) {
 
 type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
 
-// Sign-in is rate limited per IP, so each persona signs in once and the rest reuse it.
-const savedSessions = new Map<Persona, StorageState>();
+// Sign-in is rate limited per IP, so each persona signs in once per run and the rest reuse it. The
+// sessions are kept on disk, because Playwright starts a new worker (with empty memory) after a
+// failed test; global-setup.ts empties the folder when a run starts.
+export const SESSIONS_DIR = 'test-results/.sessions';
+
+const savedSessions = {
+  get(persona: Persona): StorageState | undefined {
+    const file = `${SESSIONS_DIR}/${persona}.json`;
+    return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as StorageState) : undefined;
+  },
+  set(persona: Persona, state: StorageState) {
+    mkdirSync(SESSIONS_DIR, { recursive: true });
+    writeFileSync(`${SESSIONS_DIR}/${persona}.json`, JSON.stringify(state));
+  },
+};
 
 type SignedInOptions = { width?: number; fresh?: boolean };
 
@@ -60,12 +74,22 @@ export async function findWorkspaceId(page: Page, name: string) {
   return href?.split('/')[2] ?? '';
 }
 
+/** The first link on a page whose href matches, waiting for the page to finish streaming. */
 export async function firstLinkMatching(page: Page, path: string, pattern: RegExp) {
   await page.goto(path);
-  const hrefs = await page
-    .locator('a')
-    .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
-  return hrefs.find((href) => pattern.test(href)) ?? null;
+  await waitForPage(page);
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const hrefs = await page
+      .locator('a')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+    const match = hrefs.find((href) => pattern.test(href));
+    if (match) {
+      return match;
+    }
+    await page.waitForTimeout(250);
+  }
+  return null;
 }
 
 /** Waits until the page has fully streamed in, so a form isn't briefly on the page twice. */

@@ -1,4 +1,4 @@
-import { cairoYearMonth } from '@/lib/dates';
+import { cairoYearMonth, startOfCairoDay } from '@/lib/dates';
 
 const MONEY_PATTERN = /^(\d{1,7})(?:\.(\d{1,2}))?$/;
 const PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -102,6 +102,20 @@ export function periodRange(period: string) {
   const start = new Date(Date.UTC(year, month - 1, 1));
   const end = new Date(Date.UTC(year, month, 1));
   return { start, end };
+}
+
+/**
+ * The instants a month covers in Cairo: from the first moment of the 1st to the first moment of
+ * the next month, with each end in whatever offset (winter or summer time) applies then. Use it to
+ * match timestamps such as payments; periodRange is for calendar dates stored at UTC midnight.
+ */
+export function cairoPeriodRange(period: string) {
+  const { start } = periodRange(period);
+  const next = shiftPeriod(period, 1);
+  return {
+    start: startOfCairoDay(`${start.toISOString().slice(0, 7)}-01`),
+    end: startOfCairoDay(`${next}-01`),
+  };
 }
 
 export function shiftPeriod(period: string, months: number) {

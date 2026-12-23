@@ -3,8 +3,9 @@ import { notFound } from 'next/navigation';
 import type { MemberRole } from '@/generated/prisma/client';
 import { can } from '@/lib/permissions';
 import { getUnit } from '@/server/services/unit';
-import { getUnitResidents, isActiveResident } from '@/server/services/resident';
-import { getFeePlan, getUnitStatement } from '@/server/services/ledger';
+import { getUnitResidents, isActiveResident, listStays } from '@/server/services/resident';
+import { residentStatement, stayWindows } from '@/lib/statement-privacy';
+import { getFeePlan, getUnitStatement, listRechargeablePeriods } from '@/server/services/ledger';
 import { listSplitUnits } from '@/server/services/expense';
 
 export async function loadUnitStatement(
@@ -21,12 +22,17 @@ export async function loadUnitStatement(
     notFound();
   }
 
-  const [entries, residents, feePlan, splitUnits] = await Promise.all([
+  const [allEntries, residents, feePlan, splitUnits, rechargeable] = await Promise.all([
     getUnitStatement(workspaceId, unit.id),
     getUnitResidents(workspaceId, unit.id),
     getFeePlan(workspaceId),
     listSplitUnits(workspaceId),
+    isManager ? listRechargeablePeriods(workspaceId, unit.id) : Promise.resolve(new Set<string>()),
   ]);
+
+  const entries = isManager
+    ? allEntries.map((entry) => ({ ...entry, summary: null }))
+    : await statementForResident(unit.id, viewer.userId, allEntries);
 
   return {
     unit,
@@ -35,5 +41,14 @@ export async function loadUnitStatement(
     feePlan,
     splitUnits,
     isManager,
+    rechargeable,
   };
+}
+
+/** A resident's view of the account: see lib/statement-privacy.ts. */
+export async function statementForResident<
+  Entry extends Awaited<ReturnType<typeof getUnitStatement>>[number],
+>(unitId: string, userId: string, entries: Entry[]) {
+  const stays = await listStays(unitId, userId);
+  return residentStatement(entries, stayWindows(stays));
 }
