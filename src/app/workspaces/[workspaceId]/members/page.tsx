@@ -3,6 +3,7 @@ import { UserPlus } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import { listMembers } from '@/server/services/member';
 import { listActiveResidents } from '@/server/services/resident';
+import { listUnitLabels } from '@/server/services/unit';
 import { listOpenInvitations } from '@/server/services/invitation';
 import { getAvatarUrl } from '@/server/services/profile';
 import { can } from '@/lib/permissions';
@@ -29,11 +30,18 @@ const ROLE_CHIPS = ['ALL', 'ADMIN', 'TREASURER', 'STAFF', 'RESIDENT'] as const;
 
 type Residency = Awaited<ReturnType<typeof listActiveResidents>>[number];
 
-function unitLabelsByUser(residencies: Residency[], dictionary: Dictionary) {
+function unitLabelsByUser(
+  residencies: Residency[],
+  unitNames: ReadonlyMap<string, string>,
+  dictionary: Dictionary,
+) {
   const labels = new Map<string, string[]>();
   for (const residency of residencies) {
     const type = dictionary.labels.residentTypes[residency.type];
-    const label = dictionary.members.unitLabel(residency.unit.number, type);
+    const label = dictionary.members.unitLabel(
+      unitNames.get(residency.unitId) ?? residency.unit.number,
+      type,
+    );
     labels.set(residency.userId, [...(labels.get(residency.userId) ?? []), label]);
   }
   return labels;
@@ -51,15 +59,16 @@ export default async function MembersPage({
   const showInvitations = canInvite && firstParam(search, 'view') === 'invitations';
   const placeName = shortPlaceName(workspace.name);
 
-  const [members, residencies, invitations, dictionary] = await Promise.all([
+  const [members, residencies, unitNames, invitations, dictionary] = await Promise.all([
     listMembers(workspaceId),
     listActiveResidents(workspaceId),
+    listUnitLabels(workspaceId),
     canInvite ? listOpenInvitations(workspaceId) : Promise.resolve([]),
     getDictionary(),
   ]);
   const text = dictionary.members;
 
-  const unitLabels = unitLabelsByUser(residencies, dictionary);
+  const unitLabels = unitLabelsByUser(residencies, unitNames, dictionary);
   const rows: MemberRow[] = members.map((member) => ({
     memberId: member.id,
     userId: member.userId,
@@ -142,12 +151,9 @@ export default async function MembersPage({
               invitations={invitationPage.items}
               workspaceId={workspaceId}
               now={now}
-            />
-            <Pagination
-              page={invitationPage}
-              hrefFor={pageHref}
-              noun={text.nounInvitations}
-              className="border-t-0 px-0"
+              footer={
+                <Pagination page={invitationPage} hrefFor={pageHref} noun={text.nounInvitations} />
+              }
             />
           </>
         ) : (
@@ -191,12 +197,7 @@ export default async function MembersPage({
               />
             </div>
             <MembersList rows={visible} />
-            <Pagination
-              page={page}
-              hrefFor={pageHref}
-              noun={text.nounMembers}
-              className="border-t-0 px-0 md:hidden"
-            />
+            <Pagination page={page} hrefFor={pageHref} noun={text.nounMembers} placement="list" />
             {canInvite && invitations.length > 0 && (
               <section className="hidden flex-col gap-3 md:flex">
                 <h2 className="text-h2">{text.invitationsTab}</h2>

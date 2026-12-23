@@ -98,7 +98,7 @@ export default async function NotificationsPage() {
           </Link>
         }
       />
-      <main className="mx-auto flex w-full max-w-180 flex-col gap-6 px-4 pt-4 pb-16 md:px-10 md:pt-10">
+      <main className="mx-auto flex w-full max-w-180 flex-col gap-6 px-4 pt-4 page-bottom md:px-10 md:pt-10">
         <MobileHeader title={text.title} backHref={HOME_PATH} action={markAll || undefined} />
         <div className="hidden md:block">
           <PageHeader

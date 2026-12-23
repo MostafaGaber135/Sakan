@@ -13,6 +13,8 @@ import { MONTHLY_CHARGES_SCHEDULE, nextMonthlyRun } from '@/lib/schedule';
 import { firstParam, nextSort, withParams } from '@/lib/search-params';
 import { getDictionary, getLocale } from '@/server/i18n';
 import { ButtonLink } from '@/components/ui/button';
+import { FloatingAction } from '@/components/ui/floating-action';
+import { SplitLayout } from '@/components/ui/split-layout';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Money } from '@/components/ui/money';
@@ -20,7 +22,6 @@ import { PageFeedbackAlert, PageFeedbackProvider } from '@/components/ui/page-fe
 import { PageHeader } from '@/components/ui/page-header';
 import { Pagination } from '@/components/ui/pagination';
 import { PAGE_PARAM } from '@/lib/pagination';
-import { cx } from '@/lib/class-names';
 import { SegmentedControl } from '@/components/ui/tabs';
 import { MobileHeader } from '@/components/shell/mobile-header';
 import { BalancesList, BalancesTable } from '@/components/finance/balances-table';
@@ -129,13 +130,9 @@ export default async function FinancePage({
           </div>
         )}
 
-        <div
-          className={cx(
-            'grid items-start gap-6',
-            showPaymentCard && '2xl:grid-cols-[minmax(0,1fr)_380px]',
-          )}
-        >
-          <section className="flex min-w-0 flex-col gap-3">
+        <SplitLayout
+          sideBySideFrom="2xl"
+          heading={
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-h2">{text.unitBalances}</h2>
               <SegmentedControl
@@ -151,6 +148,19 @@ export default async function FinancePage({
                 }))}
               />
             </div>
+          }
+          aside={
+            showPaymentCard && (
+              <RecordPaymentCard
+                key={selectedUnitId ?? 'none'}
+                workspaceId={workspaceId}
+                units={units}
+                defaultUnitId={selectedUnitId}
+              />
+            )
+          }
+        >
+          <section aria-label={text.unitBalances} className="flex min-w-0 flex-col">
             {units.length === 0 ? (
               <Card>
                 <EmptyState
@@ -187,33 +197,15 @@ export default async function FinancePage({
                   rows={visible}
                   statementHref={(unitId) => unitStatementPath(workspaceId, unitId)}
                 />
-                <Pagination
-                  page={page}
-                  hrefFor={pageHref}
-                  noun={text.noun}
-                  className="border-t-0 px-0 md:hidden"
-                />
+                <Pagination page={page} hrefFor={pageHref} noun={text.noun} placement="list" />
               </>
             )}
           </section>
-          {showPaymentCard && (
-            <RecordPaymentCard
-              key={selectedUnitId ?? 'none'}
-              workspaceId={workspaceId}
-              units={units}
-              defaultUnitId={selectedUnitId}
-            />
-          )}
-        </div>
+        </SplitLayout>
         {showPaymentCard && (
-          <ButtonLink
-            href="#record-payment"
-            variant="primary"
-            icon={Plus}
-            className="fixed inset-e-4 bottom-20 z-20 shadow-2 md:hidden"
-          >
+          <FloatingAction href="#record-payment" icon={Plus}>
             {text.recordPayment}
-          </ButtonLink>
+          </FloatingAction>
         )}
       </PageReveal>
     </PageFeedbackProvider>

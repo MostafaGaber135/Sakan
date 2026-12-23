@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import type { MemberRole } from '@/generated/prisma/client';
-import { formatCairoDate } from '@/lib/format';
-import type { Dictionary } from '@/lib/i18n';
+import { formatCairoDate, formatList } from '@/lib/format';
 import { getDictionary, getLocale } from '@/server/i18n';
 import { Avatar } from '@/components/ui/avatar';
 import { Pill } from '@/components/ui/pill';
@@ -70,7 +69,7 @@ export async function MembersTable({
     sort.column === column ? sort.direction : undefined;
 
   return (
-    <TableWrap>
+    <TableWrap footer={footer}>
       <Table>
         <thead>
           <tr>
@@ -108,7 +107,7 @@ export async function MembersTable({
                 </Td>
                 <Td>
                   {row.units.length > 0 ? (
-                    row.units.join(', ')
+                    formatList(row.units, locale, 'unit')
                   ) : (
                     <span className="text-text-3">—</span>
                   )}
@@ -133,13 +132,12 @@ export async function MembersTable({
           </MotionRows>
         </tbody>
       </Table>
-      {footer}
     </TableWrap>
   );
 }
 
 export async function MembersList({ rows }: { rows: MemberRow[] }) {
-  const dictionary: Dictionary = await getDictionary();
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
   return (
     <ul className="-mx-4 border-y border-border bg-surface md:hidden">
       {rows.map((row) => (
@@ -156,7 +154,7 @@ export async function MembersList({ rows }: { rows: MemberRow[] }) {
               )}
             </p>
             <p className="truncate text-xs text-text-3">
-              {row.units.join(', ') || dictionary.roles[row.role]}
+              {formatList(row.units, locale, 'unit') || dictionary.roles[row.role]}
             </p>
           </div>
           <Pill tone={row.role === 'ADMIN' ? 'solid' : 'outline'}>

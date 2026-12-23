@@ -14,7 +14,10 @@ export function AppShell({ shell, children }: { shell: WorkspaceShell; children:
   const items = groups.flatMap((group) => group.items);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
+    <div
+      data-assistant={shell.assistant || undefined}
+      className="group/shell flex min-h-dvh flex-col bg-bg"
+    >
       <Topbar user={shell.user} workspace={shell.current} workspaces={shell.workspaces} />
       <div className="flex flex-1 items-start">
         <Sidebar
@@ -25,8 +28,8 @@ export function AppShell({ shell, children }: { shell: WorkspaceShell; children:
         <main
           className={cx(
             'flex min-w-0 flex-1 flex-col gap-6 px-4 pt-4 md:px-10 md:pt-7',
-            // Room below the last item, so Sakai's floating button never covers it.
-            shell.assistant ? 'pb-40 md:pb-28' : 'pb-24 md:pb-16',
+            // Room below the last item, so the tab bar and Sakai's button never cover it.
+            shell.assistant ? 'page-bottom-assistant' : 'page-bottom-tabs',
           )}
         >
           {children}

@@ -50,6 +50,8 @@ type PersonSeed = {
   handle: string;
   role: 'ADMIN' | 'TREASURER' | 'STAFF' | 'RESIDENT';
   name: Record<DemoLocale, string>;
+  /** When they joined the demo building on Sakan: the same in both copies, before any payment. */
+  joinedAt: Date;
 };
 
 const person = (
@@ -58,26 +60,36 @@ const person = (
   role: PersonSeed['role'],
   ar: string,
   en: string,
-): PersonSeed => ({ key, handle, role, name: { ar, en } });
+  joined: string,
+): PersonSeed => ({
+  key,
+  handle,
+  role,
+  name: { ar, en },
+  joinedAt: new Date(`${joined}T09:00:00Z`),
+});
 
-/** Everyone in the demo building, the two login accounts included. Egyptian names in both. */
+/**
+ * Everyone in the demo building, the two login accounts included. Egyptian names in both. Join
+ * dates spread from January 2024 to June 2026, all before the payment history starts.
+ */
 export const DEMO_PEOPLE: readonly PersonSeed[] = [
-  person(ADMIN_KEY, 'admin', 'ADMIN', 'أحمد عبد الحميد', 'Ahmed Abdelhamid'),
-  person(RESIDENT_KEY, 'resident', 'RESIDENT', 'منى السيد', 'Mona Elsayed'),
-  person(TREASURER_KEY, 'treasurer', 'TREASURER', 'هالة فؤاد', 'Hala Fouad'),
-  person(STAFF_KEY, 'staff', 'STAFF', 'عم صابر محمود', 'Saber Mahmoud'),
-  person('user-01', 'mahmoud', 'RESIDENT', 'محمود الشريف', 'Mahmoud Elsherif'),
-  person('user-02', 'sara', 'RESIDENT', 'سارة عادل', 'Sara Adel'),
-  person('user-03', 'karim', 'RESIDENT', 'كريم منصور', 'Karim Mansour'),
-  person('user-04', 'noha', 'RESIDENT', 'نهى إبراهيم', 'Noha Ibrahim'),
-  person('user-05', 'tarek', 'RESIDENT', 'طارق نبيل', 'Tarek Nabil'),
-  person('user-06', 'yasmin', 'RESIDENT', 'ياسمين فاروق', 'Yasmin Farouk'),
-  person('user-07', 'omar', 'RESIDENT', 'عمر خالد', 'Omar Khaled'),
-  person('user-08', 'dina', 'RESIDENT', 'دينا حمدي', 'Dina Hamdy'),
-  person('user-09', 'sherif', 'RESIDENT', 'شريف لطفي', 'Sherif Lotfy'),
-  person('user-10', 'rania', 'RESIDENT', 'رانيا يوسف', 'Rania Youssef'),
-  person('user-11', 'hassan', 'RESIDENT', 'حسن فتحي', 'Hassan Fathy'),
-  person('user-12', 'eman', 'RESIDENT', 'إيمان رشاد', 'Eman Rashad'),
+  person(ADMIN_KEY, 'admin', 'ADMIN', 'أحمد عبد الحميد', 'Ahmed Abdelhamid', '2024-01-14'),
+  person(RESIDENT_KEY, 'resident', 'RESIDENT', 'منى السيد', 'Mona Elsayed', '2025-01-19'),
+  person(TREASURER_KEY, 'treasurer', 'TREASURER', 'هالة فؤاد', 'Hala Fouad', '2024-02-03'),
+  person(STAFF_KEY, 'staff', 'STAFF', 'عم صابر محمود', 'Saber Mahmoud', '2024-03-10'),
+  person('user-01', 'mahmoud', 'RESIDENT', 'محمود الشريف', 'Mahmoud Elsherif', '2024-04-22'),
+  person('user-02', 'sara', 'RESIDENT', 'سارة عادل', 'Sara Adel', '2024-07-08'),
+  person('user-03', 'karim', 'RESIDENT', 'كريم منصور', 'Karim Mansour', '2024-09-15'),
+  person('user-04', 'noha', 'RESIDENT', 'نهى إبراهيم', 'Noha Ibrahim', '2024-11-02'),
+  person('user-05', 'tarek', 'RESIDENT', 'طارق نبيل', 'Tarek Nabil', '2025-03-27'),
+  person('user-06', 'yasmin', 'RESIDENT', 'ياسمين فاروق', 'Yasmin Farouk', '2025-05-11'),
+  person('user-07', 'omar', 'RESIDENT', 'عمر خالد', 'Omar Khaled', '2025-08-04'),
+  person('user-08', 'dina', 'RESIDENT', 'دينا حمدي', 'Dina Hamdy', '2025-10-21'),
+  person('user-09', 'sherif', 'RESIDENT', 'شريف لطفي', 'Sherif Lotfy', '2025-12-09'),
+  person('user-10', 'rania', 'RESIDENT', 'رانيا يوسف', 'Rania Youssef', '2026-02-16'),
+  person('user-11', 'hassan', 'RESIDENT', 'حسن فتحي', 'Hassan Fathy', '2026-04-05'),
+  person('user-12', 'eman', 'RESIDENT', 'إيمان رشاد', 'Eman Rashad', '2026-06-08'),
 ];
 
 /** Every demo account's ID in one copy. */

@@ -91,7 +91,7 @@ export async function listMaintenanceRequests(workspaceId: string, actor: Mainte
     where: { workspaceId, ...visibleToActor(actor) },
     orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
     include: {
-      unit: { select: { number: true, building: { select: { name: true } } } },
+      unit: { select: { id: true, number: true, building: { select: { name: true } } } },
       createdBy: { select: { name: true } },
       assignedTo: { select: PERSON_SELECT },
       _count: { select: { attachments: true, comments: { where: { statusTo: null } } } },
@@ -120,7 +120,9 @@ export async function getMaintenanceRequest(
   return prisma.maintenanceRequest.findFirst({
     where: { id: requestId, workspaceId, ...visibleToActor(actor) },
     include: {
-      unit: { select: { number: true, floor: true, building: { select: { name: true } } } },
+      unit: {
+        select: { id: true, number: true, floor: true, building: { select: { name: true } } },
+      },
       createdBy: { select: PERSON_SELECT },
       assignedTo: personWithRole,
       comments: {

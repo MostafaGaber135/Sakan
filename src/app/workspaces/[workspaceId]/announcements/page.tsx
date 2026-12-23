@@ -14,6 +14,7 @@ import { shortPlaceName } from '@/lib/text';
 import type { Dictionary, Locale } from '@/lib/i18n';
 import { getDictionary, getLocale } from '@/server/i18n';
 import { Card } from '@/components/ui/card';
+import { SplitLayout } from '@/components/ui/split-layout';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pagination } from '@/components/ui/pagination';
@@ -50,11 +51,7 @@ function AnnouncementItem({
       {!canManage && (
         <span className="mt-1 w-4 shrink-0 text-text-3">
           {announcement.pinned && (
-            <Pin
-              size={16}
-              strokeWidth={2}
-              aria-label={dictionary.community.announcements.pinned}
-            />
+            <Pin size={16} strokeWidth={2} aria-label={dictionary.community.announcements.pinned} />
           )}
         </span>
       )}
@@ -110,6 +107,12 @@ export default async function AnnouncementsPage({
     />
   );
 
+  const earlierHeading = (
+    <h2 id="earlier-heading" className="text-sm font-semibold text-text-2">
+      {view.pinned.length > 0 ? text.announcements.earlier : text.announcements.all}
+    </h2>
+  );
+
   return (
     <PageReveal>
       <MobileHeader title={seesPolls ? text.mobileCommunity : text.mobileNews} />
@@ -131,56 +134,22 @@ export default async function AnnouncementsPage({
         />
       )}
 
-      <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
-          {announcements.length === 0 && (
-            <Card>
-              <EmptyState
-                icon={Megaphone}
-                title={text.announcements.emptyTitle}
-                body={
-                  canManage
-                    ? text.announcements.emptyManager
-                    : text.announcements.emptyMember(placeName)
-                }
-              />
-            </Card>
-          )}
-          {view.pinned.length > 0 && (
-            <section aria-labelledby="pinned-heading" className="flex flex-col gap-3">
-              <h2
-                id="pinned-heading"
-                className="flex items-center gap-1.5 text-sm font-semibold text-text-2"
-              >
-                <Pin size={16} strokeWidth={2} aria-hidden />
-                {text.announcements.pinnedCount(view.pinned.length, MAX_PINNED)}
-              </h2>
-              <Card>
-                <MotionList>{view.pinned.map(item)}</MotionList>
-              </Card>
-            </section>
-          )}
-          {view.earlier.total > 0 && (
-            <section aria-labelledby="earlier-heading" className="flex flex-col gap-3">
-              <h2 id="earlier-heading" className="text-sm font-semibold text-text-2">
-                {view.pinned.length > 0 ? text.announcements.earlier : text.announcements.all}
-              </h2>
-              <Card>
-                <MotionList>{view.earlier.items.map(item)}</MotionList>
-                <Pagination
-                  page={view.earlier}
-                  hrefFor={(number) =>
-                    withParams(basePath, search, { [PAGE_PARAM]: String(number) })
-                  }
-                  noun={text.announcements.noun}
-                />
-              </Card>
-            </section>
-          )}
-        </div>
-
-        {canManage && (
-          <div className="w-full flex-[1_1_340px] md:max-w-100">
+      <SplitLayout
+        heading={
+          view.pinned.length > 0 ? (
+            <h2
+              id="pinned-heading"
+              className="flex items-center gap-1.5 text-sm font-semibold text-text-2"
+            >
+              <Pin size={16} strokeWidth={2} aria-hidden />
+              {text.announcements.pinnedCount(view.pinned.length, MAX_PINNED)}
+            </h2>
+          ) : (
+            view.earlier.total > 0 && earlierHeading
+          )
+        }
+        aside={
+          canManage && (
             <NewAnnouncementCard
               workspaceId={workspaceId}
               placeName={placeName}
@@ -188,9 +157,41 @@ export default async function AnnouncementsPage({
               maxPinned={MAX_PINNED}
               recipientCount={Math.max(memberCount - 1, 0)}
             />
-          </div>
+          )
+        }
+      >
+        {announcements.length === 0 && (
+          <Card>
+            <EmptyState
+              icon={Megaphone}
+              title={text.announcements.emptyTitle}
+              body={
+                canManage
+                  ? text.announcements.emptyManager
+                  : text.announcements.emptyMember(placeName)
+              }
+            />
+          </Card>
         )}
-      </div>
+        {view.pinned.length > 0 && (
+          <Card aria-labelledby="pinned-heading">
+            <MotionList>{view.pinned.map(item)}</MotionList>
+          </Card>
+        )}
+        {view.earlier.total > 0 && (
+          <section aria-labelledby="earlier-heading" className="flex flex-col gap-3">
+            {view.pinned.length > 0 && earlierHeading}
+            <Card>
+              <MotionList>{view.earlier.items.map(item)}</MotionList>
+              <Pagination
+                page={view.earlier}
+                hrefFor={(number) => withParams(basePath, search, { [PAGE_PARAM]: String(number) })}
+                noun={text.announcements.noun}
+              />
+            </Card>
+          </section>
+        )}
+      </SplitLayout>
     </PageReveal>
   );
 }

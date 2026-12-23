@@ -9,6 +9,7 @@ import {
 import { countActiveRequests, listActiveRequests } from '@/server/services/maintenance';
 import { listPollSummaries, listVotingUnits } from '@/server/services/poll';
 import { listUserUnits } from '@/server/services/resident';
+import { listUnitLabels } from '@/server/services/unit';
 import { periodOf, shiftPeriod } from '@/lib/money';
 import type { MemberRole } from '@/generated/prisma/client';
 
@@ -45,8 +46,9 @@ export async function loadManagerDashboard(workspaceId: string, now = new Date()
 }
 
 export async function loadResidentHome(workspaceId: string, userId: string, now = new Date()) {
-  const [units, votingUnits, polls, pinned, requests] = await Promise.all([
+  const [units, unitLabels, votingUnits, polls, pinned, requests] = await Promise.all([
     listUserUnits(workspaceId, userId),
+    listUnitLabels(workspaceId),
     listVotingUnits(workspaceId, userId),
     listPollSummaries(workspaceId, userId, now),
     listAnnouncements(workspaceId, { pinnedOnly: true }),
@@ -59,6 +61,7 @@ export async function loadResidentHome(workspaceId: string, userId: string, now 
   );
   const unitsWithBalance = units.map((unit) => ({
     ...unit,
+    label: unitLabels.get(unit.id) ?? unit.number,
     balance: balances.get(unit.id) ?? 0,
     isRepresentative: representedIds.has(unit.id),
   }));

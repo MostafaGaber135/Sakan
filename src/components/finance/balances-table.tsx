@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import { formatCairoDate } from '@/lib/format';
 import { formatAmount } from '@/lib/money';
 import { Money } from '@/components/ui/money';
+import { IsolatedParts } from '@/components/ui/isolated-parts';
 import {
   SortHeader,
   Table,
@@ -52,7 +53,7 @@ export async function BalancesTable({
     sort.column === column ? sort.direction : undefined;
 
   return (
-    <TableWrap>
+    <TableWrap footer={footer}>
       <Table>
         <thead>
           <tr>
@@ -113,7 +114,6 @@ export async function BalancesTable({
           </Td>
         </TotalRow>
       </Table>
-      {footer}
     </TableWrap>
   );
 }
@@ -145,9 +145,9 @@ export async function BalancesList({
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="font-semibold">{row.label}</span>
               <span className="truncate text-xs text-text-3">
-                {[row.representative?.name, lastPaidText(row, text, locale)]
-                  .filter(Boolean)
-                  .join(' · ')}
+                <IsolatedParts
+                  parts={[row.representative?.name, lastPaidText(row, text, locale)]}
+                />
               </span>
             </span>
             <span className={`font-medium tabular-nums ${balanceTextClass(row.balance)}`}>

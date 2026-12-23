@@ -1,5 +1,6 @@
 import type { ExpenseCategory } from '@/generated/prisma/client';
-import { getDictionary } from '@/server/i18n';
+import { getDictionary, getLocale } from '@/server/i18n';
+import { formatList } from '@/lib/format';
 import { formatAmount } from '@/lib/money';
 import { Bar } from '@/components/ui/bar';
 import { Card, CardHeader } from '@/components/ui/card';
@@ -9,7 +10,7 @@ type CategoryCardProps = {
 };
 
 export async function CategoryCard({ rows }: CategoryCardProps) {
-  const dictionary = await getDictionary();
+  const [dictionary, locale] = await Promise.all([getDictionary(), getLocale()]);
   const names = dictionary.labels.expenseCategories;
   const text = dictionary.expenses.categories;
   const spent = rows.filter((row) => row.totalPiasters > 0);
@@ -37,7 +38,13 @@ export async function CategoryCard({ rows }: CategoryCardProps) {
       </ul>
       {unused.length > 0 && (
         <p className="mt-auto border-t border-border px-5 py-3 text-xs text-text-3">
-          {text.nothingOn(unused.map((row) => names[row.category]).join('، '))}
+          {text.nothingOn(
+            formatList(
+              unused.map((row) => names[row.category]),
+              locale,
+              'unit',
+            ),
+          )}
         </p>
       )}
     </Card>

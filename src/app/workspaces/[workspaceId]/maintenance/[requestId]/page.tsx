@@ -9,6 +9,7 @@ import {
   getMaintenanceRequest,
   listAssignees,
 } from '@/server/services/maintenance';
+import { listUnitLabels } from '@/server/services/unit';
 import { can } from '@/lib/permissions';
 import { formatCairoDateTime, formatCairoDayMonth } from '@/lib/format';
 import type { Dictionary } from '@/lib/i18n';
@@ -47,12 +48,19 @@ import { DIALOG_PARAM, REPORT_DIALOG } from '@/lib/dialogs';
 
 type Request = NonNullable<Awaited<ReturnType<typeof getMaintenanceRequest>>>;
 
-function locationOf(request: Request, text: Dictionary['maintenance']) {
+function locationOf(
+  request: Request,
+  unitLabels: ReadonlyMap<string, string>,
+  text: Dictionary['maintenance'],
+) {
   if (!request.unit) {
     return { short: text.commonArea, full: text.commonArea };
   }
-  const { number, floor, building } = request.unit;
-  return { short: number, full: text.detail.unitLocation(number, building.name, floor) };
+  const { id, number, floor, building } = request.unit;
+  return {
+    short: unitLabels.get(id) ?? number,
+    full: text.detail.unitLocation(number, building.name, floor),
+  };
 }
 
 function historyOf(request: Request): RequestHistory {
@@ -123,15 +131,16 @@ export default async function RequestPage({
   const isManager = can(membership.role, 'maintenance:manage');
   const isFinal = isFinalStatus(request.status);
   const canAssign = isManager && !isFinal;
-  const [assignees, assigneeOpenCount] = await Promise.all([
+  const [assignees, assigneeOpenCount, unitLabels] = await Promise.all([
     canAssign ? listAssignees(workspaceId) : Promise.resolve([]),
     request.assignedToId
       ? countAssignedRequests(workspaceId, request.assignedToId)
       : Promise.resolve(0),
+    request.unit ? listUnitLabels(workspaceId) : Promise.resolve(new Map<string, string>()),
   ]);
 
   const history = historyOf(request);
-  const location = locationOf(request, text);
+  const location = locationOf(request, unitLabels, text);
   const actions = statusActionsFor(
     request,
     allowedNextStatuses(request.status, {

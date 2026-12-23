@@ -211,8 +211,14 @@ async function writeStructure(tx: Tx, copy: Copy) {
     await tx.user.upsert({ where: { id }, create: { id, ...user }, update: user });
     await tx.member.upsert({
       where: { workspaceId_userId: { workspaceId: copy.workspaceId, userId: id } },
-      create: { workspaceId: copy.workspaceId, userId: id, role: person.role },
-      update: { role: person.role },
+      create: {
+        workspaceId: copy.workspaceId,
+        userId: id,
+        role: person.role,
+        createdAt: person.joinedAt,
+      },
+      // Set on every run too, so members written before join dates existed pick them up.
+      update: { role: person.role, createdAt: person.joinedAt },
     });
   }
 

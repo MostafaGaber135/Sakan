@@ -3,7 +3,7 @@ import { ChevronDown, Plus } from 'lucide-react';
 import { requireMember } from '@/server/auth/permissions';
 import { loadUnitStatement } from '@/server/statement';
 import { DELETED_USER_NAME, getAvatarUrl } from '@/server/services/profile';
-import { formatCairoDate } from '@/lib/format';
+import { formatCairoDate, formatList } from '@/lib/format';
 import { calculateMonthlyFee, formatEGP } from '@/lib/money';
 import { attachmentPath, workspacePath } from '@/lib/paths';
 import { MONTHLY_CHARGES_SCHEDULE, nextMonthlyRun } from '@/lib/schedule';
@@ -21,6 +21,7 @@ import { getDictionary, getLocale } from '@/server/i18n';
 import { ButtonLink } from '@/components/ui/button';
 import { LinkSelect } from '@/components/ui/link-select';
 import { Money } from '@/components/ui/money';
+import { IsolatedParts } from '@/components/ui/isolated-parts';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatStrip } from '@/components/ui/stat-strip';
 import { TableFooter } from '@/components/ui/table';
@@ -79,12 +80,16 @@ export default async function StatementPage({
   });
 
   const nextFee = feePlan ? calculateMonthlyFee(feePlan, unit) : null;
-  const subtitle = [
-    unit.building.name,
-    text.floor(unit.floor),
-    `${unit.areaSqm} m²`,
-    ...(residentNames.length > 0 ? [residentNames.join(', ')] : []),
-  ].join(' · ');
+  const subtitle = (
+    <IsolatedParts
+      parts={[
+        unit.building.name,
+        text.floor(unit.floor),
+        `${unit.areaSqm} m²`,
+        residentNames.length > 0 && formatList(residentNames, locale),
+      ]}
+    />
+  );
   const recordPaymentHref = `${withParams(workspacePath(workspaceId, 'finance'), {}, { unit: unit.id })}#record-payment`;
 
   return (

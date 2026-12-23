@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { MotionRows, MotionTr } from '@/components/motion/motion-rows';
 import { formatAmount } from '@/lib/money';
@@ -16,7 +17,6 @@ import { cx } from '@/lib/class-names';
 import { balanceStatus } from '@/lib/balances';
 import type { Dictionary } from '@/lib/i18n';
 import { getDictionary } from '@/server/i18n';
-import { unitLabels } from '@/lib/unit-label';
 import { BalancePill, balanceTextClass } from '@/components/money/balance-pill';
 
 type UnitResident = { userId: string; name: string; type: string; isRepresentative: boolean };
@@ -45,6 +45,10 @@ type UnitsTableProps = {
   totals: { count: number; areaSqm: number; occupants: number; owedPiasters: number };
   /** Next to the unit panel, some columns hide to make room for the balance. */
   compact?: boolean;
+  /** Each unit's name, worked out from every unit in the building (see lib/unit-label). */
+  labels: ReadonlyMap<string, string>;
+  /** The count and page links, along the card's bottom edge. */
+  footer?: ReactNode;
 };
 
 const MAX_AVATARS = 2;
@@ -102,15 +106,15 @@ export async function UnitsTable({
   sort,
   totals,
   compact = false,
+  labels,
+  footer,
 }: UnitsTableProps) {
   const text = (await getDictionary()).units.table;
-  // Labelled within the rows shown, so one building's tab never repeats its own name.
-  const labels = unitLabels(rows);
   const directionOf = (column: UnitSortColumn) =>
     sort.column === column ? sort.direction : undefined;
 
   return (
-    <TableWrap>
+    <TableWrap footer={footer}>
       <Table>
         <thead>
           <tr>
@@ -203,13 +207,14 @@ export async function UnitsList({
   rows,
   showBalances,
   unitHref,
+  labels,
 }: {
   rows: UnitRow[];
   showBalances: boolean;
   unitHref: (unitId: string) => string;
+  labels: ReadonlyMap<string, string>;
 }) {
   const dictionary = await getDictionary();
-  const labels = unitLabels(rows);
   return (
     <ul className="-mx-4 border-y border-border bg-surface md:hidden">
       {rows.map((unit) => (
