@@ -90,6 +90,14 @@ export const finance = {
     paymentTitle: 'Cancel this payment?',
     paymentBody: (amount: string, unit: string) =>
       `${amount} for ${unit} goes back onto its balance. The payment stays on the statement, marked cancelled, next to an entry with your reason.`,
+    chargeTitle: 'Cancel this charge?',
+    chargeBody: (amount: string, unit: string) =>
+      `${amount} comes off ${unit}'s balance; if it was already paid, the unit is left in credit. The charge stays on the statement, marked cancelled, next to an entry with your reason. The monthly job will not charge this month again; you can, from here.`,
+    chargeAgain: 'Charge again',
+    chargeAgainTitle: (period: string) => `Charge ${period} again?`,
+    chargeAgainBody: (unit: string) =>
+      `${unit} is charged this month's fee at the current fee plan.`,
+    chargeAgainSubmit: 'Charge it',
     expenseButton: 'Cancel',
     expenseTitle: 'Cancel this expense?',
     expenseBody: (amount: string) =>

@@ -1,8 +1,18 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { test, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { findWorkspaceId, firstLinkMatching, signedInPage, type Persona } from './session';
 
-const WIDTHS = (process.env.E2E_WIDTHS ?? '390,768,1024,1280,1440,1920').split(',').map(Number);
+/**
+ * Every route, as each person who sees it, at a phone and a desktop width: it must load, show its
+ * heading, raise no errors and not scroll sideways. Set E2E_SCREENSHOTS=1 to also save full-page
+ * screenshots to docs/screenshots (E2E_WIDTHS picks the widths, E2E_ONLY filters by name).
+ */
+const SCREENSHOTS = process.env.E2E_SCREENSHOTS === '1';
+const WIDTHS = (
+  process.env.E2E_WIDTHS ?? (SCREENSHOTS ? '390,768,1024,1280,1440,1920' : '390,1440')
+)
+  .split(',')
+  .map(Number);
 const ONLY = process.env.E2E_ONLY ? new RegExp(process.env.E2E_ONLY) : null;
 const OUT_DIR = 'docs/screenshots';
 
@@ -88,55 +98,89 @@ async function overflowOf(page: Page) {
   });
 }
 
-test('screenshots of every route at every width', async ({ browser }) => {
-  const { context: setup, page: setupPage } = await signedInPage(browser, 'admin');
-  const workspace = await findWorkspaceId(setupPage, 'Nile Tower');
+function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  return errors;
+}
+
+async function findIds(browser: Browser): Promise<Ids> {
+  const { context, page } = await signedInPage(browser, 'admin');
+  const workspace = await findWorkspaceId(page, 'Nile Tower');
   const ids: Ids = {
     workspace,
     statement:
       (await firstLinkMatching(
-        setupPage,
+        page,
         `/workspaces/${workspace}/finance`,
         /\/units\/.+\/statement$/,
       )) ?? '',
     request:
       (await firstLinkMatching(
-        setupPage,
+        page,
         `/workspaces/${workspace}/maintenance`,
         /\/maintenance\/[^/?]+$/,
       )) ?? '',
     poll:
-      (await firstLinkMatching(setupPage, `/workspaces/${workspace}/polls`, /\/polls\/[^/?]+$/)) ??
-      '',
+      (await firstLinkMatching(page, `/workspaces/${workspace}/polls`, /\/polls\/[^/?]+$/)) ?? '',
   };
-  await setup.close();
+  await context.close();
+  return ids;
+}
 
-  const report: Record<string, unknown>[] = [];
-  const personas = [...new Set(SCREENS.map((screen) => screen.persona))];
-  for (const persona of personas) {
-    for (const width of WIDTHS) {
-      mkdirSync(`${OUT_DIR}/${width}`, { recursive: true });
+let ids: Ids | null = null;
+
+const personas = [...new Set(SCREENS.map((screen) => screen.persona))];
+for (const persona of personas) {
+  for (const width of WIDTHS) {
+    test(`every ${persona ?? 'signed-out'} screen at ${width}px loads cleanly`, async ({
+      browser,
+    }) => {
+      ids ??= await findIds(browser);
+      const known = ids;
+      expect(known.workspace, 'the seeded Nile Tower workspace').not.toBe('');
       const { context, page } = persona
         ? await signedInPage(browser, persona, width)
         : await browser
             .newContext({ viewport: { width, height: 900 } })
             .then(async (created) => ({ context: created, page: await created.newPage() }));
+      const errors = collectErrors(page);
+
       for (const screen of SCREENS.filter((item) => item.persona === persona)) {
         if (ONLY && !ONLY.test(screen.name)) {
           continue;
         }
-        const response = await page.goto(screen.path(ids));
-        await page.waitForLoadState('networkidle');
-        await page.screenshot({ path: `${OUT_DIR}/${width}/${screen.name}.png`, fullPage: true });
-        report.push({
-          screen: screen.name,
-          width,
-          status: response?.status(),
-          ...(await overflowOf(page)),
+        await test.step(screen.name, async () => {
+          const path = screen.path(known);
+          expect(path, `${screen.name} has a path`).not.toBe('');
+          const response = await page.goto(path);
+          expect(response?.status(), `${screen.name} status`).toBeLessThan(400);
+          await expect(
+            page.locator('h1').filter({ visible: true }).first(),
+            `${screen.name} heading`,
+          ).toBeVisible();
+          // Only a page that really scrolls sideways fails; the elements past the edge (which may be
+          // clipped decorations) are listed to help find the cause.
+          const overflow = await overflowOf(page);
+          expect(
+            overflow.scrolls,
+            `${screen.name} at ${width}px scrolls sideways: ${overflow.offenders.join(', ')}`,
+          ).toBe(false);
+          if (SCREENSHOTS) {
+            mkdirSync(`${OUT_DIR}/${width}`, { recursive: true });
+            await page.waitForLoadState('networkidle');
+            await page.screenshot({
+              path: `${OUT_DIR}/${width}/${screen.name}.png`,
+              fullPage: true,
+            });
+          }
         });
       }
+      expect(errors, 'console and page errors').toEqual([]);
       await context.close();
-    }
+    });
   }
-  writeFileSync(`${OUT_DIR}/report.json`, JSON.stringify(report, null, 2));
-});
+}

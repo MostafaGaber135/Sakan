@@ -91,6 +91,13 @@ export const finance: typeof englishFinance = {
     paymentTitle: 'إلغاء هذه الدفعة؟',
     paymentBody: (amount, unit) =>
       `سيعود مبلغ ${amount} إلى رصيد الوحدة ${unit}. تبقى الدفعة في كشف الحساب بعلامة «ملغاة»، وبجانبها قيد يحمل سبب الإلغاء.`,
+    chargeTitle: 'إلغاء هذا المستحق؟',
+    chargeBody: (amount, unit) =>
+      `يُخصم ${amount} من رصيد ${unit}، وإذا كان مدفوعًا يصبح للوحدة رصيد دائن. يبقى المستحق في الكشف مُعلَّمًا بأنه ملغى، وبجانبه قيد بالسبب. لن يُصدر النظام هذا الشهر تلقائيًا مرة أخرى، ويمكنك إصداره من هنا.`,
+    chargeAgain: 'إصدار مرة أخرى',
+    chargeAgainTitle: (period) => `إصدار مستحق ${period} مرة أخرى؟`,
+    chargeAgainBody: (unit) => `يُصدر على ${unit} رسم هذا الشهر حسب خطة الرسوم الحالية.`,
+    chargeAgainSubmit: 'إصدار',
     expenseButton: 'إلغاء',
     expenseTitle: 'إلغاء هذا المصروف؟',
     expenseBody: (amount) =>

@@ -12,6 +12,7 @@ import { ACTIVE_STATUSES, listMaintenanceRequests } from '@/server/services/main
 import { listPollSummaries } from '@/server/services/poll';
 import { isActiveResident, listUserUnits } from '@/server/services/resident';
 import { findUnitsByNumber } from '@/server/services/unit';
+import { statementForResident } from '@/server/statement';
 
 /**
  * Always taken from the session, never from the model, so Sakai only sees what this person could
@@ -66,10 +67,17 @@ const myUnits: ToolSpec<z.ZodObject<Record<string, never>>> = {
   },
 };
 
+/** How a resident's summary lines read to the assistant: no details about earlier occupants. */
+const SUMMARY_TYPES = {
+  carried: 'BALANCE_CARRIED_OVER_AT_MOVE_IN',
+  away: 'BALANCE_CHANGE_WHILE_AWAY',
+  adjustment: 'ADJUSTMENT',
+} as const;
+
 const unitStatement: ToolSpec<z.ZodObject<{ unitNumber: z.ZodString }>> = {
   name: 'unit_statement',
   description:
-    "A unit's account: balance and recent charges and payments. Residents can read only their own units; the admin and treasurer can read any unit.",
+    "A unit's account: balance and recent charges and payments. Residents can read only their own units, from the day they moved in: anything earlier is one carried-over balance line. The admin and treasurer can read any unit in full.",
   input: z.object({ unitNumber: z.string().min(1).max(20) }),
   schema: {
     type: 'object',
@@ -90,15 +98,18 @@ const unitStatement: ToolSpec<z.ZodObject<{ unitNumber: z.ZodString }>> = {
     }
     return Promise.all(
       readable.map(async (unit) => {
-        const entries = await getUnitStatement(workspaceId, unit.id);
+        const all = await getUnitStatement(workspaceId, unit.id);
+        const entries = seesAllMoney(role)
+          ? all.map((entry) => ({ ...entry, summary: null }))
+          : await statementForResident(unit.id, userId, all);
         return {
           unit: unit.number,
           building: unit.building.name,
           balance: formatPiasters(entries.at(-1)?.balanceAfter ?? 0),
           recent: entries.slice(-ROW_LIMIT).map((entry) => ({
             date: entry.createdAt.toISOString().slice(0, 10),
-            type: entry.type,
-            description: entry.description,
+            type: entry.summary ? SUMMARY_TYPES[entry.summary] : entry.type,
+            description: entry.summary ? '' : entry.description,
             amount: formatPiasters(entry.amountPiasters),
             cancelled: isCancelled(entry),
           })),

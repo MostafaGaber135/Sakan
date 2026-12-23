@@ -77,3 +77,90 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  e2e:
+    name: Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # A throwaway database that exists only for this job.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sakan_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sakan_test
+      BETTER_AUTH_URL: http://localhost:3100
+
+    steps:
+      - name: Generate a throwaway auth secret
+        run: |
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Point the app and the seed at the CI database
+        run: echo "DATABASE_URL=$DATABASE_URL" > .env.test
+
+      - name: Generate the Prisma client
+        run: pnpm prisma generate
+
+      - name: Apply migrations
+        run: pnpm test:db:migrate
+
+      - name: Seed the end-to-end data
+        run: pnpm test:e2e:seed
+
+      - name: Build
+        run: pnpm build
+
+      - name: Install the Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Start the app
+        run: |
+          sh e2e/serve.sh > server.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl -s -o /dev/null http://localhost:3100/sign-in && exit 0
+            sleep 2
+          done
+          echo "The app did not start" && cat server.log && exit 1
+
+      - name: Run Playwright
+        run: pnpm test:e2e
+
+      - name: Keep the report and server log when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: |
+            test-results
+            server.log
+          retention-days: 7

@@ -22,6 +22,9 @@ export const ENGLISH = {
 export default defineConfig({
   testDir: '.',
   testMatch: /.*\.spec\.ts/,
+  globalSetup: './global-setup.ts',
+  // A second try in CI for timing under load; sign-ins are reused, so it costs little.
+  retries: process.env.CI ? 1 : 0,
   outputDir: '../test-results',
   timeout: 180_000,
   fullyParallel: false,

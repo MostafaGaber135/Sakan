@@ -1,4 +1,4 @@
-import { periodOf, periodRange, shiftPeriod } from '@/lib/money';
+import { cairoPeriodRange, periodOf, shiftPeriod } from '@/lib/money';
 import { firstParam, oneOf, type SearchParams } from '@/lib/search-params';
 
 export const STATEMENT_RANGES = ['3m', '6m', '12m', 'all'] as const;
@@ -29,6 +29,8 @@ type StatementEntry = {
   expenseId: string | null;
   reversesId: string | null;
   reversal: { id: string } | null;
+  /** Set on a resident's summary lines (carried-over balance, adjustment); they count as neither. */
+  summary?: string | null;
 };
 
 /** A cancelled entry and the entry cancelling it: both stay listed, neither counts. */
@@ -53,7 +55,7 @@ export function rangeStart(range: StatementRange, now: Date) {
   if (months === null) {
     return null;
   }
-  return periodRange(shiftPeriod(periodOf(now), -(months - 1))).start;
+  return cairoPeriodRange(shiftPeriod(periodOf(now), -(months - 1))).start;
 }
 
 export function widerRange(range: StatementRange): StatementRange | null {
@@ -77,7 +79,7 @@ export function buildStatementView<Entry extends StatementEntry>(
 ) {
   const before = start ? entries.filter((entry) => entry.createdAt < start) : [];
   const inRange = start ? entries.filter((entry) => entry.createdAt >= start) : entries;
-  const counted = inRange.filter((entry) => !isCancelled(entry));
+  const counted = inRange.filter((entry) => !isCancelled(entry) && !entry.summary);
   const charges = counted.filter((entry) => entry.amountPiasters > 0);
   const payments = counted.filter((entry) => entry.amountPiasters < 0);
 

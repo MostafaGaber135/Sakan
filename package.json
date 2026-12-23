@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "prisma generate && prisma migrate deploy && next build",
+    "vercel-build": "node scripts/vercel-build.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
@@ -14,6 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db:migrate": "dotenv run -f .env.test --override -- prisma migrate deploy",
+    "test:e2e:seed": "vitest run -c e2e/vitest.seed.config.mts",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "demo:seed": "tsx --conditions=react-server scripts/demo-seed.ts"
   },
   "dependencies": {

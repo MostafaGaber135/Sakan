@@ -19,6 +19,18 @@ export const paymentSchema = z.object({
   unitId: z.string().min(1, 'Choose a unit.'),
   amount: amountField,
   description: z.string().trim().max(200).default(''),
+  /** Made once when the form opens; empty from a form that does not send one. */
+  idempotencyKey: z
+    .string()
+    .trim()
+    .max(100)
+    .regex(/^[A-Za-z0-9-]*$/, 'Reload the page and try again.')
+    .default('')
+    .transform((value) => value || null),
+});
+
+export const chargeAgainSchema = z.object({
+  period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'The period must look like 2026-11.'),
 });
 
 export const expenseSchema = z.object({

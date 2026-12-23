@@ -102,6 +102,21 @@ const ARABIC_MESSAGES: Record<string, string> = {
   'Payment not found.': 'الدفعة غير موجودة.',
   'Payment not found or already cancelled.': 'الدفعة غير موجودة أو ملغاة بالفعل.',
   'Payment cancelled.': 'تم إلغاء الدفعة.',
+  'Reload the page and try again.': 'حدّث الصفحة وحاول مرة أخرى.',
+  'Payment already recorded.': 'الدفعة مسجّلة بالفعل.',
+  'This payment form was already used for a different payment. Reload the page and try again.':
+    'استُخدم نموذج الدفع هذا لدفعة مختلفة من قبل. حدّث الصفحة وحاول مرة أخرى.',
+  'Charge not found or already cancelled.': 'المستحق غير موجود أو ملغى بالفعل.',
+  'This is a share of a bill. Cancel the bill on the Expenses page.':
+    'هذا نصيب من فاتورة. ألغِ الفاتورة من صفحة المصروفات.',
+  'Charge cancelled.': 'تم إلغاء المستحق.',
+  'The move-in date cannot be in the future.': 'تاريخ السكن لا يمكن أن يكون في المستقبل.',
+  'The move-in date must be before the move-out date.':
+    'تاريخ السكن يجب أن يكون قبل تاريخ المغادرة.',
+  'This date overlaps an earlier stay in this unit.':
+    'هذا التاريخ يتداخل مع إقامة سابقة في هذه الوحدة.',
+  'Choose the move-in date.': 'اختر تاريخ السكن.',
+  'Move-in date saved.': 'تم حفظ تاريخ السكن.',
   'Expense not found or already cancelled.': 'المصروف غير موجود أو ملغى بالفعل.',
   'Expense cancelled.': 'تم إلغاء المصروف.',
   'Say why it is being cancelled.': 'اكتب سبب الإلغاء.',
@@ -199,6 +214,14 @@ const ARABIC_MESSAGES: Record<string, string> = {
 type MessagePattern = { match: RegExp; ar: (...groups: string[]) => string };
 
 const ARABIC_PATTERNS: MessagePattern[] = [
+  {
+    match: /^This unit is already charged for (\d{4}-\d{2})\.$/,
+    ar: (period) => `الوحدة عليها مستحق ${period} بالفعل.`,
+  },
+  {
+    match: /^Charged (\d{4}-\d{2}) again\.$/,
+    ar: (period) => `تم إصدار مستحق ${period} مرة أخرى.`,
+  },
   {
     match: /^Too many attempts\. Try again in (\d+) minutes?\.$/,
     ar: (minutes) => `محاولات كثيرة. حاول مرة أخرى بعد ${minutes} دقيقة.`,

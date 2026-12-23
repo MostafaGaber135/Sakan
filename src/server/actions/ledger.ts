@@ -3,16 +3,25 @@
 import { revalidatePath } from 'next/cache';
 import { requirePermission } from '@/server/auth/permissions';
 import { recordAudit, withAudit } from '@/server/services/audit';
-import { feePlanSchema, paymentSchema, voidSchema } from '@/lib/validators/ledger';
+import {
+  chargeAgainSchema,
+  feePlanSchema,
+  paymentSchema,
+  voidSchema,
+} from '@/lib/validators/ledger';
 import { workspacePath } from '@/lib/paths';
 import type { FormState } from '@/lib/form-state';
 import { parseFormData, tryDomainOperation } from '@/lib/action-result';
 import {
+  chargeAgain,
+  findRepeatedPayment,
   generateMonthlyCharges,
   recordPayment,
   updateFeePlan,
+  voidCharge,
   voidPayment,
 } from '@/server/services/ledger';
+import { isUniqueConstraintError } from '@/server/db-errors';
 import { attachReceipt } from '@/server/services/attachment';
 import { readOptionalImage } from '@/server/image-upload';
 import type { MemberRole } from '@/generated/prisma/client';
@@ -93,35 +102,47 @@ export async function recordPaymentAction(
   if (!input.ok) {
     return input.state;
   }
-  const { unitId, amount, description } = input.value;
+  const { unitId, amount, description, idempotencyKey } = input.value;
+  const payment = { unitId, amountPiasters: amount, description, idempotencyKey };
 
   const receipt = await readOptionalImage(formData, RECEIPT_FIELD, membership.userId);
   if (!receipt.ok) {
     return receipt.state;
   }
 
-  const result = await tryDomainOperation(() =>
-    withAudit(
-      (transaction) =>
-        recordPayment(
-          workspaceId,
-          membership.userId,
-          { unitId, amountPiasters: amount, description },
-          transaction,
-        ),
-      () => ({
-        workspaceId,
-        actorId: membership.userId,
-        action: 'payment.recorded',
-        targetId: unitId,
-        details: { unitId, amountPiasters: amount },
-      }),
-    ),
-  );
+  const result = await tryDomainOperation(async () => {
+    try {
+      return await withAudit(
+        (transaction) => recordPayment(workspaceId, membership.userId, payment, transaction),
+        (recorded) =>
+          recorded.duplicate
+            ? null
+            : {
+                workspaceId,
+                actorId: membership.userId,
+                action: 'payment.recorded',
+                targetId: unitId,
+                details: { unitId, amountPiasters: amount },
+              },
+      );
+    } catch (error) {
+      // The same form sent twice at once: the other request recorded it.
+      const repeated = isUniqueConstraintError(error)
+        ? await findRepeatedPayment(workspaceId, payment)
+        : null;
+      if (repeated) {
+        return repeated;
+      }
+      throw error;
+    }
+  });
   if (!result.ok) {
     return result.state;
   }
   revalidatePath(workspacePath(workspaceId), 'layout');
+  if (result.value.duplicate) {
+    return { success: true, message: 'Payment already recorded.' };
+  }
 
   if (receipt.bytes) {
     const attached = await attachPaymentReceipt(
@@ -200,4 +221,78 @@ export async function voidPaymentAction(
 
   revalidatePath(workspacePath(workspaceId), 'layout');
   return { success: true, message: 'Payment cancelled.' };
+}
+
+export async function voidChargeAction(
+  workspaceId: string,
+  ledgerEntryId: string,
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { membership } = await requirePermission(workspaceId, 'payments:record');
+
+  const input = parseFormData(voidSchema, formData);
+  if (!input.ok) {
+    return input.state;
+  }
+  const { reason } = input.value;
+
+  const result = await tryDomainOperation(() =>
+    withAudit(
+      (transaction) =>
+        voidCharge(workspaceId, membership.userId, { ledgerEntryId, reason }, transaction),
+      (reversal) => ({
+        workspaceId,
+        actorId: membership.userId,
+        action: 'charge.voided',
+        targetId: ledgerEntryId,
+        details: {
+          unitId: reversal.unitId,
+          amountPiasters: -reversal.amountPiasters,
+          period: reversal.period,
+          reason,
+        },
+      }),
+    ),
+  );
+  if (!result.ok) {
+    return result.state;
+  }
+
+  revalidatePath(workspacePath(workspaceId), 'layout');
+  return { success: true, message: 'Charge cancelled.' };
+}
+
+export async function chargeAgainAction(
+  workspaceId: string,
+  unitId: string,
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { membership } = await requirePermission(workspaceId, 'payments:record');
+
+  const input = parseFormData(chargeAgainSchema, formData);
+  if (!input.ok) {
+    return input.state;
+  }
+  const { period } = input.value;
+
+  const result = await tryDomainOperation(() =>
+    withAudit(
+      (transaction) => chargeAgain(workspaceId, membership.userId, { unitId, period }, transaction),
+      (charge) => ({
+        workspaceId,
+        actorId: membership.userId,
+        action: 'charge.recharged',
+        targetId: charge.id,
+        details: { unitId, period, amountPiasters: charge.amountPiasters },
+      }),
+    ),
+  );
+  if (!result.ok) {
+    return result.state;
+  }
+
+  revalidatePath(workspacePath(workspaceId), 'layout');
+  return { success: true, message: `Charged ${period} again.` };
 }

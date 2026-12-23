@@ -183,6 +183,29 @@ const DESCRIBERS: Record<string, Describer> = {
       meta: joinMeta(formatEGP(numberOf(details.amountPiasters)), stringOf(details.reason)),
     };
   },
+  'charge.voided': (entry, context) => {
+    const details = detailsOf(entry);
+    return {
+      segments: sentence(context, 'chargeVoided', unitSegment(context, stringOf(details.unitId))),
+      meta: joinMeta(
+        stringOf(details.period),
+        formatEGP(numberOf(details.amountPiasters)),
+        stringOf(details.reason),
+      ),
+    };
+  },
+  'charge.recharged': (entry, context) => {
+    const details = detailsOf(entry);
+    return {
+      segments: sentence(
+        context,
+        'chargeRecharged',
+        strong(stringOf(details.period)),
+        unitSegment(context, stringOf(details.unitId)),
+      ),
+      meta: formatEGP(numberOf(details.amountPiasters)),
+    };
+  },
   'payment.receipt_attached': only('receiptAttached'),
   'expense.voided': (entry, context) => {
     const details = detailsOf(entry);
@@ -257,6 +280,13 @@ const DESCRIBERS: Record<string, Describer> = {
     };
   },
   'resident.ended': only('residentEnded'),
+  'resident.move_in_changed': (entry, context) => {
+    const details = detailsOf(entry);
+    return {
+      segments: sentence(context, 'moveInChanged', unitSegment(context, stringOf(details.unitId))),
+      meta: context.dictionary.activity.meta.movedIn(stringOf(details.from), stringOf(details.to)),
+    };
+  },
   'resident.representative_set': only('representativeSet'),
   'building.created': (entry, context) => ({
     segments: sentence(context, 'buildingCreated', strong(stringOf(detailsOf(entry).name))),

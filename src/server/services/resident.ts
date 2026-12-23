@@ -3,7 +3,7 @@ import { prisma } from '@/server/db';
 import { DomainError } from '@/lib/errors';
 import { runSerializable } from '@/server/transactions';
 import type { AddResidentInput } from '@/lib/validators/resident';
-import { utcMidnight } from '@/lib/dates';
+import { cairoDateOf, startOfCairoDay, utcMidnight } from '@/lib/dates';
 
 export class ResidentError extends DomainError {}
 
@@ -61,7 +61,8 @@ export async function createResidency(workspaceId: string, input: AddResidentInp
         userId: input.userId,
         type: input.type,
         isRepresentative: input.isRepresentative,
-        startDate: input.movedIn ? utcMidnight(input.movedIn) : undefined,
+        // A move-in date is a Cairo calendar day, stored at UTC midnight like other dates.
+        startDate: utcMidnight(input.movedIn ?? cairoDateOf(new Date())),
       },
     });
   }, concurrentChangeError);
@@ -86,6 +87,54 @@ export async function updateUnitRepresentative(workspaceId: string, residencyId:
       where: { id: residency.id },
       data: { isRepresentative: true },
     });
+  }, concurrentChangeError);
+}
+
+/**
+ * Corrects when a resident moved in. Residents see their unit's statement from that Cairo day on,
+ * so a date that defaulted to the day they were added would hide their own older payments.
+ */
+export async function updateMoveInDate(
+  workspaceId: string,
+  residencyId: string,
+  movedIn: string,
+  today = cairoDateOf(new Date()),
+) {
+  return runSerializable(async (transaction) => {
+    const residency = await transaction.unitResident.findFirst({
+      where: { id: residencyId, unit: { workspaceId } },
+      select: { id: true, unitId: true, userId: true, startDate: true, endDate: true },
+    });
+    if (!residency) {
+      throw new ResidentError('Resident not found.');
+    }
+    if (movedIn > today) {
+      throw new ResidentError('The move-in date cannot be in the future.');
+    }
+    if (residency.endDate && movedIn > cairoDateOf(residency.endDate)) {
+      throw new ResidentError('The move-in date must be before the move-out date.');
+    }
+
+    // Someone who left and came back has one residency per stay; they must not overlap.
+    const earlierStay = await transaction.unitResident.findFirst({
+      where: {
+        id: { not: residency.id },
+        unitId: residency.unitId,
+        userId: residency.userId,
+        startDate: { lt: residency.startDate },
+        OR: [{ endDate: null }, { endDate: { gte: startOfCairoDay(movedIn) } }],
+      },
+      select: { id: true },
+    });
+    if (earlierStay) {
+      throw new ResidentError('This date overlaps an earlier stay in this unit.');
+    }
+
+    await transaction.unitResident.update({
+      where: { id: residency.id },
+      data: { startDate: utcMidnight(movedIn) },
+    });
+    return { unitId: residency.unitId, from: cairoDateOf(residency.startDate), to: movedIn };
   }, concurrentChangeError);
 }
 
@@ -152,4 +201,13 @@ export async function getUnitResidents(workspaceId: string, unitId: string) {
     current: residencies.filter((residency) => residency.endDate === null),
     past: residencies.filter((residency) => residency.endDate !== null),
   };
+}
+
+/** Every stay one person has had in one unit, ended ones included, oldest first. */
+export async function listStays(unitId: string, userId: string) {
+  return prisma.unitResident.findMany({
+    where: { unitId, userId },
+    orderBy: { startDate: 'asc' },
+    select: { startDate: true, endDate: true },
+  });
 }

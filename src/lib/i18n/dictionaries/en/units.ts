@@ -29,6 +29,14 @@ export const units = {
       `Floor ${floor} · ${area} m² · ${plural(people, 'person', 'people')}`,
   },
   panel: {
+    moveIn: {
+      button: 'Change move-in date',
+      title: (name: string) => `When did ${name} move in?`,
+      body: 'Residents see their unit’s statement from this day on. Everything before it shows as one carried-over balance, without earlier residents’ payments. If this date is the day they were added to Sakan, set the day they really moved in, so they can see their own older payments.',
+      label: 'Move-in date',
+      save: 'Save date',
+      cancel: 'Cancel',
+    },
     meta: (building: string, floor: number, area: number, occupants: number) =>
       `${building} · floor ${floor} · ${area} m² · ${plural(occupants, 'occupant', 'occupants')}`,
     edit: (number: string) => `Edit ${number}`,

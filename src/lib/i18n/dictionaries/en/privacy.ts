@@ -10,7 +10,7 @@ export const privacy = {
   link: 'Privacy',
   metaTitle: 'Privacy policy',
   title: 'Privacy policy',
-  updated: 'Last updated: 22 December 2026',
+  updated: 'Last updated: 23 December 2026',
   intro:
     'Sakan is an app for running residential buildings and compounds: fees, payments, expenses, maintenance, announcements, polls and chat. This page explains what Sakan stores about you, why, who can see it, and which outside services handle it.',
   contents: 'On this page',
@@ -41,7 +41,7 @@ export const privacy = {
         'Every member sees the other members’ names, email addresses, roles and photos, plus announcements, poll results, building expenses and the building-wide chat.',
         'Private and group chats are visible only to the people in them.',
         'Residents see their own units, statements and balances.',
-        'Anyone linked to a unit sees its full payment history, including entries from before they moved in.',
+        'A resident sees their unit’s account from the day they moved in, as set by the building’s admin. Everything before that shows as one carried-over balance, without earlier residents’ payments or receipts. Someone who left and came back sees their own stays, and one line for the time between. The assistant, Sakai, follows the same rule.',
         'Admins and treasurers see the fees, payments and balances of every unit.',
         'Admins and staff see all maintenance requests. Other members see the requests they opened, requests for their own units, and requests for shared areas.',
         'Only admins see the activity log and manage members, units and invitations.',

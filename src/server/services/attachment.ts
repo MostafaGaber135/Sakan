@@ -6,7 +6,8 @@ import { checkImage, imagePathname } from '@/lib/files';
 import { isFinalStatus } from '@/lib/maintenance';
 import { storeFile } from '@/server/storage';
 import { getMaintenanceRequest, type MaintenanceActor } from '@/server/services/maintenance';
-import { isActiveResident } from '@/server/services/resident';
+import { isActiveResident, listStays } from '@/server/services/resident';
+import { isWithinWindows, stayWindows } from '@/lib/statement-privacy';
 
 export class AttachmentError extends DomainError {}
 
@@ -84,7 +85,7 @@ export async function getViewableAttachment(
 ) {
   const attachment = await prisma.attachment.findFirst({
     where: { id: attachmentId, workspaceId },
-    include: { ledgerEntry: { select: { unitId: true } } },
+    include: { ledgerEntry: { select: { unitId: true, createdAt: true } } },
   });
   if (!attachment) {
     return null;
@@ -103,8 +104,13 @@ export async function getViewableAttachment(
     if (can(actor.role, 'payments:record')) {
       return attachment;
     }
-    const livesThere = await isActiveResident(attachment.ledgerEntry.unitId, actor.userId);
-    return livesThere ? attachment : null;
+    // A resident sees receipts only for payments made while they lived there, like the statement.
+    const { unitId, createdAt } = attachment.ledgerEntry;
+    if (!(await isActiveResident(unitId, actor.userId))) {
+      return null;
+    }
+    const windows = stayWindows(await listStays(unitId, actor.userId));
+    return isWithinWindows(createdAt, windows) ? attachment : null;
   }
 
   return null;
