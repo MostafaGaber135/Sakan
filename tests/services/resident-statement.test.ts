@@ -130,6 +130,44 @@ describe('a resident’s statement', () => {
     expect(JSON.stringify(entries)).not.toContain('Hany');
   });
 
+  it('tells the admin which month a cancelled fee was for, and the later resident nothing', async () => {
+    const { workspaceId, admin, unit, nour, stay } = await setup();
+    await updateMoveInDate(workspaceId, stay.id, '2026-06-01');
+    const may = await prisma.ledgerEntry.create({
+      data: {
+        workspaceId,
+        unitId: unit.id,
+        type: 'CHARGE',
+        period: '2026-04',
+        amountPiasters: 40_000,
+        description: 'Monthly fee 2026-04',
+        createdById: admin.id,
+        createdAt: new Date('2026-04-01T08:00:00Z'),
+      },
+    });
+    await voidCharge(workspaceId, admin.id, { ledgerEntryId: may.id, reason: 'Wrong unit' });
+
+    const forAdmin = await loadUnitStatement(workspaceId, unit.id, as(admin.id, 'ADMIN'));
+    expect(forAdmin.entries.at(-1)?.reverses).toEqual({
+      period: '2026-04',
+      description: 'Monthly fee 2026-04',
+      expenseId: null,
+    });
+
+    const forNour = await loadUnitStatement(workspaceId, unit.id, as(nour.id, 'RESIDENT'));
+    expect(forNour.entries.at(-1)).toMatchObject({ summary: 'adjustment', reverses: null });
+    expect(JSON.stringify(forNour.entries)).not.toContain('2026-04');
+
+    const tool = (userId: string, role: MemberRole) =>
+      runAssistantTool({ workspaceId, userId, role, now: new Date() }, 'unit_statement', {
+        unitNumber: '101',
+      });
+    expect((await tool(admin.id, 'ADMIN')).content).toContain('"cancelsPeriod":"2026-04"');
+    const residentText = (await tool(nour.id, 'RESIDENT')).content;
+    expect(residentText).not.toContain('cancelsPeriod');
+    expect(residentText).not.toContain('2026-04');
+  });
+
   it('gives receipts only for payments made during the resident’s own stay', async () => {
     const { workspaceId, nour, stay, hanyReceipt, nourReceipt } = await setup();
     const resident = { userId: nour.id, role: 'RESIDENT' as const };

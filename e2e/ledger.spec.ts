@@ -52,9 +52,13 @@ test.describe('ledger', () => {
     await dialog.getByLabel('Reason').fill('Charged by mistake');
     await dialog.getByRole('button', { name: 'Cancel it' }).click();
     await expect(dialog).toBeHidden();
-    await expect(
-      page.getByRole('row', { name: /Charge cancelled.*Charged by mistake/ }),
-    ).toBeVisible();
+    // Newest first: the cancellation just made.
+    const cancellation = page
+      .getByRole('row', { name: /Charge cancelled: 2026-10.*Charged by mistake/ })
+      .first();
+    await expect(cancellation).toBeVisible();
+    // The note is typed by a person, in either language: isolated from the text around it.
+    await expect(cancellation.locator('bdi', { hasText: 'Charged by mistake' })).toHaveCount(1);
 
     await page
       .getByRole('row', { name: /Monthly fee — 2026-10/ })

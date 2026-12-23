@@ -72,6 +72,7 @@ type Row = {
   expenseId: string | null;
   reversesId: string | null;
   reversal: { id: string } | null;
+  reverses?: { period: string | null; description: string; expenseId: string | null } | null;
   description: string;
   createdBy: unknown;
   attachments: unknown[];
@@ -135,6 +136,19 @@ describe('residentStatement', () => {
       createdBy: null,
       attachments: [],
     });
+  });
+
+  it('never says which month an earlier occupant’s cancelled charge was for', () => {
+    const old = entry('2026-04-01T08:00:00Z', 1000, { period: '2026-04' });
+    const cancel = entry('2026-06-10T08:00:00Z', -1000, {
+      reversesId: old.id,
+      reverses: { period: '2026-04', description: 'Monthly fee — 2026-04', expenseId: null },
+      description: 'Charged to the wrong owner',
+    });
+    const rows = residentStatement(withBalances([old, cancel]), stayWindows(STAY));
+
+    expect(rows[1]).toMatchObject({ summary: 'adjustment', reverses: null, period: null });
+    expect(JSON.stringify(rows)).not.toContain('2026-04');
   });
 
   it('keeps a cancellation of the resident’s own entry as it is', () => {

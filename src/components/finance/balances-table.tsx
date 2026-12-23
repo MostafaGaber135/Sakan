@@ -34,6 +34,7 @@ type BalancesTableProps = {
   sort: { column: 'unit' | 'balance'; direction: SortDirection };
   sortHref: (column: 'unit' | 'balance') => string;
   recordHref: (unitId: string) => string;
+  statementHref: (unitId: string) => string;
   totals: { owedPiasters: number; creditPiasters: number; netPiasters: number };
   footer: ReactNode;
 };
@@ -44,6 +45,7 @@ export async function BalancesTable({
   sort,
   sortHref,
   recordHref,
+  statementHref,
   totals,
   footer,
 }: BalancesTableProps) {
@@ -74,7 +76,15 @@ export async function BalancesTable({
           <MotionRows>
             {rows.map((row) => (
               <MotionTr key={row.id} selected={row.id === selectedUnitId}>
-                <Td className="font-medium">{row.label}</Td>
+                <Td className="font-medium">
+                  <Link
+                    href={statementHref(row.id)}
+                    prefetch={false}
+                    className="text-text no-underline hover:underline"
+                  >
+                    {row.label}
+                  </Link>
+                </Td>
                 <Td>{row.representative?.name ?? <span className="text-text-3">—</span>}</Td>
                 <Td className="whitespace-nowrap">
                   {row.lastPaymentAt ? (

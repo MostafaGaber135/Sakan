@@ -17,6 +17,7 @@ import { SearchInput } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { MobileHeader } from '@/components/shell/mobile-header';
 import { StagePill } from '@/components/maintenance/request-pills';
+import { isolate } from '@/lib/bidi';
 
 function ResultGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -114,7 +115,7 @@ export default async function SearchPage({
               key={unit.id}
               href={unitStatementPath(workspaceId, unit.id)}
               title={unit.number}
-              meta={text.unitMeta(unit.building.name, unit.floor)}
+              meta={text.unitMeta(isolate(unit.building.name), unit.floor)}
             />
           ))}
         </ResultGroup>

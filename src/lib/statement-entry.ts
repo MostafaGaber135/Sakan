@@ -2,6 +2,7 @@ import type { SplitMethod } from '@/generated/prisma/client';
 import { explainShare, type SplittableUnit } from '@/lib/expense-split';
 import { calculateMonthlyFee, formatAmount, formatEGP, type FeePlanInput } from '@/lib/money';
 import { en } from '@/lib/i18n/dictionaries/en';
+import { isolate } from '@/lib/bidi';
 
 const SHARE_PREFIX = 'Share of: ';
 const DEFAULT_PAYMENT_DESCRIPTION = 'Payment';
@@ -25,6 +26,8 @@ type DescribedEntry = {
   period: string | null;
   expense: { amountPiasters: number; splitMethod: SplitMethod | null } | null;
   reversesId?: string | null;
+  /** The entry a reversal cancels. Left out of a resident's neutral adjustment line. */
+  reverses?: { period: string | null; description: string; expenseId: string | null } | null;
 };
 
 type DescribeContext = {
@@ -33,6 +36,24 @@ type DescribeContext = {
   feePlan: FeePlanInput | null;
   splitUnits: SplittableUnit[];
 };
+
+function billTitle(description: string) {
+  return description.startsWith(SHARE_PREFIX)
+    ? description.slice(SHARE_PREFIX.length)
+    : description;
+}
+
+/** "Charge cancelled: 2026-12", or the bill's name for a share of a bill. */
+function cancelledChargeTitle(entry: DescribedEntry, text: EntryText) {
+  const cancelled = entry.reverses;
+  if (cancelled?.period) {
+    return text.chargeCancelledFor(cancelled.period);
+  }
+  if (cancelled?.expenseId && cancelled.description) {
+    return text.chargeCancelledFor(isolate(billTitle(cancelled.description)));
+  }
+  return text.chargeCancelled;
+}
 
 function monthlyFeeDetail(entry: DescribedEntry, context: DescribeContext, text: EntryText) {
   const plan = context.feePlan;
@@ -68,7 +89,8 @@ export function describeStatementEntry(
 ) {
   if (entry.reversesId) {
     // A reversal's description holds the reason; it gives back a payment or takes back a charge.
-    const title = entry.amountPiasters > 0 ? text.paymentCancelled : text.chargeCancelled;
+    const title =
+      entry.amountPiasters > 0 ? text.paymentCancelled : cancelledChargeTitle(entry, text);
     return { title, detail: entry.description };
   }
   if (entry.period) {
@@ -76,9 +98,7 @@ export function describeStatementEntry(
   }
   if (entry.expense) {
     return {
-      title: entry.description.startsWith(SHARE_PREFIX)
-        ? entry.description.slice(SHARE_PREFIX.length)
-        : entry.description,
+      title: billTitle(entry.description),
       detail: shareDetail(entry, context, text),
     };
   }

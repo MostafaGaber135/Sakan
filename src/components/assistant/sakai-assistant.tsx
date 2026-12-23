@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { RotateCcw } from 'lucide-react';
 import type { MemberRole } from '@/generated/prisma/client';
+import { cx } from '@/lib/class-names';
 import { useDictionary } from '@/components/i18n/locale-provider';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
@@ -13,31 +14,33 @@ import { SakaiMessages } from './sakai-messages';
 import { SakaiSuggestions } from './sakai-suggestions';
 import { useSakai } from './use-sakai';
 
-// Chat pages use this corner for their send box, and Sakai can't read chats anyway.
+// Sakai can't read chats, so chat pages don't offer it.
 const CHAT_PATH = /\/workspaces\/[^/]+\/chat(\/|$)/;
 
-export function SakaiAssistant({ workspaceId, role }: { workspaceId: string; role: MemberRole }) {
+const OpenSakai = createContext<(() => void) | null>(null);
+
+/**
+ * Holds Sakai's conversation for the whole workspace, so it survives moving between pages. Its
+ * buttons sit in the top bar and in each page's phone header, never over the page, so they can't
+ * cover a table's numbers at any scroll position.
+ */
+export function SakaiAssistant({
+  workspaceId,
+  role,
+  children,
+}: {
+  workspaceId: string;
+  role: MemberRole;
+  children: ReactNode;
+}) {
   const text = useDictionary().assistant;
-  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const sakai = useSakai(workspaceId);
   const busy = sakai.status !== 'idle';
 
-  if (CHAT_PATH.test(pathname)) {
-    return null;
-  }
-
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={text.open}
-        title={text.open}
-        className="fixed inset-e-4 bottom-20 z-20 rounded-full shadow-3 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:inset-e-8 md:bottom-8"
-      >
-        <SakaiLogo size={56} />
-      </button>
+    <OpenSakai.Provider value={() => setOpen(true)}>
+      {children}
       <Modal
         open={open}
         onClose={() => setOpen(false)}
@@ -83,6 +86,44 @@ export function SakaiAssistant({ workspaceId, role }: { workspaceId: string; rol
           <SakaiComposer busy={busy} onAsk={sakai.ask} />
         </div>
       </Modal>
-    </>
+    </OpenSakai.Provider>
+  );
+}
+
+/**
+ * Opens Sakai. "bar" is the desktop top bar's labelled button; "header" is the round button at the
+ * end of a phone page's header. Shows nothing where Sakai is off or on chat pages.
+ */
+export function SakaiLauncher({
+  placement,
+  className,
+}: {
+  placement: 'bar' | 'header';
+  className?: string;
+}) {
+  const open = useContext(OpenSakai);
+  const text = useDictionary().assistant;
+  const pathname = usePathname();
+  if (!open || CHAT_PATH.test(pathname)) {
+    return null;
+  }
+  return (
+    <button
+      type="button"
+      onClick={open}
+      aria-label={text.open}
+      title={text.open}
+      data-sakai-launcher={placement}
+      className={cx(
+        'shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+        placement === 'bar'
+          ? 'flex h-9 items-center gap-2 border border-border ps-1 pe-3 text-sm font-medium text-text hover:bg-surface-2'
+          : 'grid size-11 place-items-center',
+        className,
+      )}
+    >
+      <SakaiLogo size={placement === 'bar' ? 28 : 32} />
+      {placement === 'bar' && <span aria-hidden>{text.open}</span>}
+    </button>
   );
 }

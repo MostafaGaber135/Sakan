@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { getDictionary } from '@/server/i18n';
+import { SakaiLauncher } from '@/components/assistant/sakai-assistant';
 
 type MobileHeaderProps = {
   title: ReactNode;
@@ -26,6 +27,7 @@ export async function MobileHeader({ title, backHref, action }: MobileHeaderProp
       )}
       <h1 className="min-w-0 flex-1 truncate text-mobile-title">{title}</h1>
       {action}
+      <SakaiLauncher placement="header" />
     </header>
   );
 }

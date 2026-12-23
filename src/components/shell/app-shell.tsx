@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
-import { cx } from '@/lib/class-names';
 import { mobileTabs, moreGroups, sidebarGroups } from '@/lib/navigation';
 import type { loadWorkspaceShell } from '@/server/shell';
-import { SakaiAssistant } from '@/components/assistant/sakai-assistant';
+import { SakaiAssistant, SakaiLauncher } from '@/components/assistant/sakai-assistant';
 import { MobileNav } from './mobile-nav';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
@@ -13,12 +12,14 @@ export function AppShell({ shell, children }: { shell: WorkspaceShell; children:
   const groups = sidebarGroups(shell.nav);
   const items = groups.flatMap((group) => group.items);
 
-  return (
-    <div
-      data-assistant={shell.assistant || undefined}
-      className="group/shell flex min-h-dvh flex-col bg-bg"
-    >
-      <Topbar user={shell.user} workspace={shell.current} workspaces={shell.workspaces} />
+  const page = (
+    <div className="flex min-h-dvh flex-col bg-bg">
+      <Topbar
+        user={shell.user}
+        workspace={shell.current}
+        workspaces={shell.workspaces}
+        end={shell.assistant && <SakaiLauncher placement="bar" />}
+      />
       <div className="flex flex-1 items-start">
         <Sidebar
           groups={groups}
@@ -26,11 +27,8 @@ export function AppShell({ shell, children }: { shell: WorkspaceShell; children:
           workspaceSummary={shell.summary}
         />
         <main
-          className={cx(
-            'flex min-w-0 flex-1 flex-col gap-6 px-4 pt-4 md:px-10 md:pt-7',
-            // Room below the last item, so the tab bar and Sakai's button never cover it.
-            shell.assistant ? 'page-bottom-assistant' : 'page-bottom-tabs',
-          )}
+          // Room below the last item, so the tab bar never covers it.
+          className="flex min-w-0 flex-1 flex-col gap-6 px-4 pt-4 page-bottom-tabs md:px-10 md:pt-7"
         >
           {children}
         </main>
@@ -41,7 +39,14 @@ export function AppShell({ shell, children }: { shell: WorkspaceShell; children:
         allItems={items}
         user={shell.user}
       />
-      {shell.assistant && <SakaiAssistant workspaceId={shell.current.id} role={shell.role} />}
     </div>
+  );
+
+  return shell.assistant ? (
+    <SakaiAssistant workspaceId={shell.current.id} role={shell.role}>
+      {page}
+    </SakaiAssistant>
+  ) : (
+    page
   );
 }
