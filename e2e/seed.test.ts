@@ -5,26 +5,30 @@ import { updateFeePlan } from '@/server/services/ledger';
 import { calculateMonthlyFee } from '@/lib/money';
 import { recordExpense } from '@/server/services/expense';
 import { recordAudit } from '@/server/services/audit';
+import { assertSeedDatabase } from './database-guard';
+
+// The seed config checks this before loading the file; check again in case it is run another way.
+assertSeedDatabase();
 
 const PASSWORD = 'password123';
 
 const PEOPLE = [
-  ['Mostafa Gaber', 'mostafa.gaber@gmail.com', 'ADMIN'],
-  ['Laila Gaber', 'laila.gaber@gmail.com', 'RESIDENT'],
-  ['Mariam Adel', 'mariam.adel@gmail.com', 'TREASURER'],
-  ['Ahmed Samir', 'ahmed.samir@gmail.com', 'STAFF'],
-  ['Hassan Fathy', 'hassan.fathy.nt@gmail.com', 'STAFF'],
-  ['Karim Mansour', 'karim.mansour@yahoo.com', 'RESIDENT'],
-  ['Nour El-Sayed', 'nour.elsayed@gmail.com', 'RESIDENT'],
-  ['Yasmin Farouk', 'yasmin.farouk@gmail.com', 'RESIDENT'],
-  ['Omar Khaled', 'omar.khaled@hotmail.com', 'RESIDENT'],
-  ['Salma Ibrahim', 'salma.ibrahim@gmail.com', 'RESIDENT'],
-  ['Mahmoud Abdel Rahman', 'mahmoud.ar@gmail.com', 'RESIDENT'],
-  ['Heba Mostafa', 'heba.mostafa@gmail.com', 'RESIDENT'],
-  ['Tarek Nabil', 'tarek.nabil@gmail.com', 'RESIDENT'],
-  ['Dina Hamdy', 'dina.hamdy@gmail.com', 'RESIDENT'],
-  ['Sherif Lotfy', 'sherif.lotfy@gmail.com', 'RESIDENT'],
-  ['Rania Youssef', 'rania.youssef@gmail.com', 'RESIDENT'],
+  ['Mostafa Gaber', 'mostafa.gaber@example.com', 'ADMIN'],
+  ['Laila Gaber', 'laila.gaber@example.com', 'RESIDENT'],
+  ['Mariam Adel', 'mariam.adel@example.com', 'TREASURER'],
+  ['Ahmed Samir', 'ahmed.samir@example.com', 'STAFF'],
+  ['Hassan Fathy', 'hassan.fathy.nt@example.com', 'STAFF'],
+  ['Karim Mansour', 'karim.mansour@example.com', 'RESIDENT'],
+  ['Nour El-Sayed', 'nour.elsayed@example.com', 'RESIDENT'],
+  ['Yasmin Farouk', 'yasmin.farouk@example.com', 'RESIDENT'],
+  ['Omar Khaled', 'omar.khaled@example.com', 'RESIDENT'],
+  ['Salma Ibrahim', 'salma.ibrahim@example.com', 'RESIDENT'],
+  ['Mahmoud Abdel Rahman', 'mahmoud.ar@example.com', 'RESIDENT'],
+  ['Heba Mostafa', 'heba.mostafa@example.com', 'RESIDENT'],
+  ['Tarek Nabil', 'tarek.nabil@example.com', 'RESIDENT'],
+  ['Dina Hamdy', 'dina.hamdy@example.com', 'RESIDENT'],
+  ['Sherif Lotfy', 'sherif.lotfy@example.com', 'RESIDENT'],
+  ['Rania Youssef', 'rania.youssef@example.com', 'RESIDENT'],
 ] as const;
 
 const UNITS = [
@@ -85,7 +89,7 @@ test('seed Nile Tower', async () => {
   const workspace = await prisma.workspace.create({
     data: {
       name: 'Nile Tower, Zamalek',
-      address: '26 Abu El Feda St, Zamalek, Cairo',
+      address: '9 Lotus Garden Lane, Zamalek, Cairo',
       createdAt: at('2026-03-03T09:00:00Z'),
     },
   });
@@ -202,7 +206,7 @@ test('seed Nile Tower', async () => {
   const announcements = [
     [
       'Water cut on Tuesday 3 Nov, 10:00 AM – 2:00 PM',
-      'The water company is replacing the main valve on Abu El Feda St. Fill your tanks the night before. The building pump will be off during the cut.',
+      'The water company is replacing the main valve on our street. Fill your tanks the night before. The building pump will be off during the cut.',
       admin,
       true,
       '2026-10-31T12:05:00Z',
@@ -462,7 +466,7 @@ test('seed Nile Tower', async () => {
     data: [
       {
         workspaceId,
-        email: 'youssef.hany@gmail.com',
+        email: 'youssef.hany@example.com',
         role: 'RESIDENT',
         token: 'seed-token-1',
         invitedById: admin,
@@ -471,7 +475,7 @@ test('seed Nile Tower', async () => {
       },
       {
         workspaceId,
-        email: 'engy.ramadan@yahoo.com',
+        email: 'engy.ramadan@example.com',
         role: 'RESIDENT',
         token: 'seed-token-2',
         invitedById: admin,
@@ -524,7 +528,9 @@ test('seed Nile Tower', async () => {
     data: { unitId: madinatyUnit.id, userId: admin, type: 'OWNER', isRepresentative: true },
   });
 
-  console.log(`Seeded workspace ${workspaceId}. Sign in as mostafa.gaber@gmail.com / ${PASSWORD}`);
+  console.log(
+    `Seeded workspace ${workspaceId}. Sign in as mostafa.gaber@example.com / ${PASSWORD}`,
+  );
 }, 120_000);
 
 // After the reset above, so both demo workspaces (DEMO_ENABLED=true in serve.sh) are there for

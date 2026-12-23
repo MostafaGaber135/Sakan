@@ -15,6 +15,7 @@ export default defineConfig({
   test: {
     root,
     include: ['e2e/seed.test.ts'],
+    setupFiles: ['./e2e/seed-setup.ts'],
     globals: true,
     environment: 'node',
     env: parse(readFileSync(`${root}.env.test`)),

@@ -1,26 +1,33 @@
 # Sakan
 
+Sakan runs a residential building or compound in Arabic and English: fees and a running ledger per unit, shared expenses, maintenance requests, announcements, polls and chat, with what each person sees decided by their role.
+
+**Live demo: https://sakan-chi.vercel.app** — no account needed. Choose **Try as an admin** or **Try as a resident** on the sign-in page. The demo buildings hold invented data and refuse every change.
+
 [![CI](https://github.com/MostafaGaber135/Sakan/actions/workflows/ci.yml/badge.svg)](https://github.com/MostafaGaber135/Sakan/actions/workflows/ci.yml)
 
-Sakan is a management platform for residential buildings and compounds, in Arabic and English. One workspace is one building or compound. Admins, the treasurer, staff and residents each see and do only what their role allows.
+## Screenshots
 
-**Live:** https://sakan-chi.vercel.app — try it without an account with the demo buttons on the sign-in page.
+All screenshots come from the public demo, with invented people and numbers.
+
+| Dashboard                                                                                                                | Finance                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| ![Admin dashboard with the fund, amounts owed, expenses by category and pinned announcements](docs/images/dashboard.png) | ![Finance page with the fee plan and every unit's balance](docs/images/finance.png)          |
+| **Unit statement**                                                                                                       | **Arabic, on a phone**                                                                       |
+| ![A unit's statement with charges, payments and a running balance](docs/images/statement.png)                            | ![The dashboard in Arabic, right to left, on a 390 px screen](docs/images/arabic-mobile.png) |
 
 ## Features
 
-- **Workspaces, roles and invitations.** Four roles (admin, treasurer, staff, resident) backed by a single permission table that both the server and the UI read. Members join by email invitation, and a workspace can never lose its last admin.
-- **Buildings, units and residents.** Several owners and tenants per unit, with one representative who votes for the unit. Residency history is kept when people move out.
-- **Fees and the ledger.** Fixed or per-square-metre fee plans, monthly charges, payments with receipts, and a running statement per unit. The ledger is append-only, enforced by the database. A wrong payment or charge is cancelled with a linked opposite entry and a reason, and a cancelled month can be charged again by hand. A repeated payment request records one payment.
-- **Residents see their own time.** A resident sees their unit's statement from the day they moved in (an admin can correct the date), with everything earlier as one carried-over balance. Admins and treasurers see everything.
-- **Expenses and shared bills.** Bills can be split equally, by area or by number of occupants. Every resident sees where the money went.
-- **Maintenance.** Requests move through a fixed set of states, can be assigned to staff, and carry comments and photos.
-- **Announcements and polls.** Pinned announcements, and polls with one vote per unit whose results update live.
-- **Emails and scheduled jobs.** Invitations, password reset, email verification and change, monthly charges on the 1st and payment reminders on the 10th.
-- **Profile.** Photo, name, email, password, signed-in devices, and account deletion.
-- **Activity log.** Admins see who did what: payments, cancelled charges, expenses, role changes, residents, polls and more.
-- **Chat, notifications and the assistant.** Building and private chats, in-app and push notifications, and Sakai, an assistant (Claude) that answers questions from the data the person's role can already see.
-- **Arabic and English.** Right-to-left Arabic and English throughout, with Cairo time and Arabic digits where they belong.
-- **Public demo.** Two read-only demo buildings, one Arabic and one English, that refresh themselves and refuse every change.
+- **Roles.** Admin, treasurer, staff and resident, from one permission table that both the server and the UI read. Members join by email invitation, and a workspace can never lose its last admin.
+- **Buildings, units and residents.** Owners and tenants per unit, one representative who votes for the unit, and residency history when people move.
+- **Fees and an append-only ledger.** Fixed or per-square-metre fees, monthly charges, payments with receipts and a running statement per unit. Mistakes are corrected with linked opposite entries, never edits.
+- **Residents see their own time.** A resident's statement starts on the day they moved in, with everything earlier as one carried-over balance.
+- **Shared expenses.** Bills split equally, by area or by number of occupants, visible to every resident.
+- **Maintenance.** Requests with states, assignment to staff, comments and photos.
+- **Announcements, polls and chat.** Pinned announcements, one vote per unit with live results, building and private chats, in-app and push notifications.
+- **Assistant.** Sakai (Claude) answers questions using only the data the person's role can already see.
+- **Emails and scheduled jobs.** Invitations, verification, password reset, monthly charges on the 1st and payment reminders on the 10th.
+- **Arabic and English.** Right-to-left Arabic throughout, Cairo time and Arabic digits where they belong.
 
 ## Tech stack
 
@@ -28,13 +35,33 @@ Sakan is a management platform for residential buildings and compounds, in Arabi
 | ---------- | ------------------------------------------------------------- |
 | Framework  | Next.js 16 (App Router, Server Actions), React 19, TypeScript |
 | Database   | PostgreSQL on Neon, Prisma 7 with the `pg` driver adapter     |
-| Auth       | Better Auth (email and password, verification, reset)         |
+| Auth       | Better Auth (email and password, Google, verification, reset) |
 | Validation | Zod 4                                                         |
+| Styling    | Tailwind CSS 4, Motion                                        |
 | Files      | Vercel Blob (private store)                                   |
 | Email      | Resend                                                        |
 | Tests      | Vitest against a real PostgreSQL database, Playwright         |
 | CI         | GitHub Actions                                                |
 | Hosting    | Vercel, with Vercel Cron                                      |
+
+## Tests
+
+Services are tested against a real PostgreSQL database rather than mocks; only Blob storage and email are mocked. The suite covers permissions and tenant isolation, money parsing and splitting, the append-only ledger and cancelled charges, repeated payments, what each resident may see, the maintenance state machine, concurrent writes, scheduled jobs running twice, rate limits and the activity log.
+
+Playwright runs against a production build: regression checks, the ledger, the public demo, a check that pages render only once after hydration, and every route as each role at 390 and 1440 px without errors or sideways scrolling.
+
+CI runs lint, type-check, Vitest and the build, and a second job runs Playwright, each against a throwaway PostgreSQL database.
+
+```bash
+pnpm test:db:migrate   # apply migrations to sakan_test
+pnpm test              # Vitest
+pnpm test:e2e:seed     # fill sakan_test with the end-to-end data
+pnpm build
+sh e2e/serve.sh        # in another terminal: the app on port 3100, reading .env.test
+pnpm test:e2e          # Playwright
+```
+
+`docs/claude-testing-guide.md` describes the test data, the roles and a manual checklist.
 
 ## Design decisions
 
@@ -119,38 +146,6 @@ Set `DEMO_ENABLED=true` and run `pnpm demo:seed` to create the two demo workspac
 | `pnpm test:e2e`        | Run Playwright against the app on port 3100                 |
 | `pnpm demo:seed`       | Create or refresh both demo workspaces (Arabic and English) |
 | `pnpm format`          | Format with Prettier                                        |
-
-## Tests
-
-Services are tested against a real PostgreSQL database rather than mocks. Before each test, the helpers truncate every table.
-
-The suite covers:
-
-- permissions and tenant isolation;
-- money parsing and splitting;
-- the maintenance state machine;
-- concurrent writes;
-- scheduled jobs running twice;
-- rate limits;
-- the activity log.
-
-- the append-only ledger, cancelled charges, repeated payments and what each resident may see.
-
-Only external services, Blob storage and email, are mocked.
-
-End-to-end tests use Playwright against a production build on port 3100 that reads `.env.test`:
-
-```bash
-pnpm test:db:migrate
-pnpm test:e2e:seed
-pnpm build
-sh e2e/serve.sh        # in another terminal
-pnpm test:e2e
-```
-
-`e2e/screens.spec.ts` opens every route as each role at 390 and 1440 px and checks that it loads, shows its heading, raises no errors and does not scroll sideways. `E2E_SCREENSHOTS=1` also saves full-page screenshots to `docs/screenshots`.
-
-CI runs lint, type-check, Vitest and the build, and a second job runs Playwright, each against a throwaway PostgreSQL database.
 
 ## Deploying
 

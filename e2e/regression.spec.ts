@@ -71,7 +71,7 @@ test.describe('auth', () => {
 
   test('a wrong password keeps the typed password and shows an inline error', async ({ page }) => {
     await page.goto('/sign-in');
-    await page.getByLabel('Email').fill('mostafa.gaber@gmail.com');
+    await page.getByLabel('Email').fill('mostafa.gaber@example.com');
     await page.getByLabel('Password', { exact: true }).fill('Wrong-password-1');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
@@ -855,7 +855,7 @@ test.describe('platform', () => {
     await page.goto('/sign-in');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
-    await page.getByLabel(/Email|البريد/).fill('mostafa.gaber@gmail.com');
+    await page.getByLabel(/Email|البريد/).fill('mostafa.gaber@example.com');
     await page.getByLabel(/^(Password|كلمة المرور)$/).fill(DEMO_PASSWORD);
     await page.getByRole('button', { name: /^(Sign in|تسجيل الدخول)$/ }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
@@ -893,7 +893,7 @@ test.describe('platform', () => {
 
   test('seeded accounts still sign in with the demo password', async ({ page }) => {
     await page.goto('/sign-in');
-    await page.getByLabel('Email').fill('mariam.adel@gmail.com');
+    await page.getByLabel('Email').fill('mariam.adel@example.com');
     await page.getByLabel('Password', { exact: true }).fill(DEMO_PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).not.toHaveURL(/\/sign-in/);
