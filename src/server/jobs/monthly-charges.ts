@@ -3,7 +3,7 @@ import { prisma } from '@/server/db';
 import { periodOf } from '@/lib/money';
 import { generateMonthlyCharges } from '@/server/services/ledger';
 import { withAudit } from '@/server/services/audit';
-import { DEMO_WORKSPACE_ID } from '@/lib/demo';
+import { ALL_DEMO_WORKSPACE_IDS } from '@/lib/demo';
 
 type WorkspaceResult =
   | { workspaceId: string; created: number; skipped: number }
@@ -38,7 +38,7 @@ export async function runMonthlyCharges(now = new Date()) {
   const period = periodOf(now);
   // The demo building adds its own charges when it refreshes (see server/demo/refresh.ts).
   const plans = await prisma.feePlan.findMany({
-    where: { workspaceId: { not: DEMO_WORKSPACE_ID } },
+    where: { workspaceId: { notIn: ALL_DEMO_WORKSPACE_IDS } },
     select: { workspaceId: true },
   });
 

@@ -2,14 +2,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { NextRequest } from 'next/server';
 import { prisma } from '@/server/db';
 import { auth } from '@/server/auth/auth';
-import {
-  DEMO_ADMIN_ID,
-  DEMO_READ_ONLY_MESSAGE,
-  DEMO_RESIDENT_ID,
-  DEMO_WORKSPACE_ID,
-} from '@/lib/demo';
+import { DEMO_READ_ONLY_MESSAGE } from '@/lib/demo';
 import { addMember, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
-import { databaseFingerprint, freshRequest, seedDemo, sessionCookieFor } from './fixtures';
+import {
+  ALL_DEMO_USER_IDS,
+  AR,
+  EN,
+  databaseFingerprint,
+  freshRequest,
+  seedDemo,
+  sessionCookieFor,
+} from './fixtures';
 
 const request = vi.hoisted(() => ({ current: { cookie: '', referer: null, ip: '' } as never }));
 const claude = vi.hoisted(() => ({ calls: 0 }));
@@ -42,18 +45,31 @@ const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'] as const;
 
 type Handler = (request: Request, context: { params: Promise<unknown> }) => Promise<Response>;
 
-/** Fills every dynamic segment a route might have. */
-const PARAMS = {
-  workspaceId: DEMO_WORKSPACE_ID,
-  chatId: 'demo-chat-building',
-  messageId: 'demo-chat-building-message-1',
-  attachmentId: 'missing',
-  userId: DEMO_ADMIN_ID,
-  name: 'missing',
-  all: ['update-user'],
-};
+/** Fills every dynamic segment a route might have, in one demo workspace. */
+function paramsFor(copy: typeof AR, userId: string) {
+  return {
+    workspaceId: copy.workspaceId,
+    chatId: copy.id('chat-building'),
+    messageId: copy.id('chat-building-message-1'),
+    attachmentId: 'missing',
+    userId,
+    name: 'missing',
+    all: ['update-user'],
+  };
+}
 
-function urlFor(path: string) {
+const PARAMS = paramsFor(AR, AR.admin);
+
+/** Every account a visitor can sign in as, in both languages. */
+const LOGINS = [
+  ['Arabic admin', AR, AR.admin],
+  ['Arabic resident', AR, AR.resident],
+  ['English admin', EN, EN.admin],
+  ['English resident', EN, EN.resident],
+] as const;
+
+function urlFor(path: string, params: ReturnType<typeof paramsFor> = PARAMS) {
+  const PARAMS = params;
   const route = path
     .replace('../../src/app', '')
     .replace('/route.ts', '')
@@ -67,7 +83,7 @@ function urlFor(path: string) {
   return `http://localhost:3000${route}`;
 }
 
-async function demoCookie(userId = DEMO_ADMIN_ID) {
+async function demoCookie(userId = AR.admin) {
   const cookie = await sessionCookieFor(userId);
   request.current = { ...freshRequest(), cookie } as never;
   return cookie;
@@ -95,34 +111,40 @@ beforeEach(() => {
 });
 
 describe('route handlers', () => {
-  it('refuse every write from a demo visitor, except asking Sakai', async () => {
-    const cookie = await demoCookie();
-    const before = await databaseFingerprint();
-    const answers: Record<string, number> = {};
+  it.each(LOGINS)(
+    'refuse every write from the %s, except asking Sakai',
+    async (_who, copy, userId) => {
+      const cookie = await demoCookie(userId);
+      const params = paramsFor(copy, userId);
+      const before = await databaseFingerprint();
+      const answers: Record<string, number> = {};
 
-    for (const [path, load] of Object.entries(ROUTE_MODULES)) {
-      const routeModule = await load();
-      for (const method of WRITE_METHODS) {
-        const handler = routeModule[method] as Handler | undefined;
-        if (!handler || path.includes('/api/auth/') || path.includes('/assistant/')) {
-          continue;
+      for (const [path, load] of Object.entries(ROUTE_MODULES)) {
+        const routeModule = await load();
+        for (const method of WRITE_METHODS) {
+          const handler = routeModule[method] as Handler | undefined;
+          if (!handler || path.includes('/api/auth/') || path.includes('/assistant/')) {
+            continue;
+          }
+          const response = await handler(
+            new Request(urlFor(path, params), {
+              method,
+              headers: { cookie, 'content-type': 'application/json' },
+              body: JSON.stringify({ type: 'blob.generate-client-token', payload: {} }),
+            }),
+            { params: Promise.resolve(params) },
+          );
+          answers[`${method} ${urlFor(path, params)}`] = response.status;
         }
-        const response = await handler(
-          new Request(urlFor(path), {
-            method,
-            headers: { cookie, 'content-type': 'application/json' },
-            body: JSON.stringify({ type: 'blob.generate-client-token', payload: {} }),
-          }),
-          { params: Promise.resolve(PARAMS) },
-        );
-        answers[`${method} ${urlFor(path)}`] = response.status;
       }
-    }
 
-    expect(Object.keys(answers).length).toBeGreaterThanOrEqual(2);
-    expect(Object.values(answers).every((status) => status === 403)).toBe(true);
-    expect(await databaseFingerprint()).toEqual(before);
-  });
+      expect(Object.keys(answers).length).toBeGreaterThanOrEqual(2);
+      expect(Object.values(answers).every((status) => status === 403)).toBe(true);
+      expect(await databaseFingerprint()).toEqual(before);
+    },
+    // The first run loads every route module.
+    120_000,
+  );
 
   it('answer a refused write with the demo message', async () => {
     const cookie = await demoCookie();
@@ -143,15 +165,15 @@ describe('route handlers', () => {
 
   it('let a demo visitor GET, without leaving "last seen" behind', async () => {
     await demoCookie();
-    const before = await prisma.user.findUniqueOrThrow({ where: { id: DEMO_ADMIN_ID } });
+    const before = await prisma.user.findUniqueOrThrow({ where: { id: AR.admin } });
     const { GET } = await import('@/app/api/workspaces/[workspaceId]/chat/activity/route');
 
     const response = await GET(new Request('http://localhost:3000/activity'), {
-      params: Promise.resolve({ workspaceId: DEMO_WORKSPACE_ID }),
+      params: Promise.resolve({ workspaceId: AR.workspaceId }),
     });
 
     expect(response.status).toBe(200);
-    const after = await prisma.user.findUniqueOrThrow({ where: { id: DEMO_ADMIN_ID } });
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: AR.admin } });
     expect(after.lastSeenAt).toEqual(before.lastSeenAt);
   });
 });
@@ -169,14 +191,26 @@ describe('Sakai in the demo', () => {
   }
 
   it('answers from canned text without calling Claude, even with no API key', async () => {
-    await demoCookie(DEMO_RESIDENT_ID);
+    await demoCookie(AR.resident);
 
-    const response = await ask(DEMO_WORKSPACE_ID, 'كام رصيد وحدتي؟');
+    const response = await ask(AR.workspaceId, 'كام رصيد وحدتي؟');
     const body = await response.text();
 
     expect(response.status).toBe(200);
     expect(body).toContain('كشف حساب');
     expect(body).toContain('"type":"done"');
+    expect(claude.calls).toBe(0);
+  });
+
+  it('answers in the language of the demo workspace being asked', async () => {
+    await demoCookie(EN.resident);
+    const english = await (await ask(EN.workspaceId, 'كام رصيد وحدتي؟')).text();
+    expect(english).toContain('statement');
+    expect(english).not.toMatch(/[\u0600-\u06FF]/);
+
+    await demoCookie(AR.admin);
+    const arabic = await (await ask(AR.workspaceId, 'what do I owe?')).text();
+    expect(arabic).toContain('كشف حساب');
     expect(claude.calls).toBe(0);
   });
 
@@ -196,12 +230,15 @@ describe('the proxy, in front of the routes', () => {
     const { proxy } = await import('@/proxy');
     return proxy(new NextRequest(`http://localhost:3000${path}`, { method, headers: { cookie } }));
   }
-  const upload = `/api/workspaces/${DEMO_WORKSPACE_ID}/chat/demo-chat-building/upload`;
+  const upload = `/api/workspaces/${AR.workspaceId}/chat/demo-chat-building/upload`;
 
-  it('turns away a demo visitor’s write before it reaches the route', async () => {
+  it('turns away a demo visitor’s write before it reaches the route, in either language', async () => {
     const response = await throughProxy(upload, 'POST', await demoCookie());
-
     expect(response.status).toBe(403);
+
+    const englishUpload = `/api/workspaces/${EN.workspaceId}/chat/${EN.id('chat-building')}/upload`;
+    const english = await throughProxy(englishUpload, 'POST', await demoCookie(EN.admin));
+    expect(english.status).toBe(403);
   });
 
   it('lets reads, sign-out and Sakai through for a demo visitor', async () => {
@@ -210,7 +247,8 @@ describe('the proxy, in front of the routes', () => {
     for (const [path, method] of [
       [upload, 'GET'],
       ['/api/auth/sign-out', 'POST'],
-      [`/api/workspaces/${DEMO_WORKSPACE_ID}/assistant`, 'POST'],
+      [`/api/workspaces/${AR.workspaceId}/assistant`, 'POST'],
+      [`/api/workspaces/${EN.workspaceId}/assistant`, 'POST'],
     ]) {
       const response = await throughProxy(path, method, cookie);
       expect(response.headers.get('x-middleware-next')).toBe('1');
@@ -229,28 +267,36 @@ describe('the proxy, in front of the routes', () => {
 describe('Better Auth endpoints', () => {
   const headersFor = (cookie: string) => new Headers({ cookie });
 
-  it('refuse a demo session everything but looking itself up and signing out', async () => {
-    const cookie = await demoCookie();
-    const headers = headersFor(cookie);
+  it.each([
+    ['Arabic', AR.admin],
+    ['English', EN.admin],
+  ])(
+    'refuse an %s demo session everything but looking itself up and signing out',
+    async (_language, userId) => {
+      const cookie = await demoCookie(userId);
+      const headers = headersFor(cookie);
 
-    await expect(auth.api.revokeOtherSessions({ headers })).rejects.toThrow(DEMO_READ_ONLY_MESSAGE);
-    await expect(auth.api.revokeSessions({ headers })).rejects.toThrow(DEMO_READ_ONLY_MESSAGE);
-    await expect(auth.api.listSessions({ headers })).rejects.toThrow(DEMO_READ_ONLY_MESSAGE);
-    await expect(auth.api.updateUser({ headers, body: { name: 'Hacked' } })).rejects.toThrow(
-      DEMO_READ_ONLY_MESSAGE,
-    );
-    await expect(
-      auth.api.changePassword({
-        headers,
-        body: { currentPassword: 'x'.repeat(10), newPassword: 'y'.repeat(10) },
-      }),
-    ).rejects.toThrow(DEMO_READ_ONLY_MESSAGE);
-    expect(await auth.api.getSession({ headers })).not.toBeNull();
-  });
+      await expect(auth.api.revokeOtherSessions({ headers })).rejects.toThrow(
+        DEMO_READ_ONLY_MESSAGE,
+      );
+      await expect(auth.api.revokeSessions({ headers })).rejects.toThrow(DEMO_READ_ONLY_MESSAGE);
+      await expect(auth.api.listSessions({ headers })).rejects.toThrow(DEMO_READ_ONLY_MESSAGE);
+      await expect(auth.api.updateUser({ headers, body: { name: 'Hacked' } })).rejects.toThrow(
+        DEMO_READ_ONLY_MESSAGE,
+      );
+      await expect(
+        auth.api.changePassword({
+          headers,
+          body: { currentPassword: 'x'.repeat(10), newPassword: 'y'.repeat(10) },
+        }),
+      ).rejects.toThrow(DEMO_READ_ONLY_MESSAGE);
+      expect(await auth.api.getSession({ headers })).not.toBeNull();
+    },
+  );
 
   it('sign-out ends only that visitor’s session', async () => {
     const mine = await demoCookie();
-    const theirs = await sessionCookieFor(DEMO_ADMIN_ID);
+    const theirs = await sessionCookieFor(AR.admin);
 
     await auth.api.signOut({ headers: headersFor(mine) });
 
@@ -273,7 +319,15 @@ describe('Better Auth endpoints', () => {
       auth.api.sendVerificationOTP({ body: { email, type: 'sign-in' } }),
     ).rejects.toThrow();
     await expect(auth.api.requestPasswordResetEmailOTP({ body: { email } })).rejects.toThrow();
-    expect(await prisma.account.count({ where: { userId: { startsWith: 'demo-user-' } } })).toBe(0);
+    await expect(
+      auth.api.signUpEmail({
+        body: { name: 'Someone', email: 'admin@en.demo.example.com', password: 'password-123' },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      auth.api.requestPasswordResetEmailOTP({ body: { email: 'resident@en.demo.example.com' } }),
+    ).rejects.toThrow();
+    expect(await prisma.account.count({ where: { userId: { in: ALL_DEMO_USER_IDS } } })).toBe(0);
     expect(
       await prisma.verification.count({ where: { identifier: { contains: 'demo.example.com' } } }),
     ).toBe(0);
@@ -282,24 +336,41 @@ describe('Better Auth endpoints', () => {
   it('never let a demo account gain a password or Google', async () => {
     const context = await auth.$context;
 
-    const created = await context.internalAdapter
-      .linkAccount({ userId: DEMO_ADMIN_ID, providerId: 'google', accountId: 'google-sub' })
-      .catch(() => null);
+    for (const userId of [AR.admin, EN.resident]) {
+      const created = await context.internalAdapter
+        .linkAccount({ userId, providerId: 'google', accountId: `google-${userId}` })
+        .catch(() => null);
 
-    expect(created).toBeNull();
-    expect(await prisma.account.count({ where: { userId: DEMO_ADMIN_ID } })).toBe(0);
+      expect(created).toBeNull();
+      expect(await prisma.account.count({ where: { userId } })).toBe(0);
+    }
+  });
+
+  it('moving to the other language ends only that visitor’s own session', async () => {
+    const mine = await sessionCookieFor(AR.admin);
+    const theirs = await sessionCookieFor(AR.admin);
+
+    const { response } = await auth.api.demoSignIn({
+      body: { role: 'admin', locale: 'en' },
+      headers: headersFor(mine),
+      returnHeaders: true,
+    });
+
+    expect(response).toEqual({ userId: EN.admin });
+    expect(await auth.api.getSession({ headers: headersFor(mine) })).toBeNull();
+    expect((await auth.api.getSession({ headers: headersFor(theirs) }))?.user.id).toBe(AR.admin);
   });
 
   it('keep no IP address or browser on a demo session', async () => {
     const { headers } = await auth.api.demoSignIn({
-      body: { role: 'admin' },
+      body: { role: 'admin', locale: 'ar' },
       headers: new Headers({ 'x-forwarded-for': '198.51.100.9', 'user-agent': 'Visitor/1.0' }),
       returnHeaders: true,
     });
 
     expect(headers.get('set-cookie')).toContain('session_token');
     const latest = await prisma.session.findFirstOrThrow({
-      where: { userId: DEMO_ADMIN_ID },
+      where: { userId: AR.admin },
       orderBy: { createdAt: 'desc' },
     });
     expect(latest).toMatchObject({ ipAddress: '', userAgent: '' });
@@ -316,6 +387,12 @@ describe('invitations', () => {
       createInvitation(workspace.id, admin.id, {
         email: 'resident@demo.example.com',
         role: 'RESIDENT',
+      }),
+    ).rejects.toThrow('reserved for the demo');
+    await expect(
+      createInvitation(workspace.id, admin.id, {
+        email: 'admin@en.demo.example.com',
+        role: 'ADMIN',
       }),
     ).rejects.toThrow('reserved for the demo');
     await addMember(workspace.id, 'neighbour@test.com');

@@ -1,40 +1,82 @@
 import { expect, test, type Page } from '@playwright/test';
+import { BASE_URL } from './playwright.config';
 
-// Needs DEMO_ENABLED=true on the server (e2e/serve.sh) and the demo building seeded
-// (the last step of e2e/seed.test.ts).
+// Needs DEMO_ENABLED=true on the server (e2e/serve.sh) and both demo workspaces seeded
+// (the last step of e2e/seed.test.ts). Tests run in English unless they switch to Arabic.
 
-const DEMO_HOME = /\/workspaces\/demo-workspace$/;
-const REQUEST = '/workspaces/demo-workspace/maintenance/demo-request-1';
+const ENGLISH_HOME = /\/workspaces\/demo-en-workspace$/;
+const ARABIC_HOME = /\/workspaces\/demo-workspace$/;
+const ENGLISH_REQUEST = '/workspaces/demo-en-workspace/maintenance/demo-en-request-1';
 const BANNER = 'Demo version. The data is not real.';
+const ARABIC_BANNER = 'نسخة تجريبية، البيانات غير حقيقية';
 
 async function tryDemo(page: Page, role: 'an admin' | 'a resident') {
   await page.goto('/sign-in');
   await page.getByRole('button', { name: `Try as ${role}` }).click();
-  await expect(page).toHaveURL(DEMO_HOME);
+  await expect(page).toHaveURL(ENGLISH_HOME);
   await expect(page.getByText(BANNER)).toBeVisible();
 }
 
-async function commentOnRequest(page: Page) {
-  await page.goto(REQUEST);
-  await page.getByLabel('Add a comment').fill('هل تم إصلاح التسريب؟');
-  await page.getByRole('button', { name: 'Comment', exact: true }).click();
+async function readInArabic(page: Page) {
+  await page
+    .context()
+    .addCookies([{ name: 'sakan-locale', value: 'ar', url: BASE_URL, sameSite: 'Lax' }]);
 }
 
 test.describe('demo', () => {
-  test('one click opens the dashboard, and a change is refused politely', async ({ page }) => {
+  test('one click opens the English dashboard, and a change is refused politely', async ({
+    page,
+  }) => {
     await tryDemo(page, 'an admin');
-    await expect(page.getByText('كمبوند النخيل').first()).toBeVisible();
+    await expect(page.getByText('Palm Compound').first()).toBeVisible();
+    await expect(page.getByText('كمبوند النخيل')).toHaveCount(0);
 
-    await commentOnRequest(page);
+    await page.goto(ENGLISH_REQUEST);
+    await expect(page.getByText('Water leak in the bathroom ceiling').first()).toBeVisible();
+    await page.getByLabel('Add a comment').fill('Has the leak been fixed?');
+    await page.getByRole('button', { name: 'Comment', exact: true }).click();
 
     const notice = page.getByRole('status').filter({ hasText: 'Not saved' });
     await expect(notice).toBeVisible();
     await expect(page).toHaveURL(/demo=blocked/);
-    await expect(page.getByText('هل تم إصلاح التسريب؟', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Has the leak been fixed?', { exact: true })).toHaveCount(0);
 
     await notice.getByRole('button', { name: 'Dismiss' }).click();
     await expect(notice).toBeHidden();
     await expect(page).not.toHaveURL(/demo=blocked/);
+  });
+
+  test('an Arabic visitor opens the Arabic workspace', async ({ page }) => {
+    await readInArabic(page);
+    await page.goto('/sign-in');
+    await page.getByRole('button', { name: 'جرّب كساكن' }).click();
+
+    await expect(page).toHaveURL(ARABIC_HOME);
+    await expect(page.getByText(ARABIC_BANNER)).toBeVisible();
+    await expect(page.getByText('كمبوند النخيل').first()).toBeVisible();
+    await expect(page.getByText('Palm Compound')).toHaveCount(0);
+  });
+
+  test('switching language moves the visitor to the same role in the other workspace', async ({
+    page,
+  }) => {
+    await tryDemo(page, 'an admin');
+
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    await page.getByRole('menuitemradio', { name: 'العربية' }).click();
+
+    await expect(page).toHaveURL(ARABIC_HOME);
+    await expect(page.getByText(ARABIC_BANNER)).toBeVisible();
+    await expect(page.getByText('كمبوند النخيل').first()).toBeVisible();
+    // Still the admin, now under the Arabic name.
+    await page.getByRole('button', { name: 'قائمة الحساب' }).click();
+    await expect(page.getByText('أحمد عبد الحميد').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'قائمة الحساب' }).click();
+    await page.getByRole('menuitemradio', { name: 'English' }).click();
+    await expect(page).toHaveURL(ENGLISH_HOME);
+    await expect(page.getByText('Palm Compound').first()).toBeVisible();
   });
 
   test.describe('without JavaScript', () => {

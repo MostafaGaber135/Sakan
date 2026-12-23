@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import webpush from 'web-push';
 import { prisma } from '@/server/db';
-import { DEMO_ADMIN_ID, DEMO_RESIDENT_ID, DEMO_WORKSPACE_ID, demoEmail } from '@/lib/demo';
+import { demoEmail } from '@/lib/demo';
 import { addMember, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
-import { seedDemo } from './fixtures';
+import { seedDemo, AR, EN } from './fixtures';
 
 const resend = vi.hoisted(() => ({ sent: [] as { to: string | string[] }[] }));
 
@@ -27,7 +27,7 @@ const KEYS = {
 const pushed = vi.spyOn(webpush, 'sendNotification');
 
 const recipients = () => resend.sent.flatMap((payload) => [payload.to].flat());
-const isDemoAddress = (address: string) => address.endsWith('@demo.example.com');
+const isDemoAddress = (address: string) => /[@.]demo\.example\.com$/.test(address);
 
 // Seeding the demo can take a while on the remote test database.
 beforeAll(async () => {
@@ -56,10 +56,11 @@ describe('email', () => {
     const { sendEmail, sendEmails } = await import('@/server/email');
     const message = { subject: 'Hello', html: '<p>Hi</p>', text: 'Hi' };
 
-    await sendEmail({ ...message, to: demoEmail('admin') });
+    await sendEmail({ ...message, to: demoEmail('ar', 'admin') });
     await sendEmail({ ...message, to: 'someone@TEAM.demo.example.com' });
     const batch = await sendEmails([
-      { ...message, to: demoEmail('resident') },
+      { ...message, to: demoEmail('ar', 'resident') },
+      { ...message, to: demoEmail('en', 'admin') },
       { ...message, to: 'real@test.com' },
     ]);
 
@@ -70,28 +71,32 @@ describe('email', () => {
   it('is not sent for a demo announcement', async () => {
     const { emailAnnouncement } = await import('@/server/announcement-emails');
 
-    const result = await emailAnnouncement(
-      { id: DEMO_WORKSPACE_ID, name: 'Demo' },
-      { id: DEMO_ADMIN_ID, name: 'Admin' },
-      { title: 'Water cut', body: 'Tomorrow' },
-    );
-
-    expect(result).toEqual({ sent: 0, failed: 0 });
+    for (const copy of [AR, EN]) {
+      const result = await emailAnnouncement(
+        { id: copy.workspaceId, name: 'Demo' },
+        { id: copy.admin, name: 'Admin' },
+        { title: 'Water cut', body: 'Tomorrow' },
+      );
+      expect(result).toEqual({ sent: 0, failed: 0 });
+    }
     expect(resend.sent).toHaveLength(0);
   });
 });
 
 describe('cron jobs', () => {
-  it('payment reminders skip the demo building, though its units owe money', async () => {
+  it('payment reminders skip both demo buildings, though their units owe money', async () => {
     const { runPaymentReminders } = await import('@/server/jobs/payment-reminders');
-    const owing = await prisma.ledgerEntry.count({ where: { workspaceId: DEMO_WORKSPACE_ID } });
-    expect(owing).toBeGreaterThan(0);
+    const demoWorkspaces = { in: [AR.workspaceId, EN.workspaceId] };
+    for (const copy of [AR, EN]) {
+      const owing = await prisma.ledgerEntry.count({ where: { workspaceId: copy.workspaceId } });
+      expect(owing).toBeGreaterThan(0);
+    }
 
     await runPaymentReminders(new Date());
 
     expect(recipients().filter(isDemoAddress)).toEqual([]);
     expect(
-      await prisma.paymentReminder.count({ where: { unit: { workspaceId: DEMO_WORKSPACE_ID } } }),
+      await prisma.paymentReminder.count({ where: { unit: { workspaceId: demoWorkspaces } } }),
     ).toBe(0);
   });
 
@@ -101,14 +106,13 @@ describe('cron jobs', () => {
     await prisma.feePlan.create({
       data: { workspaceId: workspace.id, method: 'FIXED', amountPiasters: 50_000 },
     });
-    const before = await prisma.ledgerEntry.count({ where: { workspaceId: DEMO_WORKSPACE_ID } });
+    const demoLedger = { where: { workspaceId: { in: [AR.workspaceId, EN.workspaceId] } } };
+    const before = await prisma.ledgerEntry.count(demoLedger);
 
     const { results } = await runMonthlyCharges(new Date('2031-01-05T08:00:00Z'));
 
     expect(results.map((result) => result.workspaceId)).toEqual([workspace.id]);
-    expect(await prisma.ledgerEntry.count({ where: { workspaceId: DEMO_WORKSPACE_ID } })).toBe(
-      before,
-    );
+    expect(await prisma.ledgerEntry.count(demoLedger)).toBe(before);
   });
 });
 
@@ -119,17 +123,23 @@ describe('push notifications', () => {
     });
   }
 
-  it('never fire for a demo chat message, even if a demo account had a subscription', async () => {
-    const { pushNewMessage } = await import('@/server/push');
-    await subscribe(DEMO_RESIDENT_ID, 'demo-resident');
-    const message = await prisma.chatMessage.create({
-      data: { conversationId: 'demo-chat-building', authorId: DEMO_ADMIN_ID, body: 'مرحبا' },
-    });
+  it.each([
+    ['Arabic', AR],
+    ['English', EN],
+  ])(
+    'never fire for a message in the %s demo, even if a demo account had a subscription',
+    async (_language, copy) => {
+      const { pushNewMessage } = await import('@/server/push');
+      await subscribe(copy.resident, `demo-resident-${copy.locale}`);
+      const message = await prisma.chatMessage.create({
+        data: { conversationId: copy.id('chat-building'), authorId: copy.admin, body: 'Hello' },
+      });
 
-    await pushNewMessage(message.id);
+      await pushNewMessage(message.id);
 
-    expect(pushed).not.toHaveBeenCalled();
-  });
+      expect(pushed).not.toHaveBeenCalled();
+    },
+  );
 
   it('still fire for a real building', async () => {
     const { pushNewMessage } = await import('@/server/push');

@@ -1,51 +1,112 @@
+import type { Locale } from '@/lib/i18n/locales';
+
 /**
- * The public demo: one building with fixed IDs, so the app can recognise it without a database
+ * The public demo: the same building twice, once in Arabic and once in English, so a visitor sees
+ * one language everywhere. Each copy has fixed IDs, so the app recognises it without a database
  * flag, and fake people whose emails sit on a reserved subdomain that can never receive mail.
+ *
+ * Every ID is the copy's prefix plus a shared key: "demo-" for Arabic, which keeps the IDs the
+ * first demo was seeded with, and "demo-en-" for English.
  */
-export const DEMO_WORKSPACE_ID = 'demo-workspace';
+export type DemoLocale = Locale;
+export const DEMO_LOCALES: readonly DemoLocale[] = ['ar', 'en'];
+
+const DEMO_ID_PREFIX: Record<DemoLocale, string> = { ar: 'demo-', en: 'demo-en-' };
+
 export const DEMO_EMAIL_DOMAIN = 'demo.example.com';
-
-export const DEMO_ADMIN_ID = 'demo-user-admin';
-export const DEMO_RESIDENT_ID = 'demo-user-resident';
-
-export type DemoRole = 'admin' | 'resident';
-
-/** The two accounts visitors sign in as. */
-export const DEMO_LOGIN_IDS: Record<DemoRole, string> = {
-  admin: DEMO_ADMIN_ID,
-  resident: DEMO_RESIDENT_ID,
+/** Arabic keeps the first demo's addresses; English sits one level down. */
+const DEMO_EMAIL_DOMAINS: Record<DemoLocale, string> = {
+  ar: DEMO_EMAIL_DOMAIN,
+  en: `en.${DEMO_EMAIL_DOMAIN}`,
 };
 
-/** Everyone in the demo building, the two login accounts included. */
-export const DEMO_PEOPLE = [
-  { id: DEMO_ADMIN_ID, name: 'أحمد عبد الحميد', handle: 'admin', role: 'ADMIN' },
-  { id: DEMO_RESIDENT_ID, name: 'منى السيد', handle: 'resident', role: 'RESIDENT' },
-  { id: 'demo-user-treasurer', name: 'هالة فؤاد', handle: 'treasurer', role: 'TREASURER' },
-  { id: 'demo-user-staff', name: 'عم صابر محمود', handle: 'staff', role: 'STAFF' },
-  { id: 'demo-user-01', name: 'محمود الشريف', handle: 'mahmoud', role: 'RESIDENT' },
-  { id: 'demo-user-02', name: 'سارة عادل', handle: 'sara', role: 'RESIDENT' },
-  { id: 'demo-user-03', name: 'كريم منصور', handle: 'karim', role: 'RESIDENT' },
-  { id: 'demo-user-04', name: 'نهى إبراهيم', handle: 'noha', role: 'RESIDENT' },
-  { id: 'demo-user-05', name: 'طارق نبيل', handle: 'tarek', role: 'RESIDENT' },
-  { id: 'demo-user-06', name: 'ياسمين فاروق', handle: 'yasmin', role: 'RESIDENT' },
-  { id: 'demo-user-07', name: 'عمر خالد', handle: 'omar', role: 'RESIDENT' },
-  { id: 'demo-user-08', name: 'دينا حمدي', handle: 'dina', role: 'RESIDENT' },
-  { id: 'demo-user-09', name: 'شريف لطفي', handle: 'sherif', role: 'RESIDENT' },
-  { id: 'demo-user-10', name: 'رانيا يوسف', handle: 'rania', role: 'RESIDENT' },
-  { id: 'demo-user-11', name: 'حسن فتحي', handle: 'hassan', role: 'RESIDENT' },
-  { id: 'demo-user-12', name: 'إيمان رشاد', handle: 'eman', role: 'RESIDENT' },
-] as const;
-
-export type DemoPerson = (typeof DEMO_PEOPLE)[number];
-
-const DEMO_USER_IDS: ReadonlySet<string> = new Set(DEMO_PEOPLE.map((person) => person.id));
-
-export function demoEmail(handle: string) {
-  return `${handle}@${DEMO_EMAIL_DOMAIN}`;
+/** A demo row's ID in one copy: demoId('en', 'unit-1-101') is "demo-en-unit-1-101". */
+export function demoId(locale: DemoLocale, key: string) {
+  return `${DEMO_ID_PREFIX[locale]}${key}`;
 }
 
+export const DEMO_WORKSPACE_IDS: Record<DemoLocale, string> = {
+  ar: demoId('ar', 'workspace'),
+  en: demoId('en', 'workspace'),
+};
+
+export type DemoRole = 'admin' | 'resident';
+export const DEMO_ROLES: readonly DemoRole[] = ['admin', 'resident'];
+
+export const ADMIN_KEY = 'user-admin';
+export const RESIDENT_KEY = 'user-resident';
+export const TREASURER_KEY = 'user-treasurer';
+export const STAFF_KEY = 'user-staff';
+
+const LOGIN_KEYS: Record<DemoRole, string> = { admin: ADMIN_KEY, resident: RESIDENT_KEY };
+
+/** The account a visitor signs in as, for a role in one copy. */
+export function demoLoginId(locale: DemoLocale, role: DemoRole) {
+  return demoId(locale, LOGIN_KEYS[role]);
+}
+
+type PersonSeed = {
+  key: string;
+  handle: string;
+  role: 'ADMIN' | 'TREASURER' | 'STAFF' | 'RESIDENT';
+  name: Record<DemoLocale, string>;
+};
+
+const person = (
+  key: string,
+  handle: string,
+  role: PersonSeed['role'],
+  ar: string,
+  en: string,
+): PersonSeed => ({ key, handle, role, name: { ar, en } });
+
+/** Everyone in the demo building, the two login accounts included. Egyptian names in both. */
+export const DEMO_PEOPLE: readonly PersonSeed[] = [
+  person(ADMIN_KEY, 'admin', 'ADMIN', 'أحمد عبد الحميد', 'Ahmed Abdelhamid'),
+  person(RESIDENT_KEY, 'resident', 'RESIDENT', 'منى السيد', 'Mona Elsayed'),
+  person(TREASURER_KEY, 'treasurer', 'TREASURER', 'هالة فؤاد', 'Hala Fouad'),
+  person(STAFF_KEY, 'staff', 'STAFF', 'عم صابر محمود', 'Saber Mahmoud'),
+  person('user-01', 'mahmoud', 'RESIDENT', 'محمود الشريف', 'Mahmoud Elsherif'),
+  person('user-02', 'sara', 'RESIDENT', 'سارة عادل', 'Sara Adel'),
+  person('user-03', 'karim', 'RESIDENT', 'كريم منصور', 'Karim Mansour'),
+  person('user-04', 'noha', 'RESIDENT', 'نهى إبراهيم', 'Noha Ibrahim'),
+  person('user-05', 'tarek', 'RESIDENT', 'طارق نبيل', 'Tarek Nabil'),
+  person('user-06', 'yasmin', 'RESIDENT', 'ياسمين فاروق', 'Yasmin Farouk'),
+  person('user-07', 'omar', 'RESIDENT', 'عمر خالد', 'Omar Khaled'),
+  person('user-08', 'dina', 'RESIDENT', 'دينا حمدي', 'Dina Hamdy'),
+  person('user-09', 'sherif', 'RESIDENT', 'شريف لطفي', 'Sherif Lotfy'),
+  person('user-10', 'rania', 'RESIDENT', 'رانيا يوسف', 'Rania Youssef'),
+  person('user-11', 'hassan', 'RESIDENT', 'حسن فتحي', 'Hassan Fathy'),
+  person('user-12', 'eman', 'RESIDENT', 'إيمان رشاد', 'Eman Rashad'),
+];
+
+/** Every demo account's ID in one copy. */
+export function demoUserIds(locale: DemoLocale) {
+  return DEMO_PEOPLE.map((seed) => demoId(locale, seed.key));
+}
+
+export function demoEmail(locale: DemoLocale, handle: string) {
+  return `${handle}@${DEMO_EMAIL_DOMAINS[locale]}`;
+}
+
+const LOCALE_OF_USER: ReadonlyMap<string, DemoLocale> = new Map(
+  DEMO_LOCALES.flatMap((locale) => demoUserIds(locale).map((id) => [id, locale] as const)),
+);
+
 export function isDemoUserId(userId: string | null | undefined) {
-  return userId != null && DEMO_USER_IDS.has(userId);
+  return userId != null && LOCALE_OF_USER.has(userId);
+}
+
+/** The copy a demo account belongs to and, for the two login accounts, its role. */
+export function demoAccountOf(
+  userId: string | null | undefined,
+): { locale: DemoLocale; role: DemoRole | null } | null {
+  const locale = userId == null ? undefined : LOCALE_OF_USER.get(userId);
+  if (!locale) {
+    return null;
+  }
+  const role = DEMO_ROLES.find((candidate) => demoLoginId(locale, candidate) === userId) ?? null;
+  return { locale, role };
 }
 
 /** The subdomain and anything under it, in any letter case. */
@@ -57,9 +118,18 @@ export function isDemoEmail(email: string | null | undefined) {
   return domain === DEMO_EMAIL_DOMAIN || domain.endsWith(`.${DEMO_EMAIL_DOMAIN}`);
 }
 
-export function isDemoWorkspace(workspaceId: string | null | undefined) {
-  return workspaceId === DEMO_WORKSPACE_ID;
+export function demoLocaleOfWorkspace(workspaceId: string | null | undefined) {
+  return DEMO_LOCALES.find((locale) => DEMO_WORKSPACE_IDS[locale] === workspaceId) ?? null;
 }
+
+export function isDemoWorkspace(workspaceId: string | null | undefined) {
+  return demoLocaleOfWorkspace(workspaceId) !== null;
+}
+
+/** Both demo workspaces, for queries that must leave them out. */
+export const ALL_DEMO_WORKSPACE_IDS: string[] = DEMO_LOCALES.map(
+  (locale) => DEMO_WORKSPACE_IDS[locale],
+);
 
 /** Added to the page a blocked action returns to, so it can say why nothing changed. */
 export const DEMO_BLOCKED_PARAM = 'demo';

@@ -1,7 +1,12 @@
 // No imports: next/headers mocks load this, and anything importing next/headers would deadlock.
 
 /** The request the code under test sees through next/headers. Tests change it freely. */
-export type FakeRequest = { cookie: string; referer: string | null; ip: string };
+export type FakeRequest = {
+  cookie: string;
+  referer: string | null;
+  ip: string;
+  acceptLanguage?: string;
+};
 
 export function freshRequest(): FakeRequest {
   return { cookie: '', referer: null, ip: '203.0.113.7' };
@@ -14,6 +19,9 @@ export function headersOf(request: FakeRequest) {
   }
   if (request.referer) {
     headers.set('referer', request.referer);
+  }
+  if (request.acceptLanguage) {
+    headers.set('accept-language', request.acceptLanguage);
   }
   return headers;
 }

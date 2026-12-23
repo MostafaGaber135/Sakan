@@ -1,12 +1,13 @@
 /**
- * Writes or refreshes the public demo building.
+ * Writes or refreshes the public demo: the Arabic and the English demo workspaces.
  *
  *   pnpm exec dotenv run -f .env -- pnpm demo:seed
  *
  * It prints the database name (and nothing else from the connection string) and writes nothing
  * until that name is typed back, or passed as --confirm=<name> for a script that already checked.
- * Safe to run again: it only touches the demo building and its demo accounts, adds no ledger entry
- * twice, and stops with an error if a real account uses a demo ID or email.
+ * Safe to run again: it only touches the two demo workspaces and their demo accounts, adds no ledger
+ * entry twice and never changes or deletes one, and stops with an error if a real account uses a demo
+ * ID or email. A database that already has the Arabic demo simply gains the English one.
  */
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
@@ -27,7 +28,7 @@ async function confirmedName(expected: string) {
   const prompt = createInterface({ input: stdin, output: stdout });
   try {
     return (
-      await prompt.question(`Type "${expected}" to write the demo building into it: `)
+      await prompt.question(`Type "${expected}" to write the demo workspaces into it: `)
     ).trim();
   } finally {
     prompt.close();
@@ -45,7 +46,9 @@ async function main() {
   }
 
   console.log(`Database: ${name}`);
-  console.log('This writes only the demo building and its demo accounts.');
+  console.log(
+    'This writes only the two demo workspaces (Arabic and English) and their demo accounts.',
+  );
   if ((await confirmedName(name)) !== name) {
     console.log('The name did not match. Nothing was written.');
     return 1;

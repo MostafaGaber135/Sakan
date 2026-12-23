@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/server/db';
-import { DEMO_ADMIN_ID, DEMO_RESIDENT_ID, DEMO_WORKSPACE_ID, demoEmail } from '@/lib/demo';
+import { demoEmail } from '@/lib/demo';
+import { AR, EN, DEMO_COPIES } from './fixtures';
 import { DemoConflictError, refreshDemo } from '@/server/demo/refresh';
 import { addMember, createUser, createWorkspaceWithAdmin, resetDatabase } from '../helpers';
 
@@ -67,76 +68,248 @@ async function snapshotOf(workspaceId: string) {
   });
 }
 
-const demoLedger = () =>
-  prisma.ledgerEntry.findMany({
-    where: { workspaceId: DEMO_WORKSPACE_ID },
-    orderBy: { id: 'asc' },
+const demoLedger = (workspaceId = AR.workspaceId) =>
+  prisma.ledgerEntry.findMany({ where: { workspaceId }, orderBy: { id: 'asc' } });
+
+const ARABIC_LETTERS = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+/** Every piece of text the English workspace shows, read back from the database. */
+async function englishText() {
+  const workspaceId = EN.workspaceId;
+  const inWorkspace = { where: { workspaceId } };
+  const requests = await prisma.maintenanceRequest.findMany({
+    ...inWorkspace,
+    include: { comments: true },
   });
+  const polls = await prisma.poll.findMany({ ...inWorkspace, include: { options: true } });
+  const chats = await prisma.conversation.findMany({ ...inWorkspace, include: { messages: true } });
+  return {
+    workspace: await prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId } }),
+    users: await prisma.user.findMany({ where: { id: { in: EN.userIds } } }),
+    buildings: await prisma.building.findMany(inWorkspace),
+    units: await prisma.unit.findMany(inWorkspace),
+    ledger: await prisma.ledgerEntry.findMany(inWorkspace),
+    expenses: await prisma.expense.findMany(inWorkspace),
+    requests,
+    announcements: await prisma.announcement.findMany(inWorkspace),
+    polls,
+    chats,
+    notifications: await prisma.notification.findMany(inWorkspace),
+    activity: await prisma.auditLog.findMany(inWorkspace),
+  };
+}
+
+/** A row's ID without its workspace's prefix, so the two copies can be compared. */
+const withoutPrefix = (value: string) => value.replace(/demo-(en-)?/g, '');
 
 beforeEach(async () => {
   await resetDatabase();
 });
 
-describe('refreshDemo', () => {
+// Each refresh writes both workspaces, which takes a while on the remote test database.
+describe('refreshDemo', { timeout: 180_000 }, () => {
   it('refuses to create the building on a visit: only the seed script does', async () => {
     expect(await refreshDemo()).toBe('missing');
     expect(await prisma.workspace.count()).toBe(0);
   });
 
-  it('builds a recent-looking building, scoped to the demo only', async () => {
+  it.each(DEMO_COPIES)(
+    'builds a recent-looking building in each language ($locale), scoped to the demo only',
+    async (copy) => {
+      const now = new Date();
+
+      expect(await refreshDemo({ create: true, now })).toBe('refreshed');
+
+      const where = { workspaceId: copy.workspaceId };
+      const counts = {
+        units: await prisma.unit.count({ where }),
+        ledger: await prisma.ledgerEntry.count({ where }),
+        expenses: await prisma.expense.count({ where }),
+        requests: await prisma.maintenanceRequest.count({ where }),
+        polls: await prisma.poll.count({ where }),
+        announcements: await prisma.announcement.count({ where }),
+        chats: await prisma.conversation.count({ where }),
+      };
+      expect(counts).toMatchObject({
+        units: 18,
+        requests: 6,
+        polls: 3,
+        announcements: 4,
+        chats: 4,
+      });
+      expect(counts.ledger).toBeGreaterThan(100);
+      expect(counts.expenses).toBeGreaterThan(10);
+
+      // Fresh-looking: the newest of everything is from the last few days, nothing in the future.
+      const newestMessage = await prisma.chatMessage.findFirstOrThrow({
+        where: { conversation: where },
+        orderBy: { createdAt: 'desc' },
+      });
+      const newestAnnouncement = await prisma.announcement.findFirstOrThrow({
+        where,
+        orderBy: { createdAt: 'desc' },
+      });
+      for (const date of [newestMessage.createdAt, newestAnnouncement.createdAt]) {
+        expect(date.getTime()).toBeLessThanOrEqual(now.getTime());
+        expect(now.getTime() - date.getTime()).toBeLessThan(3 * DAY_MS);
+      }
+      const period = now.toISOString().slice(0, 7);
+      expect(await prisma.ledgerEntry.count({ where: { ...where, type: 'CHARGE', period } })).toBe(
+        18,
+      );
+
+      const users = await prisma.user.findMany({
+        where: { id: { in: copy.userIds } },
+        select: { email: true, locale: true },
+      });
+      expect(users).toHaveLength(16);
+      const domain = copy.locale === 'ar' ? '@demo.example.com' : '@en.demo.example.com';
+      expect(users.every(({ email }) => email.endsWith(domain))).toBe(true);
+      expect(users.every(({ locale }) => locale === copy.locale)).toBe(true);
+    },
+  );
+
+  it('keeps the Arabic IDs the first demo was seeded with', async () => {
     const now = new Date();
-
-    expect(await refreshDemo({ create: true, now })).toBe('refreshed');
-
-    const counts = {
-      units: await prisma.unit.count({ where: { workspaceId: DEMO_WORKSPACE_ID } }),
-      ledger: await prisma.ledgerEntry.count({ where: { workspaceId: DEMO_WORKSPACE_ID } }),
-      expenses: await prisma.expense.count({ where: { workspaceId: DEMO_WORKSPACE_ID } }),
-      requests: await prisma.maintenanceRequest.count({
-        where: { workspaceId: DEMO_WORKSPACE_ID },
-      }),
-      polls: await prisma.poll.count({ where: { workspaceId: DEMO_WORKSPACE_ID } }),
-      announcements: await prisma.announcement.count({ where: { workspaceId: DEMO_WORKSPACE_ID } }),
-      chats: await prisma.conversation.count({ where: { workspaceId: DEMO_WORKSPACE_ID } }),
-    };
-    expect(counts).toMatchObject({ units: 18, requests: 6, polls: 3, announcements: 4, chats: 4 });
-    expect(counts.ledger).toBeGreaterThan(100);
-    expect(counts.expenses).toBeGreaterThan(10);
-
-    // Fresh-looking: the newest of everything is from the last few days, nothing is in the future.
-    const newestMessage = await prisma.chatMessage.findFirstOrThrow({
-      where: { conversation: { workspaceId: DEMO_WORKSPACE_ID } },
-      orderBy: { createdAt: 'desc' },
-    });
-    const newestAnnouncement = await prisma.announcement.findFirstOrThrow({
-      where: { workspaceId: DEMO_WORKSPACE_ID },
-      orderBy: { createdAt: 'desc' },
-    });
-    for (const date of [newestMessage.createdAt, newestAnnouncement.createdAt]) {
-      expect(date.getTime()).toBeLessThanOrEqual(now.getTime());
-      expect(now.getTime() - date.getTime()).toBeLessThan(3 * DAY_MS);
-    }
+    await refreshDemo({ create: true, now });
     const period = now.toISOString().slice(0, 7);
-    expect(
-      await prisma.ledgerEntry.count({
-        where: { workspaceId: DEMO_WORKSPACE_ID, type: 'CHARGE', period },
-      }),
-    ).toBe(18);
 
-    const emails = await prisma.user.findMany({
-      where: { id: { startsWith: 'demo-user-' } },
-      select: { email: true },
+    expect(await prisma.workspace.findUnique({ where: { id: 'demo-workspace' } })).not.toBeNull();
+    expect(await prisma.user.findUnique({ where: { id: 'demo-user-admin' } })).toMatchObject({
+      email: 'admin@demo.example.com',
     });
-    expect(emails.every(({ email }) => email.endsWith('@demo.example.com'))).toBe(true);
+    expect(
+      await prisma.ledgerEntry.findUnique({
+        where: { id: `demo-charge-demo-unit-1-101-${period}` },
+      }),
+    ).not.toBeNull();
+    expect(
+      await prisma.ledgerEntry.findUnique({
+        where: { id: `demo-payment-demo-unit-1-101-${period}` },
+      }),
+    ).toMatchObject({ description: 'سداد الرسوم الشهرية' });
+    expect(
+      await prisma.expense.findUnique({ where: { id: `demo-expense-salary-${period}` } }),
+    ).not.toBeNull();
+    expect(
+      await prisma.unitResident.findUnique({ where: { id: 'demo-residency-demo-unit-1-101' } }),
+    ).not.toBeNull();
+  });
+
+  it('gives both workspaces the same structure, amounts and dates', async () => {
+    const now = new Date();
+    await refreshDemo({ create: true, now });
+
+    const shape = async (workspaceId: string) => ({
+      ledger: (await demoLedger(workspaceId)).map((entry) => ({
+        id: withoutPrefix(entry.id),
+        unitId: withoutPrefix(entry.unitId),
+        type: entry.type,
+        amountPiasters: entry.amountPiasters,
+        period: entry.period,
+        createdAt: entry.createdAt.toISOString(),
+      })),
+      expenses: (
+        await prisma.expense.findMany({ where: { workspaceId }, orderBy: { id: 'asc' } })
+      ).map((expense) => [
+        withoutPrefix(expense.id),
+        expense.category,
+        expense.amountPiasters,
+        expense.spentOn.toISOString(),
+      ]),
+      units: (await prisma.unit.findMany({ where: { workspaceId }, orderBy: { id: 'asc' } })).map(
+        (unit) => [withoutPrefix(unit.id), unit.number, unit.floor, unit.areaSqm, unit.occupants],
+      ),
+      requests: (
+        await prisma.maintenanceRequest.findMany({ where: { workspaceId }, orderBy: { id: 'asc' } })
+      ).map((request) => [
+        withoutPrefix(request.id),
+        request.status,
+        request.priority,
+        request.createdAt.toISOString(),
+      ]),
+      messages: (
+        await prisma.chatMessage.findMany({
+          where: { conversation: { workspaceId } },
+          orderBy: { id: 'asc' },
+        })
+      ).map((message) => [withoutPrefix(message.id), message.createdAt.toISOString()]),
+    });
+
+    const [arabic, english] = [await shape(AR.workspaceId), await shape(EN.workspaceId)];
+    expect(english).toEqual(arabic);
+    expect(english.ledger.length).toBeGreaterThan(100);
+  });
+
+  it('writes the English workspace with no Arabic letters anywhere', async () => {
+    await refreshDemo({ create: true, now: new Date() });
+
+    const text = JSON.stringify(await englishText());
+
+    expect(text).toContain('Palm Compound');
+    expect(text.match(ARABIC_LETTERS)?.[0] ?? null).toBeNull();
+  });
+
+  it('adds the English workspace to a database that already has the Arabic one', async () => {
+    const now = new Date();
+    expect(await refreshDemo({ create: true, now, locales: ['ar'] })).toBe('refreshed');
+    expect(await prisma.workspace.findUnique({ where: { id: EN.workspaceId } })).toBeNull();
+    const arabicBefore = await snapshotOf(AR.workspaceId);
+    const ledgerBefore = await demoLedger();
+
+    // The Arabic copy is still fresh, so only the English one is written.
+    expect(await refreshDemo({ create: true, now: daysAfter(now, 0.1) })).toBe('refreshed');
+    expect(await snapshotOf(AR.workspaceId)).toBe(arabicBefore);
+    expect(await prisma.unit.count({ where: { workspaceId: EN.workspaceId } })).toBe(18);
+
+    // Running the seed again rewrites both, and the Arabic ledger stays byte for byte.
+    expect(await refreshDemo({ create: true, force: true, now: daysAfter(now, 0.2) })).toBe(
+      'refreshed',
+    );
+    expect(await demoLedger()).toEqual(ledgerBefore);
+  });
+
+  it('keeps each workspace’s people to themselves', async () => {
+    await refreshDemo({ create: true });
+
+    for (const copy of DEMO_COPIES) {
+      const workspaces = await prisma.member.findMany({
+        where: { userId: { in: copy.userIds } },
+        distinct: ['workspaceId'],
+        select: { workspaceId: true },
+      });
+      expect(workspaces).toEqual([{ workspaceId: copy.workspaceId }]);
+    }
+    const crossChats = await prisma.conversationParticipant.count({
+      where: {
+        OR: [
+          { userId: { in: EN.userIds }, conversation: { workspaceId: AR.workspaceId } },
+          { userId: { in: AR.userIds }, conversation: { workspaceId: EN.workspaceId } },
+        ],
+      },
+    });
+    expect(crossChats).toBe(0);
+  });
+
+  it('writes nothing when an English demo account joined the Arabic building', async () => {
+    await refreshDemo({ create: true });
+    const before = await snapshotOf(AR.workspaceId);
+    await prisma.member.create({
+      data: { workspaceId: AR.workspaceId, userId: EN.admin, role: 'ADMIN' },
+    });
+
+    await expect(refreshDemo({ force: true })).rejects.toBeInstanceOf(DemoConflictError);
+    await prisma.member.deleteMany({ where: { workspaceId: AR.workspaceId, userId: EN.admin } });
+    expect(await snapshotOf(AR.workspaceId)).toBe(before);
   });
 
   it('is safe to run twice, and skips a visit while still fresh', async () => {
     const now = new Date();
     await refreshDemo({ create: true, now });
-    const first = await snapshotOf(DEMO_WORKSPACE_ID);
+    const first = await snapshotOf(AR.workspaceId);
 
     expect(await refreshDemo({ now: daysAfter(now, 0.5) })).toBe('fresh');
-    expect(await snapshotOf(DEMO_WORKSPACE_ID)).toBe(first);
+    expect(await snapshotOf(AR.workspaceId)).toBe(first);
 
     expect(await refreshDemo({ create: true, force: true, now })).toBe('refreshed');
     expect(await demoLedger()).toHaveLength(JSON.parse(first).ledger.length);
@@ -158,7 +331,7 @@ describe('refreshDemo', () => {
       expect(byId.get(entry.id)).toEqual(entry);
     }
     const newest = await prisma.announcement.findFirstOrThrow({
-      where: { workspaceId: DEMO_WORKSPACE_ID },
+      where: { workspaceId: AR.workspaceId },
       orderBy: { createdAt: 'desc' },
     });
     expect(later.getTime() - newest.createdAt.getTime()).toBeLessThan(3 * DAY_MS);
@@ -172,6 +345,7 @@ describe('refreshDemo', () => {
     await refreshDemo({ force: true, now: daysAfter(new Date(), 40) });
 
     expect(await snapshotOf(workspace.id)).toBe(before);
+    expect(await prisma.workspace.count()).toBe(3);
     expect(await prisma.session.count({ where: { token: 'real-expired' } })).toBe(1);
   });
 
@@ -179,15 +353,20 @@ describe('refreshDemo', () => {
     await refreshDemo({ create: true });
     await prisma.session.createMany({
       data: [
-        { token: 'old', userId: DEMO_ADMIN_ID, expiresAt: new Date(Date.now() - 60_000) },
-        { token: 'current', userId: DEMO_RESIDENT_ID, expiresAt: new Date(Date.now() + 60_000) },
+        { token: 'old', userId: AR.admin, expiresAt: new Date(Date.now() - 60_000) },
+        { token: 'current', userId: AR.resident, expiresAt: new Date(Date.now() + 60_000) },
+        { token: 'old-en', userId: EN.resident, expiresAt: new Date(Date.now() - 60_000) },
+        { token: 'current-en', userId: EN.admin, expiresAt: new Date(Date.now() + 60_000) },
       ],
     });
 
     await refreshDemo({ force: true });
 
-    const left = await prisma.session.findMany({ select: { token: true } });
-    expect(left.map(({ token }) => token)).toEqual(['current']);
+    const left = await prisma.session.findMany({
+      select: { token: true },
+      orderBy: { token: 'asc' },
+    });
+    expect(left.map(({ token }) => token)).toEqual(['current', 'current-en']);
   });
 
   it('lets only one visitor refresh at a time', { timeout: 120_000 }, async () => {
@@ -216,17 +395,20 @@ describe('refreshDemo', () => {
     expect(await refreshDemo({ force: true })).toBe('refreshed');
   });
 
-  it('writes nothing when a real account already uses a demo email', async () => {
-    await createUser(demoEmail('admin'));
+  it.each(['ar', 'en'] as const)(
+    'writes nothing when a real account already uses a demo email (%s)',
+    async (locale) => {
+      await createUser(demoEmail(locale, 'resident'));
 
-    await expect(refreshDemo({ create: true })).rejects.toBeInstanceOf(DemoConflictError);
-    expect(await prisma.workspace.count()).toBe(0);
-    expect(await prisma.user.count()).toBe(1);
-  });
+      await expect(refreshDemo({ create: true })).rejects.toBeInstanceOf(DemoConflictError);
+      expect(await prisma.workspace.count()).toBe(0);
+      expect(await prisma.user.count()).toBe(1);
+    },
+  );
 
   it('writes nothing when a real account sits on a demo ID', async () => {
     await prisma.user.create({
-      data: { id: DEMO_ADMIN_ID, name: 'Real', email: 'real@test.com' },
+      data: { id: EN.admin, name: 'Real', email: 'real@test.com' },
     });
 
     await expect(refreshDemo({ create: true })).rejects.toBeInstanceOf(DemoConflictError);
@@ -235,20 +417,20 @@ describe('refreshDemo', () => {
 
   it('writes nothing when a real account joined the demo building', async () => {
     await refreshDemo({ create: true });
-    const before = await snapshotOf(DEMO_WORKSPACE_ID);
+    const before = await snapshotOf(AR.workspaceId);
     const stranger = await createUser('stranger@test.com');
     await prisma.member.create({
-      data: { workspaceId: DEMO_WORKSPACE_ID, userId: stranger.id, role: 'RESIDENT' },
+      data: { workspaceId: AR.workspaceId, userId: stranger.id, role: 'RESIDENT' },
     });
 
     await expect(refreshDemo({ force: true })).rejects.toBeInstanceOf(DemoConflictError);
     await prisma.member.deleteMany({ where: { userId: stranger.id } });
-    expect(await snapshotOf(DEMO_WORKSPACE_ID)).toBe(before);
+    expect(await snapshotOf(AR.workspaceId)).toBe(before);
   });
 
   it('keeps the old data whole when it fails half-way', async () => {
     await refreshDemo({ create: true });
-    const before = await snapshotOf(DEMO_WORKSPACE_ID);
+    const before = await snapshotOf(AR.workspaceId);
     const ledgerBefore = await prisma.ledgerEntry.count();
     // Another building owns an ID the content step needs, so the refresh fails after the
     // structure and ledger steps already wrote.
@@ -263,11 +445,11 @@ describe('refreshDemo', () => {
         createdById: admin.id,
       },
     });
-    const withBlocker = await snapshotOf(DEMO_WORKSPACE_ID);
+    const withBlocker = await snapshotOf(AR.workspaceId);
 
     await expect(refreshDemo({ force: true, now: daysAfter(new Date(), 40) })).rejects.toThrow();
 
-    expect(await snapshotOf(DEMO_WORKSPACE_ID)).toBe(withBlocker);
+    expect(await snapshotOf(AR.workspaceId)).toBe(withBlocker);
     expect(await prisma.ledgerEntry.count()).toBe(ledgerBefore);
     expect(JSON.parse(withBlocker).ledger).toEqual(JSON.parse(before).ledger);
     expect(

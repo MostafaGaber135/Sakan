@@ -1,7 +1,7 @@
 import 'server-only';
 import { getSessionCookie } from 'better-auth/cookies';
 import { auth } from '@/server/auth/auth';
-import { DEMO_WORKSPACE_ID, isDemoUserId } from '@/lib/demo';
+import { ALL_DEMO_WORKSPACE_IDS, isDemoUserId } from '@/lib/demo';
 import { demoReadOnlyResponse } from './guard';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -9,7 +9,7 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Writes a demo visitor may still send: signing out, and asking Sakai (canned answers). */
 const DEMO_ALLOWED_WRITES = new Set([
   '/api/auth/sign-out',
-  `/api/workspaces/${DEMO_WORKSPACE_ID}/assistant`,
+  ...ALL_DEMO_WORKSPACE_IDS.map((workspaceId) => `/api/workspaces/${workspaceId}/assistant`),
 ]);
 
 /**

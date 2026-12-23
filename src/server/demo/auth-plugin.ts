@@ -8,7 +8,16 @@ import {
 } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
 import { z } from 'zod';
-import { DEMO_LOGIN_IDS, DEMO_READ_ONLY_MESSAGE, isDemoEmail, isDemoUserId } from '@/lib/demo';
+import {
+  DEMO_LOCALES,
+  DEMO_READ_ONLY_MESSAGE,
+  DEMO_ROLES,
+  demoLoginId,
+  isDemoEmail,
+  isDemoUserId,
+  type DemoLocale,
+  type DemoRole,
+} from '@/lib/demo';
 import { demoEnabled } from './config';
 
 export const DEMO_SIGN_IN_PATH = '/demo/sign-in';
@@ -36,9 +45,17 @@ function refuse(): never {
   throw new APIError('FORBIDDEN', { message: DEMO_READ_ONLY_MESSAGE, code: 'DEMO_READ_ONLY' });
 }
 
+const demoSignInBody = z.object({
+  role: z.enum(DEMO_ROLES as [DemoRole, ...DemoRole[]]),
+  locale: z.enum(DEMO_LOCALES as [DemoLocale, ...DemoLocale[]]),
+});
+
 /**
- * Signs a visitor in to a shared demo account without a password. Only reachable through
- * auth.api from the demo server action, which rate limits it: the HTTP path is disabled.
+ * Signs a visitor in to a shared demo account without a password: the role they chose, in the
+ * workspace of their language. Only reachable through auth.api from server actions (the demo
+ * buttons, which rate limit it, and the language switch): the HTTP path is disabled.
+ * A visitor already in a demo session is moving to the other language, so that session ends here
+ * and only theirs: the cookie names it, and nobody else's is touched.
  * The session keeps no IP address or browser details, so visitors never see each other's.
  */
 export function demoAuthPlugin() {
@@ -47,16 +64,20 @@ export function demoAuthPlugin() {
     endpoints: {
       demoSignIn: createAuthEndpoint(
         DEMO_SIGN_IN_PATH,
-        { method: 'POST', body: z.object({ role: z.enum(['admin', 'resident']) }) },
+        { method: 'POST', body: demoSignInBody },
         async (ctx) => {
           if (!demoEnabled()) {
             throw new APIError('NOT_FOUND');
           }
           const user = await ctx.context.internalAdapter.findUserById(
-            DEMO_LOGIN_IDS[ctx.body.role],
+            demoLoginId(ctx.body.locale, ctx.body.role),
           );
           if (!user) {
             throw new APIError('NOT_FOUND');
+          }
+          const current = await getSessionFromCtx(ctx).catch(() => null);
+          if (current && isDemoUserId(current.user.id)) {
+            await ctx.context.internalAdapter.deleteSession(current.session.token);
           }
           const session = await ctx.context.internalAdapter.createSession(
             user.id,
